@@ -26,7 +26,7 @@ describe('ids', () => {
 
 describe('idioma', () => {
   it('só marcas explícitas contam como áudio português', () => {
-    expect(detectLanguage('Show S01E01 1080p Dual Audio').audioPt).toBe(true);
+    expect(detectLanguage('Show S01E01 1080p Dual Audio', 'brasileira').audioPt).toBe(true);
     expect(detectLanguage('Show.S01E01.Dublado.720p').audioPt).toBe(true);
     expect(detectLanguage('Show S01E01 MULTi 1080p').audioPt).toBe(false);
     expect(detectLanguage('Show S01E01 1080p WEB-DL').audioPt).toBe(false);
@@ -35,6 +35,40 @@ describe('idioma', () => {
     const l = detectLanguage('Anime - 04 [Legendado PT-BR]');
     expect(l.audioPt).toBe(false);
     expect(l.subPt).toBe(true);
+  });
+});
+
+describe('idioma: "dual" só prova português em fonte brasileira ou com marca PT', () => {
+  // slugs reais de fontes internacionais (TheRARBG / Nyaa)
+  it('dual-audio com outro par de idiomas NÃO é português', () => {
+    for (const t of [
+      'toonshub-show-s01e01-1080p-web-dl-dual-audio-jap-eng',
+      'Show.S01E01.1080p.WEB-DL.Dual-Audio-SpanishLat-Eng',
+      'show-s01e01-720p-dual-audio-kor-eng',
+      'Show S01E01 Dual Audio',
+      'Show S01E01 DUAL 1080p',
+      'Show S01E01 Dual Audio PT JAP',
+    ]) expect(detectLanguage(t, 'internacional').audioPt, t).toBe(false);
+  });
+  it('dual com marca PT explícita conta mesmo em fonte internacional', () => {
+    for (const t of ['show-s01e01-1080p-dual-audio-por-eng', 'Show S01E01 Dual Audio PT-BR ENG', 'Show.S01E01.DUAL.Portuguese.English.1080p'])
+      expect(detectLanguage(t, 'internacional').audioPt, t).toBe(true);
+  });
+  it('sem origem declarada vale a regra internacional (mais estrita)', () => {
+    expect(detectLanguage('Show S01E01 Dual Audio').audioPt).toBe(false);
+  });
+  it('fonte brasileira: "Dual Áudio" basta (casos do Comando)', () => {
+    expect(detectLanguage('Breaking Bad – 1ª Temporada Completa Torrent 4K WEB-DL 2160p 5.1 Dual Áudio (2008)', 'brasileira').audioPt).toBe(true);
+    expect(detectLanguage('Alien 1979 Dual Áudio', 'brasileira').audioPt).toBe(true);
+  });
+  it('dublado e nacional continuam valendo em qualquer fonte', () => {
+    expect(detectLanguage('Show S01E01 Dublado 1080p', 'internacional').audioPt).toBe(true);
+    expect(detectLanguage('Filme 2020 Nacional 720p', 'internacional').audioPt).toBe(true);
+  });
+  it('rank usa a origem do release', () => {
+    const base = { hash: 'a'.repeat(40), magnet: 'm', source: 'X' };
+    expect(rank([{ ...base, title: 'Breaking Bad S02E03 Dual Audio', origin: 'internacional' }], series)).toHaveLength(0);
+    expect(rank([{ ...base, title: 'Breaking Bad S02E03 Dual Audio', origin: 'brasileira' }], series)).toHaveLength(1);
   });
 });
 
@@ -60,7 +94,7 @@ describe('ranking', () => {
   it('esconde sem português, remove duplicados e põe dublado primeiro', () => {
     const out = rank([
       rel('Breaking Bad S02E03 1080p WEB-DL', 1),
-      rel('Breaking Bad S02E03 720p Dual Audio', 2, { seeders: 5 }),
+      rel('Breaking Bad S02E03 720p Dual Audio', 2, { seeders: 5, origin: 'brasileira' }),
       rel('Breaking Bad S02E03 1080p Dublado', 3, { seeders: 9 }),
       rel('Breaking Bad S02E03 1080p Dublado', 3),
       rel('Breaking Bad S02E04 1080p Dublado', 4),

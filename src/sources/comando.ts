@@ -38,7 +38,7 @@ export function parsePost(html: string, post: PostLink): Release[] {
     seen.add(id);
     let detail: string | undefined;
     try { detail = new URL(magnet).searchParams.get('dn')?.replace(/^\[[^\]]*comando[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
-    out.push({ title: post.title, detail, hash: id, magnet, source: 'Comando' });
+    out.push({ title: post.title, detail, hash: id, magnet, source: 'Comando', origin: 'brasileira' });
   });
   return out;
 }
@@ -59,6 +59,7 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
 
 export const comando: Source = {
   id: 'comando',
+  origin: 'brasileira',
   types: ['movie', 'series'],
   async search(q, signal) {
     const origin = base();

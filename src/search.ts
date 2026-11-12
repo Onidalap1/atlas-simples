@@ -28,7 +28,7 @@ export function createSearch(options: Options) {
       const t0 = now();
       try {
         const found = await source.search(q, AbortSignal.timeout(sourceTimeoutMs));
-        job.releases.push(...found);
+        job.releases.push(...found.map(r => (r.origin ? r : { ...r, origin: source.origin ?? 'internacional' })));
         job.reports.push({ id: source.id, ok: true, count: found.length, ms: now() - t0 });
       } catch (error) {
         job.reports.push({ id: source.id, ok: false, count: 0, ms: now() - t0, error: describeFailure(error) });

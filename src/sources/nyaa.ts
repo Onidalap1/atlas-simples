@@ -20,6 +20,7 @@ export function parseNyaa(raw: string): Release[] {
 
 export const nyaa: Source = {
   id: 'nyaa',
+  origin: 'internacional',
   types: ['anime'],
   async search(q, signal) {
     const url = `https://nyaa.si/?page=rss&f=0&c=1_0&q=${encodeURIComponent(searchTerms(q)[0]!)}`;

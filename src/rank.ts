@@ -21,7 +21,7 @@ export function rank(releases: Release[], q: Query): Candidate[] {
     if (fit !== 'exact' && fit !== 'pack') continue;
     // Um post pode reunir vários arquivos (uma temporada por magnet): o nome do arquivo manda.
     if (r.detail && episodeFit(r.detail, q) === 'wrong') continue;
-    const { audioPt, subPt } = detectLanguage(`${r.title} ${r.detail ?? ''}`);
+    const { audioPt, subPt } = detectLanguage(`${r.title} ${r.detail ?? ''}`, r.origin);
     if (!(audioPt || (q.type === 'anime' && subPt))) continue;
     seen.add(r.hash);
     out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title) });

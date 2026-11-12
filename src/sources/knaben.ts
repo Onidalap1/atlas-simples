@@ -21,6 +21,7 @@ export function parseKnaben(raw: string): Release[] {
 
 export const knaben: Source = {
   id: 'knaben',
+  origin: 'internacional',
   async search(q, signal) {
     const term = searchTerms(q)[0]!;
     const url = `https://api.knaben.org/v2/search?s=60&o=seeders&dead&q=${encodeURIComponent(term)}`;

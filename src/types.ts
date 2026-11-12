@@ -8,6 +8,9 @@ export interface Query {
   episode?: number;
 }
 
+/** Fonte brasileira (Comando...) ou internacional. Muda só como "dual áudio" é lido. */
+export type Origin = 'brasileira' | 'internacional';
+
 /** Um resultado bruto de uma fonte. */
 export interface Release {
   /** Nome da publicação (post/release): usado para casar obra, episódio e idioma. */
@@ -19,12 +22,16 @@ export interface Release {
   source: string;
   sizeBytes?: number;
   seeders?: number;
+  /** Origem da fonte; quem preenche é a busca (a partir de `Source.origin`) ou o próprio parser. */
+  origin?: Origin;
 }
 
 export interface Source {
   id: string;
   /** Tipos que a fonte atende; sem isso, atende todos. */
   types?: Query['type'][];
+  /** Brasileira ou internacional; sem isso, internacional (regra mais estrita). */
+  origin?: Origin;
   search(query: Query, signal: AbortSignal): Promise<Release[]>;
 }
 

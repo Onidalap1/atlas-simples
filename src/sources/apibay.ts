@@ -18,6 +18,7 @@ export function parseApibay(raw: string): Release[] {
 
 export const apibay: Source = {
   id: 'apibay',
+  origin: 'internacional',
   async search(q, signal) {
     const url = `https://apibay.org/q.php?q=${encodeURIComponent(searchTerms(q)[0]!).replace(/%20/g, '+')}&cat=0`;
     return parseApibay(await getText(url, signal, 'application/json'));

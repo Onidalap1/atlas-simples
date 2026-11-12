@@ -65,7 +65,7 @@ describe('pacotes de temporada', () => {
     expect(episodeFit('Alien 1979 Dual Áudio', { type: 'movie', id: 'x', title: 'Alien' })).toBe('exact');
   });
   it('post com várias temporadas: só o arquivo da temporada pedida passa', () => {
-    const base = { magnet: 'm', source: 'Comando', title: 'Breaking Bad Todas 1ª a 5ª Temporada Completa Dual Áudio' };
+    const base = { magnet: 'm', source: 'Comando', origin: 'brasileira' as const, title: 'Breaking Bad Todas 1ª a 5ª Temporada Completa Dual Áudio' };
     const out = rank([
       { ...base, hash: '1'.repeat(40), detail: 'Breaking Bad 2008 - 1ª Temporada Completa [1080p]' },
       { ...base, hash: '2'.repeat(40), detail: 'Breaking Bad 2009 - 2ª Temporada Completa [1080p]' },

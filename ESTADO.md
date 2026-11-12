@@ -34,8 +34,11 @@
 - ✅ **Pacotes brasileiros que pareciam "sem o episódio"** (nomes reais): `T01E02` e `.rmvb` (GoT 1ª temporada) e pasta "Breaking Bad 2 Temporada" com "3 - Bit by a Dead Bee.mp4". Agora acham o episódio (`src/episode-file.ts`).
 - Contas adicionadas na conta do usuário nesta sessão (só do cache): Breaking Bad 1ª–5ª (`8bc586d0`, teste do atraso da lista) e GoT 1ª temporada (`3222958d`, teste do /play).
 
+## Idioma — frente C (12/11/2026)
+- ✅ "Dual / Dual Áudio" só conta como áudio PT em fonte **brasileira** (`Source.origin`, hoje só o Comando) ou com marca PT explícita (pt, pt-br, ptbr, por, portuguese, dublado, nacional) **e** sem outro par de idiomas (jap, kor, spa, lat, fre, ger, ita, rus, chi, hin...). Sem origem declarada = internacional. Testes com slugs reais (`dual-audio-jap-eng`, `-spanishlat-eng`, `-kor-eng`). Só com testes; ⛔ não medido quantos releases internacionais sumiram.
+
 ## Ponto de parada (12/11/2026, sessão mestre)
-Frente B feita e medida ao vivo. Frente A rodando num subagente (worktree). **Próximo:** C (dual áudio), D (TheRARBG), E (validação HTTP e deixar rodando na 7100).
+Frentes B e C feitas (B medida ao vivo). Frente A rodando num subagente (worktree). **Próximo:** D (TheRARBG), E (validação HTTP e deixar rodando na 7100).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
