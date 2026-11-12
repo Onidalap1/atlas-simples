@@ -1,6 +1,6 @@
 # Estado atual (uma página)
 
-**Funciona:** manifest, /stream, busca em paralelo com prazo total de 8 s, cache que se completa em segundo plano, filtro de episódio e de idioma, pacotes de temporada rotulados, ordenação. **Novo (13/11/2026): modo TorBox** — com `TORBOX_API_KEY` o addon resolve o episódio e entrega `url` http `/play/<token>`. 102 testes.
+**Funciona:** manifest, /stream, busca em paralelo com prazo total de 8 s, cache que se completa em segundo plano, filtro de episódio e de idioma, pacotes de temporada rotulados, ordenação. **Novo (13/11/2026): modo TorBox** — com `TORBOX_API_KEY` o addon resolve o episódio e entrega `url` http `/play/<token>`. 111 testes.
 
 **Fontes:**
 - Comando (filmes e séries, português) — HTML do WordPress, magnet direto no post. Domínio configurável: `COMANDO_URL`.
@@ -27,13 +27,20 @@
 - **Recuperação** (`src/sources/network.ts`, ligada só em `src/sources/http.ts`): se a falha for de DNS (`ENOTFOUND`, `EAI_AGAIN`, `EAI_FAIL`), pergunta ao Google e depois à Cloudflare por DNS sobre HTTPS, aceita só IPv4 público (cache pelo TTL, 30 s a 10 min) e conecta ao IP mantendo URL, Host, SNI e certificado. Se até o nome do resolvedor falhar, usa o IP oficial dele (8.8.8.8 / 1.1.1.1). Linha no log: `dns: <host> recuperado via Google`.
 - ✅ **Medido hoje:** `fetch` normal → `ENOTFOUND`; pelo caminho das fontes → recuperado via Google, 184 KB; Breaking Bad 2x3 no Comando → 12 releases, **2 streams** (pacote 720p, áudio PT), 4,5 s.
 
-## Ponto de parada (13/11/2026)
-DNS das fontes resolvido e medido de verdade. `scripts/torbox-inspect.mjs` pronto. HEAD no `/play` não age mais. **Próximo:** o usuário (1) reiniciar `npm start` e conferir `comando:` com números no log; (2) rodar o script num hash que deu "preparando" e colar a saída; só então corrigir a regra de "pronto" (teste vermelho antes). Commits feitos, **sem push**.
+## TorBox ao vivo — frente B (12/11/2026, com a chave do usuário, só leitura + add só do que está em cache)
+- ✅ **Causa do "preparando":** `mylist?bypass_cache=true` devolveu a lista **velha** (249 itens, sem o item recém-criado) por 23 s+ seguidos depois do `createtorrent` ("Found Cached Torrent", 200, `torrent_id` devolvido). No mesmo instante `mylist?bypass_cache=1`, `mylist` sem parâmetro e `mylist?id=<torrent_id>` já traziam o item `cached`, `finished=true`, `present=true`, 29 arquivos. O filme `cbd15c2e…` foi criado na conta às 02:12 pelo nosso `/play` exatamente por esse caminho.
+- ✅ **Correção:** depois do add, o `/play` lê o item pelo `torrent_id`; a lista usa `bypass_cache=1`; "pronto" = `download_present === true` (a conta tem 3 itens `expired` com `finished=true, present=false`, que antes contavam como prontos); item expirado é adicionado de novo do cache; `alternative_hashes` também casa.
+- ✅ **/play real depois da correção:** filme `cbd15c2e` (já na conta) → 302 em 1,3 s. Game of Thrones 1x2, pacote `3222958d` (em cache, fora da conta, adicionado com `add_only_if_cached`) → **302 em 2,6 s**. Link não seguido nem impresso. ⛔ Não tocado em player.
+- ✅ **Pacotes brasileiros que pareciam "sem o episódio"** (nomes reais): `T01E02` e `.rmvb` (GoT 1ª temporada) e pasta "Breaking Bad 2 Temporada" com "3 - Bit by a Dead Bee.mp4". Agora acham o episódio (`src/episode-file.ts`).
+- Contas adicionadas na conta do usuário nesta sessão (só do cache): Breaking Bad 1ª–5ª (`8bc586d0`, teste do atraso da lista) e GoT 1ª temporada (`3222958d`, teste do /play).
+
+## Ponto de parada (12/11/2026, sessão mestre)
+Frente B feita e medida ao vivo. Frente A rodando num subagente (worktree). **Próximo:** C (dual áudio), D (TheRARBG), E (validação HTTP e deixar rodando na 7100).
 
 ## Limites conhecidos (não esconder)
-- **"Preparando" em item que está em cache — causa ainda desconhecida.** Regra atual (`src/torbox.ts`): pronto = `download_finished === true` **ou** `download_present === true` (estrito); `download_state` não entra. Comparação com `referencia-antiga/src/torbox.ts`: lá é a mesma ideia mas por valor "verdadeiro" (não estrito) e o estado só escolhe a mensagem (pausado / sem seeders / baixando). Três hipóteses: (a) a API manda as flags num formato que o `=== true` não aceita ou ainda `false` com estado `cached`; (b) o torrent não aparece na lista da conta depois do `add` (atraso, paginação, hash); (c) o TorBox de fato ainda prepara. O log do `/play` agora diz `preparando (conta=sim|nao estado=… finished=… present=…)`. **Não mudei a regra** sem o formato real: depende da saída do `scripts/torbox-inspect.mjs`.
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
-- **Formatos da API do TorBox não conferidos ao vivo.** Rotas e campos vêm do código do projeto antigo (`referencia-antiga/src/torbox.ts`) e do porte do NuvioOS; `checkcached?list_files=true`, `409` em `add_only_if_cached` e `requestdl` podem diferir. 🔶
+- `mylist` tem 249 itens e não é paginada hoje (`offset=1000` → 0). Se a conta passar de ~1000 itens, conferir de novo. 🔶
+- `409` do `add_only_if_cached` para o que não está em cache: ainda não visto ao vivo (só o caso em cache). 🔶
 - **Qualquer um na rede que alcance o addon pode pedir `/stream` e receber tokens válidos.** O token impede forjar link para torrent qualquer, mas não esconde o addon. Sem `ATLAS_PREPARE`, o pior caso é adicionar à sua conta torrents **já em cache** que o próprio addon achou. Com `ATLAS_PREPARE=1`, pode iniciar download de qualquer um deles (inclusive pacote de temporada inteiro). Fechar isso (chave de acesso na URL do manifest) fica como etapa própria.
 - O `add` usa magnet só com o hash (sem trackers): basta para o que está em cache; para `ATLAS_PREPARE` sem cache depende do DHT do TorBox. 🔶
 - A marcação ⚡ da busca espera até 2,5 s pelo `checkcached`; se falhar ou passar do prazo, a lista sai sem marcas.
