@@ -1,0 +1,54 @@
+import { vi } from 'vitest';
+
+/** TorBox de mentira: nenhuma rede, nenhuma chave real. Guarda as chamadas para os testes olharem. */
+export const FAKE_KEY = 'chave-falsa-do-teste';
+export interface FakeFile { name: string; size: number }
+export interface FakeState {
+  /** hash -> arquivos do torrent que o TorBox já tem em cache. */
+  cached: Map<string, FakeFile[]>;
+  /** torrents já na conta (mylist). */
+  account: { id: number; hash: string; download_present: boolean; download_finished: boolean; download_state?: string; files: { id: number; name: string; short_name?: string; size: number }[] }[];
+  /** força uma resposta de erro em qualquer rota (ex.: 429). */
+  fail?: (path: string) => Response | undefined;
+}
+
+export const newState = (): FakeState => ({ cached: new Map(), account: [] });
+export const files = (...names: string[]): FakeFile[] => names.map((name, i) => ({ name, size: 1_000_000 + i }));
+
+export function fakeTorbox(state: FakeState) {
+  let nextId = 100;
+  const api = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const path = url.pathname.replace('/v1/api', '');
+    const forced = state.fail?.(path);
+    if (forced) return forced;
+    const ok = (data: unknown) => Response.json({ success: true, data });
+    if (path === '/torrents/checkcached') {
+      const hashes: string[] = JSON.parse(String(init?.body)).hashes;
+      return ok(hashes.filter(h => state.cached.has(h)).map(h => ({ hash: h, name: 'x', size: 1, files: state.cached.get(h) })));
+    }
+    if (path === '/torrents/mylist') return ok(state.account);
+    if (path === '/torrents/createtorrent') {
+      const form = new URLSearchParams(String(init?.body));
+      const hash = /btih:([a-f0-9]{40})/i.exec(form.get('magnet') ?? '')![1]!.toLowerCase();
+      const cached = state.cached.get(hash);
+      if (form.get('add_only_if_cached') === 'true' && !cached) return Response.json({ success: false, error: 'DOWNLOAD_SERVER_ERROR' }, { status: 409 });
+      const id = nextId++;
+      state.account.push({
+        id, hash, download_present: !!cached, download_finished: !!cached, download_state: cached ? 'cached' : 'downloading',
+        files: (cached ?? []).map((f, i) => ({ id: i, name: `Pack/${f.name}`, short_name: f.name, size: f.size })),
+      });
+      return ok({ torrent_id: id });
+    }
+    if (path === '/torrents/requestdl') {
+      return ok(`https://store.fake.test/dl/${url.searchParams.get('torrent_id')}/${url.searchParams.get('file_id')}`);
+    }
+    throw new Error('rota inesperada no teste: ' + path);
+  });
+  const calls = () => api.mock.calls.map(([u, i]) => ({ path: new URL(String(u)).pathname.replace('/v1/api', ''), url: new URL(String(u)), init: i as RequestInit | undefined }));
+  const callsTo = (path: string) => calls().filter(c => c.path === path);
+  return { api: api as unknown as typeof fetch, mock: api, calls, callsTo };
+}
+
+export const HASH = 'ab'.repeat(20);
+export const PACK = files('Breaking.Bad.S02E01.Dublado.mkv', 'Breaking.Bad.S02E02.Dublado.mkv', 'Breaking.Bad.S02E03.Dublado.mkv', 'Breaking.Bad.S02E04.Dublado.mkv');

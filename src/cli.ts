@@ -4,8 +4,24 @@ import { knaben } from './sources/knaben.js';
 import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
 import { comando } from './sources/comando.js';
+import { TorBox } from './torbox.js';
+import { createTokens, loadSecret } from './tokens.js';
 
 const port = Number(process.env.PORT ?? 7100);
 const search = createSearch({ sources: [comando, knaben, apibay, nyaa] });
-createApp({ search, onLog: line => console.log(new Date().toISOString().slice(11, 19), line) })
-  .listen(port, () => console.log(`Atlas Simples em http://127.0.0.1:${port}/manifest.json`));
+
+// A chave só existe aqui, vinda do ambiente. Nunca é impressa nem gravada.
+const key = process.env.TORBOX_API_KEY?.trim();
+const prepare = process.env.ATLAS_PREPARE === '1';
+const torbox = key
+  ? { client: new TorBox(key), tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare }
+  : undefined;
+const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
+
+createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: line => console.log(new Date().toISOString().slice(11, 19), line) })
+  .listen(port, () => {
+    console.log(`Atlas Simples em http://127.0.0.1:${port}/manifest.json`);
+    console.log(torbox
+      ? `Modo TorBox: ligado (/play resolve o episódio${prepare ? '; ATLAS_PREPARE=1: pode baixar o que não está em cache' : '; só o que já está em cache'})`
+      : 'Modo TorBox: desligado (sem TORBOX_API_KEY; streams de torrent puro)');
+  });
