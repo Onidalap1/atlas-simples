@@ -1,0 +1,60 @@
+import type { Query, Release, Source } from './types.js';
+
+export interface SourceReport { id: string; ok: boolean; count: number; ms: number; error?: string }
+export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean }
+interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: number; ttlMs?: number; now?: () => number }
+interface Job { releases: Release[]; reports: SourceReport[]; done: Promise<void>; finished: boolean }
+
+/**
+ * Um único caminho: dispara todas as fontes juntas e responde no prazo total.
+ * O que ainda estiver rodando continua em segundo plano e vai para o cache,
+ * então a próxima consulta já sai completa.
+ */
+export function createSearch(options: Options) {
+  const { sources } = options;
+  const deadlineMs = options.deadlineMs ?? 8000;
+  const sourceTimeoutMs = options.sourceTimeoutMs ?? 15000;
+  const ttlMs = options.ttlMs ?? 10 * 60 * 1000;
+  const now = options.now ?? Date.now;
+  const cache = new Map<string, { until: number; releases: Release[]; reports: SourceReport[] }>();
+  const running = new Map<string, Job>();
+
+  const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}`;
+
+  function start(q: Query, key: string): Job {
+    const job: Job = { releases: [], reports: [], finished: false, done: Promise.resolve() };
+    job.done = Promise.all(sources.filter(s => !s.types || s.types.includes(q.type)).map(async source => {
+      const t0 = now();
+      try {
+        const found = await source.search(q, AbortSignal.timeout(sourceTimeoutMs));
+        job.releases.push(...found);
+        job.reports.push({ id: source.id, ok: true, count: found.length, ms: now() - t0 });
+      } catch (error) {
+        job.reports.push({ id: source.id, ok: false, count: 0, ms: now() - t0, error: error instanceof Error ? error.name : 'erro' });
+      }
+    })).then(() => {
+      job.finished = true;
+      // Só guarda se alguma fonte respondeu: falha geral não vira "vazio" no cache.
+      if (job.reports.some(r => r.ok)) {
+        if (cache.size >= 200) cache.delete(cache.keys().next().value!);
+        const anything = job.releases.length > 0;
+        cache.set(key, { until: now() + (anything ? ttlMs : 30_000), releases: job.releases, reports: job.reports });
+      }
+      running.delete(key);
+    });
+    running.set(key, job);
+    return job;
+  }
+
+  return async function search(q: Query): Promise<SearchResult> {
+    const key = keyOf(q);
+    const hit = cache.get(key);
+    if (hit && hit.until > now()) return { releases: hit.releases, reports: hit.reports, complete: true, fromCache: true };
+    const job = running.get(key) ?? start(q, key);
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, deadlineMs); });
+    await Promise.race([job.done, deadline]);
+    clearTimeout(timer);
+    return { releases: [...job.releases], reports: [...job.reports], complete: job.finished, fromCache: false };
+  };
+}
