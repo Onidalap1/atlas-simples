@@ -1,0 +1,12 @@
+import {describe,it,expect} from 'vitest';
+// @ts-expect-error Standalone experiment remains JavaScript and outside production build.
+import {allowedBrowserRequest,browserPageState,declaredGateUrl} from '../scripts/verify-bludv-browser.mjs';
+describe('experimento BluDV isolado',()=>{
+ it('permite apenas site e recurso Cloudflare declarado',()=>{expect(allowedBrowserRequest('https://bludvfilmes2.xyz/?s=obra','document')).toBe(true);expect(allowedBrowserRequest('https://challenges.cloudflare.com/turnstile/v0/api.js','script')).toBe(true);});
+ it.each(['http://bludvfilmes2.xyz/','https://bludvfilmes2.xyz.evil.test/','https://evil.test/','https://user:password@bludvfilmes2.xyz/','https://bludvfilmes2.xyz:7000/','file:///C:/private'])('recusa destino não autorizado %s',url=>{expect(allowedBrowserRequest(url,'document')).toBe(false);});
+ it('recusa mídia e não chama proteção de página válida',()=>{expect(allowedBrowserRequest('https://bludvfilmes2.xyz/video.mp4','media')).toBe(false);expect(browserPageState('<title>Just a moment...</title>',403,0)).toBe('challenge');expect(browserPageState('<article>Resultado</article>',200,1)).toBe('search-readable');expect(browserPageState('<html></html>',200,0)).toBe('layout-or-empty-unverified');});
+ it('preserva erro HTTP e limite do HTML',()=>{expect(browserPageState('',429,0)).toBe('rate-limited');expect(browserPageState('x'.repeat(2*1024*1024+1),200,0)).toBe('response-too-large');});
+ it('não confunde script Cloudflare residual com desafio ativo',()=>{expect(browserPageState('<title>BLUDV FILMES</title><main>Conteúdo</main><script src="/cdn-cgi/challenge-platform/x"></script><script>const value="cf-chl-id=challenge-running";</script>',200,0)).toBe('layout-or-empty-unverified');expect(browserPageState('<title>Um momento...</title><form id="challenge-form"></form>',200,0)).toBe('challenge');});
+ it('aceita somente o caminho intermediário público declarado no site',()=>{expect(declaredGateUrl('/gate/go/0123456789abcdef?p=12345')).toBe('https://bludvfilmes2.xyz/gate/go/0123456789abcdef?p=12345');});
+ it.each(['https://evil.test/gate/go/0123456789abcdef?p=12345','http://bludvfilmes2.xyz/gate/go/0123456789abcdef?p=12345','https://user:pass@bludvfilmes2.xyz/gate/go/0123456789abcdef?p=12345','/gate/go/0123456789abcdef?p=https://evil.test','/gate/go/0123456789abcdef?p=12&next=x','/gate/go/0123456789abcdef?p=12#x','/gate/go/unknown?p=12'])('recusa intermediário fora do contrato %s',value=>{expect(declaredGateUrl(value)).toBeUndefined();});
+});

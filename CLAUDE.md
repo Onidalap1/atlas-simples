@@ -22,6 +22,8 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `rank.ts` filtra/ordena · `match.ts` obra/episódio · `language.ts` idioma · `format.ts` saída Stremio
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`.
 
+- `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.
+
 ## Comandos
 `npm run check` (tipos + testes) · `npm start` (porta 7100)
 

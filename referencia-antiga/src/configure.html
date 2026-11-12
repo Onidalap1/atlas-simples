@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>Atlas Stream - Configuração</title>
+<link rel="icon" type="image/png" href="/assets/atlas-mascot-rounded-v1.png?v=0.2.1"><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/atlas-icon.svg?v=0.2.1">
+<style>
+:root{color-scheme:dark;--bg:#090e18;--surface:#111824;--surface2:#172030;--border:#263244;--fg:#edf3f9;--mut:#9baac0;--accent:#7ce3d9;--warm:#ffab84;--danger:#ffaaaa;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,rgba(40,88,106,.15),transparent 42%),var(--bg);color:var(--fg)}button,input,select,textarea{font:inherit}button,a,input,select,summary,textarea{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:4px}button{border:1px solid transparent;border-radius:10px;padding:10px 17px;background:var(--accent);color:#09151a;font-weight:700;transition:background .15s,transform .15s}button:hover:not(:disabled){filter:brightness(1.08)}button.alt{background:#192334;border-color:var(--border);color:var(--fg)}a{color:var(--accent)}[hidden]{display:none!important}
+.topbar{border-bottom:1px solid var(--border);background:rgba(9,14,24,.9)}.topbar-inner{max-width:1240px;margin:auto;min-height:82px;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg)}.brand img{width:43px;height:43px;object-fit:cover;border-radius:12px;border:1px solid #365366}.brand strong{font-size:19px;letter-spacing:-.6px}.brand small{display:block;font-size:10px;color:var(--mut);letter-spacing:2.2px}.top-tags{display:flex;align-items:center;gap:10px}.pill{font-size:12px;padding:5px 10px;border:1px solid var(--border);border-radius:999px;color:var(--mut)}.pill.ok{color:var(--accent);border-color:#29534f;background:#142b2b}.pill.pending{color:var(--warm);background:#2b221f;border-color:#5b4033}
+main{max-width:1240px;margin:auto;padding:30px 32px 120px}.hero{display:flex;align-items:center;justify-content:space-between;gap:32px;min-height:214px;padding:12px 10px 28px}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:700}h1{font-size:clamp(27px,3vw,40px);line-height:1.12;font-weight:750;letter-spacing:-1.6px;margin:12px 0}h1 span{color:var(--accent)}.hero p{max-width:520px;color:var(--mut);margin:12px 0 0}.hero-art{width:176px;height:176px;border-radius:44px;object-fit:cover;transform:rotate(3deg);box-shadow:0 12px 60px #0007;border:1px solid #33516b}.workspace{display:grid;grid-template-columns:228px minmax(0,1fr);gap:28px;align-items:start}.sidebar{position:sticky;top:22px}.nav-title{font-size:10px;text-transform:uppercase;letter-spacing:1.7px;color:var(--mut);margin:0 0 12px 10px}.nav-list{display:grid;gap:5px}.nav-link{display:flex;align-items:center;gap:12px;width:100%;background:transparent;color:var(--mut);text-align:left;border:1px solid transparent;font-weight:500;padding:11px 12px}.nav-link[aria-selected=true]{background:#152a2e;border-color:#2a4a4a;color:var(--accent)}.nav-index{font:11px ui-monospace,monospace;opacity:.65}.side-note{border-top:1px solid var(--border);padding:17px 10px;margin-top:22px;color:var(--mut);font-size:12px}.side-note strong{display:block;color:var(--fg);font-weight:550;margin-bottom:5px}.panel{min-width:0}.panel-head{margin:0 0 22px}.panel-head h2{font-size:23px;letter-spacing:-.7px;margin:0 0 5px}.panel-head p{color:var(--mut);margin:0;font-size:14px}.card,fieldset{min-width:0;border:1px solid var(--border);border-radius:15px;background:var(--surface);padding:22px;margin:0 0 18px}legend{font-weight:650;padding:0 7px;margin-left:-7px;font-size:15px}.hint{color:var(--mut);font-size:12px;line-height:1.65;margin:0 0 12px}.card h3{margin:0 0 6px;font-size:16px;letter-spacing:-.2px}.card p{color:var(--mut);font-size:13px}.card-head{display:flex;align-items:start;justify-content:space-between;gap:16px}.profile-icon{height:43px;width:43px;display:grid;place-items:center;background:#243b42;border-radius:12px;color:var(--accent);font-size:20px;flex-shrink:0}.profile-title{display:flex;gap:14px;align-items:center}.profile-title p{margin:3px 0}.profile-notice{margin:18px 0 0;padding:12px 14px;border-radius:9px;background:#0d2226;color:#abd9d3;font-size:13px;border:1px solid #25464a}.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.summary-item{border:1px solid var(--border);border-radius:11px;padding:15px;background:#0e1521}.summary-item small{display:block;color:var(--mut);font-size:11px}.summary-item strong{display:block;font-size:18px;margin:5px 0 0;font-weight:650}.summary-item span{font-size:11px;color:var(--mut)}
+label{font-size:13px;color:#d3deed}input[type=text],input[type=password],input[type=number],textarea,select{display:block;width:100%;padding:11px 12px;border:1px solid #344157;border-radius:9px;background:#0b121e;color:var(--fg);margin:6px 0 14px;min-height:43px}input::placeholder,textarea::placeholder{color:#78879d}textarea{min-height:106px;resize:vertical}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;vertical-align:middle;margin:0 9px 0 0;flex-shrink:0}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.chips label{display:flex;align-items:center;cursor:pointer;border:1px solid #2e3b50;border-radius:9px;background:#0d1522;padding:9px 11px;font-size:12px;min-height:38px}.chips label:has(input:checked){border-color:#4f958d;background:#163135;color:#c8fff5}.chips label:focus-within{outline:2px solid var(--accent);outline-offset:2px}.source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.source-grid label{display:grid;grid-template-columns:20px 1fr;align-items:start;padding:14px;gap:0 8px}.source-grid input{grid-row:span 3;margin-top:3px}.source-grid .source-title{font-size:13px;font-weight:650}.source-meta{font-size:11px;color:var(--mut);margin-top:3px}.source-badge{font-size:9px;text-transform:uppercase;letter-spacing:.6px;color:var(--warm);margin-top:7px}.check-list label{display:flex;align-items:flex-start;gap:4px;margin:14px 0}.check-list input{margin-top:3px}.check-list .row{display:block}.advanced{border:1px solid var(--border);border-radius:12px;background:#0e1520;margin:16px 0;padding:0 17px}.advanced summary{padding:15px 0;cursor:pointer;color:#cbd8e9;font-size:13px;font-weight:600}.advanced fieldset{padding:17px 0;border:none;border-top:1px solid var(--border);border-radius:0;background:none}.advanced .hint{margin-top:5px}.advanced fieldset:last-child{margin-bottom:0}.lang-priority{color:var(--accent);font-size:12px;padding:9px 0}.actions-inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:15px}.local-profiles{display:grid;gap:9px;margin-top:15px}.profile-choice{display:flex;text-align:left;justify-content:space-between;align-items:center;gap:16px;background:#0e1725;border:1px solid var(--border);color:var(--fg);font-weight:500;width:100%;padding:15px}.profile-choice small{display:block;font-size:11px;color:var(--mut);margin-top:4px}.profile-choice .arrow{color:var(--accent)}.manage-actions{border-top:1px solid var(--border);padding-top:16px}.manage-actions button{font-size:12px}.danger{color:var(--danger)!important}#errors{color:var(--danger);font-size:13px}#status{margin:0;font-size:12px;color:var(--mut)}#site-status,#test-result{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 ui-monospace,monospace;color:#c2cfdf;background:#0a111d;border:1px solid var(--border);border-radius:9px;padding:16px;max-height:440px;overflow:auto}#site-status:empty,#test-result:empty{display:none}#url{display:block;overflow-wrap:anywhere;font:12px/1.7 ui-monospace,monospace;padding:14px;background:#080f1a;border-radius:8px;color:var(--mut)}.private-link summary{font-size:12px;color:var(--mut);cursor:pointer}.install-buttons{display:flex;gap:10px;flex-wrap:wrap}.footer-save{position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(10,16,27,.96);border-top:1px solid #2b3a4d;backdrop-filter:blur(16px)}.save-inner{max-width:1240px;margin:auto;padding:15px 32px;display:flex;align-items:center;justify-content:space-between;gap:18px}.save-state strong{font-size:13px;display:block}.save-state small{font-size:11px;color:var(--mut)}.save-actions{display:flex;gap:10px}.save-actions button{min-width:155px}.badge-icon{display:inline-grid;place-items:center;color:var(--accent);background:#163135;width:28px;height:28px;border-radius:8px;margin-right:8px}.connection-state{color:var(--accent);font-size:12px}.section-footer{display:flex;justify-content:flex-end}.section-footer button{font-size:13px}.separator{border:0;border-top:1px solid var(--border);margin:22px 0}
+@media(max-width:760px){.topbar-inner{padding:12px 18px;min-height:70px}.top-tags .pill:first-child{display:none}main{padding:22px 18px 130px}.hero{gap:15px;min-height:165px;padding-bottom:22px}.hero-art{width:104px;height:104px;border-radius:27px}h1{font-size:29px;letter-spacing:-1px}.hero p{font-size:12px}.workspace{grid-template-columns:1fr;gap:22px}.sidebar{position:static;min-width:0}.nav-title,.side-note{display:none}.nav-list{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px}.nav-link{width:auto;flex-shrink:0;padding:9px 12px;font-size:12px;gap:7px}.nav-index{display:none}.panel-head h2{font-size:21px}.card,fieldset{padding:17px}.save-inner{padding:12px 18px}.save-state small{display:none}.save-actions button{min-width:0;font-size:12px;padding:11px 14px}.save-actions button.alt{display:none}.source-grid{grid-template-columns:1fr}.summary-item{padding:11px}.summary-item strong{font-size:15px}.summary-item span{font-size:10px}.row{grid-template-columns:1fr}.hero .eyebrow{font-size:9px;letter-spacing:1.6px}.brand strong{font-size:17px}.brand small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+dialog{padding:0;border:0;border-radius:17px;background:transparent;color:var(--fg);width:min(640px,calc(100vw - 32px));max-height:85vh}dialog::backdrop{background:#020610b8;backdrop-filter:blur(5px)}dialog .card{margin:0}dialog .card-head p{margin:5px 0 0}dialog #close-profiles{min-width:38px;padding:5px 12px;font-size:23px}#open-profiles{font-size:12px;flex-shrink:0}@media(max-width:760px){#panel-profile .card-head{flex-wrap:wrap}#open-profiles{width:100%;margin-top:12px}}
+.topbar-inner{min-height:122px;padding-top:18px;padding-bottom:18px}.brand{gap:20px}.brand img{width:80px;height:80px;border-radius:20px}.brand strong{font-size:27px}.brand small{letter-spacing:2px;margin-top:4px}.context-help{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px}.context-help summary{color:var(--accent);cursor:pointer;width:fit-content}.context-help[open] summary{margin-bottom:10px}.context-help p{margin:8px 0}.panel-head{margin-bottom:18px}.side-note{font-size:11px}main{padding-top:28px}@media(max-width:760px){.topbar-inner{min-height:94px}.brand{gap:12px}.brand img{width:56px;height:56px;border-radius:15px}.brand strong{font-size:21px}.brand small{font-size:9px}.top-tags{gap:5px}.pill{font-size:11px;padding:4px 8px}}
+</style>
+<style>.audio-order{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:7px}.audio-order:empty{display:none}.audio-order li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px}.audio-order li span{flex:1}.audio-order button{padding:5px 11px;min-width:36px}</style>
+<style>
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.skip-link{position:absolute;top:12px;left:24px;z-index:30;padding:12px 18px;border-radius:8px;background:var(--accent);color:#07171a;transform:translateY(-180%);font-weight:650}.skip-link:focus{transform:none}
+html{scroll-padding-bottom:110px}#main-content{scroll-margin-top:16px}#errors:empty{display:none}.save-state{min-width:0}.save-actions{flex-shrink:0}.save-actions button{white-space:nowrap}
+#tg-search-result article,#tg-destinations article{padding:14px 0;overflow-wrap:anywhere;border-top:1px solid var(--border)}#tg-search-result article p,#tg-destinations article p{font-size:12px;color:var(--mut);line-height:1.7}
+@media(max-width:760px){
+ .nav-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:6px;padding-bottom:0}.nav-link{width:100%;min-height:44px;justify-content:center;padding:10px 5px;font-size:12px}.workspace{gap:26px}
+ .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summary-item{padding:14px}.summary-item strong{font-size:17px}.summary-item span{font-size:11px;line-height:1.55}.summary-item:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;column-gap:16px}.summary-item:first-child strong{grid-column:2;grid-row:1/3;align-self:center;font-size:24px}.summary-item:first-child span{grid-column:1}
+ .save-inner{gap:14px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}.save-state strong{font-size:12px;line-height:1.5}.save-actions button{min-width:112px;min-height:44px;white-space:nowrap}.skip-link{left:18px}
+}
+@media(forced-colors:active){.nav-link[aria-selected=true],.chips label:has(input:checked){outline:2px solid Highlight}.pill{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Ir para a configuração</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="#panel-profile" aria-label="Atlas Stream — seu perfil"><img src="/assets/atlas-mascot-rounded-v1.png" alt="" width="43" height="43"><div><strong>Atlas Stream</strong><small>CONFIGURAÇÃO</small></div></a><div class="top-tags"><span class="pill" id="version-badge">Local</span><span class="pill" id="profile-state">Nova configuração</span></div></div></header>
+<main id="main-content" tabindex="-1">
+<h1 class="sr-only">Configuração do Atlas Stream</h1>
+<div class="workspace"><aside class="sidebar"><div class="nav-title">CONFIGURE SEU ATLAS</div><nav class="nav-list" role="tablist" aria-label="Seções da configuração" aria-orientation="vertical">
+<button class="nav-link" role="tab" id="tab-profile" aria-controls="panel-profile" data-panel="profile" aria-selected="true"><span class="nav-index">01</span>Seu perfil</button>
+<button class="nav-link" role="tab" id="tab-connections" aria-controls="panel-connections" data-panel="connections" aria-selected="false"><span class="nav-index">02</span>Conexões</button>
+<button class="nav-link" role="tab" id="tab-sources" aria-controls="panel-sources" data-panel="sources" aria-selected="false"><span class="nav-index">03</span>Fontes</button>
+<button class="nav-link" role="tab" id="tab-preferences" aria-controls="panel-preferences" data-panel="preferences" aria-selected="false"><span class="nav-index">04</span>Preferências</button>
+<button class="nav-link" role="tab" id="tab-install" aria-controls="panel-install" data-panel="install" aria-selected="false"><span class="nav-index">05</span>Instalar</button>
+<button class="nav-link" role="tab" id="tab-diagnostics" aria-controls="panel-diagnostics" data-panel="diagnostics" aria-selected="false"><span class="nav-index">06</span>Diagnóstico</button>
+</nav><div class="side-note"><p id="status" role="status">Verificando servidor…</p></div></aside>
+<div class="panels">
+<section id="panel-profile" class="panel" role="tabpanel" aria-labelledby="tab-profile"><div class="panel-head"><h2>Perfil</h2><p>Abra um perfil existente ou crie outro.</p></div><div class="card"><div class="card-head"><div class="profile-title"><div class="profile-icon" aria-hidden="true">✦</div><div><h3 id="profile-heading">Criando um novo perfil</h3><p id="profile-description">Ainda não está vinculado a um link do Nuvio.</p></div></div></div><div class="profile-notice" id="profile-notice">Já usa o Atlas no Nuvio? Abra seu perfil salvo abaixo para atualizar o mesmo link.</div><div class="summary-grid"><div class="summary-item"><small>FONTES SELECIONADAS</small><strong id="summary-sites">0</strong><span>Onde o Atlas vai pesquisar</span></div><div class="summary-item"><small>TMDB</small><strong id="summary-tmdb">Sem chave</strong><span>Títulos e metadados</span></div><div class="summary-item"><small>TORBOX</small><strong id="summary-torbox">Sem chave</strong><span>Disponibilidade e HTTP</span></div></div><label for="profile-name">Nome do perfil <span class="hint">· opcional, só para você</span></label><input id="profile-name" type="text" maxlength="60" placeholder="Ex.: Meu Nuvio, TV da sala"><p class="hint">O nome ajuda a reconhecer a configuração. Ele não muda o endereço instalado.</p><div class="actions-inline"><button id="open-profiles" type="button" class="alt">Meus perfis salvos</button><button type="button" class="alt" data-go="connections">Configurar conexões →</button></div><div id="profile-list" class="local-profiles" aria-live="polite"></div><p class="hint" id="profile-list-status"></p></div><details class="advanced"><summary>Gerenciar este perfil</summary><p class="hint">Salvar alterações mantém o link. Criar uma cópia gera outro perfil; trocar o link ou excluir invalida o endereço anterior.</p><div id="profile-manage"></div></details></section>
+<section id="panel-connections" class="panel" role="tabpanel" aria-labelledby="tab-connections" hidden><div class="panel-head"><h2>Conexões</h2><p>TMDB e TorBox</p></div><div id="connections-fields"></div><p class="hint">Se os catálogos não fornecerem o título de uma série, o Atlas tenta recuperá-lo pelo mesmo IMDb no <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>). Metadados da obra não confirmam o idioma do arquivo.</p><div class="section-footer"><button type="button" class="alt" data-go="sources">Escolher fontes →</button></div></section>
+<section id="panel-sources" class="panel" role="tabpanel" aria-labelledby="tab-sources" hidden><div class="panel-head"><h2>Fontes de busca</h2><p>Marque os sites que deseja consultar.</p></div><div id="sources-fields"></div><details class="advanced"><summary>Addons externos · opcional</summary><div id="external-fields"></div></details><div class="section-footer"><button type="button" class="alt" data-go="preferences">Ajustar preferências →</button></div></section>
+<section id="panel-preferences" class="panel" role="tabpanel" aria-labelledby="tab-preferences" hidden><div class="panel-head"><h2>Preferências</h2><p>Idiomas, disponibilidade e filtros.</p></div><div id="language-fields"></div><div id="availability-fields"></div><div id="playback-fields"></div><details class="advanced"><summary>Filtros e limites avançados</summary><div id="advanced-fields"></div></details><div class="section-footer"><button type="button" class="alt" data-go="install">Ir para instalação →</button></div></section>
+<section id="panel-install" class="panel" role="tabpanel" aria-labelledby="tab-install" hidden><div class="panel-head"><h2>Instalação</h2><p>Salve o perfil e copie o link para seu aplicativo.</p></div><div class="card"><h3>Instalar no Nuvio ou Stremio</h3><p id="install-guidance">Crie ou abra um perfil para gerar seu endereço pessoal.</p><label for="target">Onde você vai assistir?</label><select id="target"></select><p class="hint">127.0.0.1 serve neste computador. Para celular ou TV, use o endereço da rede.</p><div class="install-buttons"><button id="copy" type="button">Copiar link para Nuvio</button><button id="install" class="alt" type="button">Instalar no Stremio</button></div><hr class="separator"><details class="private-link"><summary>Ver endereço privado do manifest</summary><code id="url"></code></details><p class="hint" style="margin-top:12px">Este link dá acesso ao perfil. Guarde-o para você. Mantenha seus addons de catálogo instalados.</p></div></section>
+<section id="panel-diagnostics" class="panel" role="tabpanel" aria-labelledby="tab-diagnostics" hidden><div class="panel-head"><h2>Diagnóstico</h2><p>Busca e tentativa de reprodução deste perfil.</p></div><div class="card"><h3>Atividade deste perfil</h3><p class="hint">O diagnóstico usa a última configuração salva. Consultar o estado não inicia downloads.</p><button id="diagnose" type="button" class="alt">Atualizar diagnóstico</button><pre id="site-status" role="status"></pre><details class="context-help"><summary>Detalhes da busca por fonte</summary><pre id="site-details"></pre></details></div><div id="diagnostics-fields"></div></section>
+<form id="f" hidden></form><p id="errors" role="alert"></p>
+</div></div></main>
+<footer class="footer-save"><div class="save-inner"><div class="save-state" role="status"><strong id="save-feedback">Nova configuração</strong><small id="save-detail">Salve para criar seu perfil pessoal.</small></div><div class="save-actions"><button class="alt" type="button" data-go="install">Instalação</button><button id="save" type="button">Criar perfil</button></div></div></footer>
+<script>
+const bootstrap = /*SERVER_BOOTSTRAP*/ null;
+if(bootstrap?.identity){document.title=bootstrap.identity.name+' '+bootstrap.identity.version;document.getElementById('version-badge').textContent='v'+bootstrap.identity.version;}
+const GROUPS = [
+  ['r','Excluir resoluções','Resoluções que você nunca quer ver.',['4k','1080p','720p','480p','unknown']],
+  ['q','Excluir qualidades','Tipos de release, como CAM ou TS.',['BluRay REMUX','BluRay','WEB-DL','WEBRip','HDTV','DVDRip','CAM','TS','Unknown']],
+  ['c','Excluir codecs de vídeo','Pule codecs que seu aparelho não toca bem.',['x264','x265','AV1','VP9']],
+  ['v','Excluir HDR e visuais','Esconda formatos visuais que não precisa.',['HDR','HDR10+','Dolby Vision','10bit','3D']],
+  ['a','Excluir formatos de áudio','Esconda formatos de áudio que não precisa.',['Dolby Atmos','Dolby TrueHD','Dolby Digital Plus (DDP)','Dolby Digital (DD)','DTS','AAC']],
+  ['el','Excluir idiomas','Esconde releases nesses idiomas.',[]],
+  ['l','Ordem de preferência do áudio','Ordena as opções pelo áudio, antes de disponibilidade e qualidade. Use as setas para ajustar a ordem. Não restringe resultados; os títulos e nomes alternativos são resolvidos automaticamente.',[]],
+  ['al','Mostrar apenas estes idiomas de áudio','Aceita pelo menos um dos áudios selecionados. Nenhuma seleção: não restringe. Com seleção, áudio desconhecido fica de fora; legenda não satisfaz este filtro. Português genérico não comprova PT-BR.',[]],
+];
+const LANGS = ['Portuguese (Brazil)','Portuguese (Portugal)','Portuguese','Latino','Spanish','English','French','German','Italian','Russian','Japanese','Korean','Chinese','Hindi','Arabic','Polish','Turkish','Thai','Vietnamese','Indonesian','Malay','Filipino','Tamil','Telugu','Bengali'];
+GROUPS.forEach(g => { if (['el','l','al'].includes(g[0])) g[3] = LANGS; });
+const state = {}; GROUPS.forEach(g => state[g[0]] = []);
+const form = document.getElementById('f');
+let initial = {};
+try {
+  const segment = location.pathname.split('/').filter(Boolean);
+  if (segment.length === 2 && segment[1] === 'configure') {
+    const b64 = segment[0].replaceAll('-','+').replaceAll('_','/');
+    initial = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))));
+    if (!initial || typeof initial !== 'object' || Array.isArray(initial)) initial = {};
+  }
+} catch { initial = {}; }
+if (bootstrap?.profileId) initial = bootstrap.initial;
+let profileId = bootstrap?.profileId || '';
+document.getElementById('profile-name').value=bootstrap?.profileName||'';
+let savedMessage='';
+let telegramAccountEnabled=!!bootstrap?.telegramConfigured;
+let profileBusy = false;
+let savedPath = profileId ? `/${profileId}/manifest.json` : '';
+let savedSignature = '';
+const availableSites = bootstrap?.availableSites || [{id:'redetorrents',name:'RedeTorrents'},{id:'bludv',name:'BluDV'}];
+const selectedSites = new Set([...(initial.sitesOnly ? [] : bootstrap?.serverSites || []), ...(Array.isArray(initial.sites) ? initial.sites.filter(id => availableSites.some(s => s.id === id)) : [])]);
+const fsSites = document.createElement('fieldset');
+fsSites.innerHTML = '<legend>Busca direta de torrents</legend><p class="hint">Os endereços destes sites já estão incluídos. Marque onde pesquisar. Com TMDB, a busca também usa o título em português. TorBox permite reproduzir por HTTP e escolher episódios dentro de uma temporada completa.</p><div class="chips"></div>';
+for (const site of availableSites) {
+  const {id} = site;
+  const name = site.name + (site.experimental ? ' (experimental)' : '');
+  const label = document.createElement('label');
+  label.innerHTML = `<input type="checkbox" id="site_${id}"> ${name}`;
+  label.firstChild.checked = selectedSites.has(id);
+  label.firstChild.addEventListener('change', event => { if (event.target.checked) selectedSites.add(id); else selectedSites.delete(id); render(); });
+  fsSites.querySelector('.chips').appendChild(label);
+}
+form.appendChild(fsSites);
+const fsHttp=document.createElement('fieldset');
+fsHttp.innerHTML='<legend>Vídeo HTTP · opcional</legend><div class="chips"><label><input id="http-thenkiri" type="checkbox"> Thenkiri / DramaKey <span class="hint">· experimental</span></label></div><details><summary>Sobre esta fonte</summary><p class="hint">Busca episódios em hospedagem de vídeo, sem TorBox. Áudio e legenda podem não estar informados. O filtro de áudio continua valendo. Se o link falhar, refaça a seleção.</p></details>';
+form.appendChild(fsHttp);
+const httpThenkiri=document.getElementById('http-thenkiri');
+httpThenkiri.checked=Array.isArray(initial.hs)&&initial.hs.includes('thenkiri');
+httpThenkiri.addEventListener('change',()=>render());
+const publicChannels=['AsiaKdramasLinks','infinitedramas2','cidadeproibida','fansubn','FansubJardimSecreto','elitefansuboficial','phoenixfansubsofc','AsianTeamFansub','tapiocafansub','subakfansub','weifansub','cafedoramas'];
+const telegramLabel=document.createElement('label');
+telegramLabel.innerHTML='<input id="http-telegram" type="checkbox"> Canais públicos / Wei <span class="hint">· experimental</span>';
+fsHttp.querySelector('.chips').appendChild(telegramLabel);
+const httpTelegram=document.getElementById('http-telegram');
+httpTelegram.checked=Array.isArray(initial.hs)&&initial.hs.includes('telegram-public');
+const channelHelp=document.createElement('details');channelHelp.innerHTML='<summary>Canais e limites</summary><p class="hint">Consulta prévias públicas, sem entrar na sua conta. Anúncios e convites não viram vídeos. Busca automática no Wei pelos nomes da obra. Classifica as indicações da página, da seção e do arquivo, sem cadastro manual de títulos. Outros sites e arquivos do Telegram dependem de integração própria.</p><div class="chips"></div>';
+for(const channel of publicChannels){const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=channel;input.checked=Array.isArray(initial.tc)?initial.tc.includes(channel):true;input.addEventListener('change',()=>render());label.append(input,document.createTextNode(channel));channelHelp.querySelector('.chips').appendChild(label);}
+fsHttp.appendChild(channelHelp);httpTelegram.addEventListener('change',()=>render());
+const recommendSites = document.createElement('button');
+recommendSites.type = 'button'; recommendSites.className = 'alt'; recommendSites.textContent = 'Adicionar fontes recomendadas';
+recommendSites.addEventListener('click', () => {
+  for (const id of ['redetorrents','bludv','comando','torrentdosfilmes','bludvplay']) {
+    const input = document.getElementById(`site_${id}`);
+    if (input) { selectedSites.add(id); input.checked = true; }
+  }
+  render();
+});
+fsSites.appendChild(recommendSites);
+const fsSources = document.createElement('fieldset');
+fsSources.innerHTML = '<legend>Addons adicionais (opcional)</legend><label for="sources">URLs dos manifests (uma por linha, até dez)</label><p class="hint">Pode deixar vazio para usar só os sites acima. Este campo aceita manifests de outros addons, começando com http:// ou https://; não cole o endereço de um site de torrents. As fontes gerais do arquivo local também são usadas.</p><textarea id="sources" spellcheck="false" placeholder="https://seu-addon/manifest.json"></textarea>';
+fsSources.querySelector('textarea').value = Array.isArray(initial.adns) ? initial.adns.filter(u => typeof u === 'string').join('\n') : '';
+fsSources.querySelector('textarea').addEventListener('input', render);
+form.appendChild(fsSources);
+const torrentioButton = document.createElement('button');
+torrentioButton.type = 'button'; torrentioButton.className = 'alt';
+torrentioButton.textContent = 'Adicionar Torrentio público';
+torrentioButton.addEventListener('click', () => {
+  const input = fsSources.querySelector('textarea');
+  const lines = input.value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+  if (!lines.includes('https://torrentio.strem.fun/manifest.json')) lines.push('https://torrentio.strem.fun/manifest.json');
+  input.value = lines.join('\n'); render();
+});
+fsSources.appendChild(torrentioButton);
+const torrentioHelp = document.createElement('p'); torrentioHelp.className = 'hint';
+torrentioHelp.textContent = 'A fonte pública consulta o índice do Torrentio e pode devolver P2P. A chave TorBox salva neste addon é usada na busca direta dos sites; para HTTP pelo Torrentio, configure-o na página original e cole o manifest gerado. A disponibilidade do serviço externo pode variar.';
+fsSources.appendChild(torrentioHelp);
+const sourceHelp = document.createElement('p');
+sourceHelp.className = 'hint';
+sourceHelp.innerHTML = 'Torrentio, MediaFusion, Comet e Pipe: configure o serviço na página original e cole aqui o manifest completo gerado. Chaves de debrid e seleção de indexadores continuam configuradas na fonte. As descrições e os indicadores de cache enviados pelas fontes são mantidos.';
+form.appendChild(sourceHelp);
+GROUPS.forEach(([k,title,hint,opts]) => {
+  state[k] = Array.isArray(initial[k]) ? initial[k].filter(v => opts.includes(v)) : [];
+  const fs = document.createElement('fieldset');
+  fs.innerHTML = `<legend>${title}</legend><p class="hint">${hint}</p><div class="chips"></div>`;
+  fs.dataset.group=k;
+  const box = fs.querySelector('.chips');
+  opts.forEach(o => {
+    const lab = document.createElement('label');
+    lab.innerHTML = `<input type="checkbox"> ${o}`;
+    lab.firstChild.checked = state[k].includes(o);
+    lab.firstChild.addEventListener('change', e => {
+      const a = state[k]; const i = a.indexOf(o);
+      if (e.target.checked && i < 0) a.push(o); else if (!e.target.checked && i >= 0) a.splice(i,1);
+      if(k==='l')refreshAudioOrder();
+      render();
+    });
+    box.appendChild(lab);
+  });
+  form.appendChild(fs);
+});
+function refreshAudioOrder(){
+ const field=document.querySelector('fieldset[data-group="l"]');
+ if(!field)return;
+ const names={'Portuguese (Brazil)':'PT-BR','Portuguese (Portugal)':'PT-PT',Portuguese:'Português',English:'Inglês',Japanese:'Japonês',Chinese:'Chinês',Korean:'Coreano',Spanish:'Espanhol',French:'Francês',German:'Alemão',Italian:'Italiano',Russian:'Russo',Arabic:'Árabe',Polish:'Polonês',Turkish:'Turco',Thai:'Tailandês',Vietnamese:'Vietnamita',Indonesian:'Indonésio',Malay:'Malaio'};
+ let list=field.querySelector('.audio-order');
+ if(!list){list=document.createElement('ol');list.className='audio-order';list.setAttribute('aria-label','Ordem atual de preferência do áudio');field.appendChild(list);}
+ list.replaceChildren();
+ state.l.forEach((language,index)=>{
+  const item=document.createElement('li');
+  const label=document.createElement('span');label.textContent=(index+1)+' '+(names[language]||language);item.appendChild(label);
+  for(const [delta,text]of [[-1,'Subir'],[1,'Descer']]){
+   const button=document.createElement('button');button.type='button';button.className='alt';button.textContent=delta<0?'↑':'↓';button.disabled=index+delta<0||index+delta>=state.l.length;button.setAttribute('aria-label',text+' '+(names[language]||language));
+   button.onclick=()=>{const target=index+delta;if(target<0||target>=state.l.length)return;[state.l[index],state.l[target]]=[state.l[target],state.l[index]];refreshAudioOrder();render();};item.appendChild(button);
+  }
+  list.appendChild(item);
+ });
+ for(const label of field.querySelectorAll('.chips label')){const input=label.querySelector('input');const language=input.dataset.language;const index=state.l.indexOf(language);label.lastChild.textContent=' '+(index<0?'':(index+1)+' ')+(names[language]||language);}
+}
+const languagePolicy=document.createElement('select');languagePolicy.id='content-language-policy';
+for(const [value,label]of [['all','Filtros manuais de áudio'],['portuguese-with-asian-subtitles','Dublados em português + anime e doramas legendados']]){const option=document.createElement('option');option.value=value;option.textContent=label;languagePolicy.appendChild(option);}
+languagePolicy.value=initial.cp||'all';languagePolicy.addEventListener('change',()=>render());
+const policyLabel=document.createElement('label');policyLabel.textContent='O que mostrar';policyLabel.appendChild(languagePolicy);
+const policyHelp=document.createElement('details');policyHelp.innerHTML='<summary>Como funciona</summary><p class="hint">O modo automático oculta filmes e séries gerais sem áudio português indicado. Anime e doramas identificados pelos metadados também podem aparecer com áudio original e legenda portuguesa indicada. Dublados ficam primeiro. Esse modo substitui a seleção manual obrigatória de áudios; as demais exclusões continuam valendo. Página, mensagem, arquivo e dados da fonte fornecem indicações, sem garantir reprodução.</p>';
+form.querySelector('[data-group="al"]').append(policyLabel,policyHelp);
+const nums = [['ms','Mínimo de distribuidores (seeders)','vazio = sem mínimo'],['s','Tamanho máximo (GB)','vazio = sem limite'],['m','Opções por qualidade','vazio = sem limite'],['lh','Opções de vídeo direto (HTTP)','vazio = sem limite'],['lp','Opções de torrent (P2P)','vazio = sem limite']];
+const fs2 = document.createElement('fieldset');
+fs2.innerHTML = '<legend>Limites</legend><div class="row"></div>';
+nums.forEach(([k,l,h]) => {
+  const d = document.createElement('div'); d.innerHTML = `<label>${l}<input type="number" min="1" id="n_${k}" placeholder="${h}"></label>`;
+  if (typeof initial[k] === 'number' && initial[k] > 0) d.querySelector('input').value = initial[k];
+  d.querySelector('input').addEventListener('input', render); fs2.querySelector('.row').appendChild(d);
+});
+form.appendChild(fs2);
+const fsK = document.createElement('fieldset');
+fsK.innerHTML = '<legend>Acesso aos serviços</legend><p class="hint">TMDB ajuda a buscar pelo título em português. TorBox fornece o vídeo por endereço direto. A chave de API é um código gerado pelo serviço, não sua senha. As chaves são salvas no computador que executa o addon e não aparecem na URL. Ao reabrir um perfil, deixe os campos vazios para manter as chaves existentes.</p><p><label for="tk">TMDB — títulos em português</label><input type="password" id="tk" autocomplete="off" spellcheck="false" placeholder="Chave v3 ou token do TMDB"></p><p><label for="tb">TorBox — reprodução por HTTP</label><input type="password" id="tb" autocomplete="off" spellcheck="false" placeholder="Chave de API TorBox"></p><p class="hint" id="key-status"></p>';
+fsK.querySelectorAll('input').forEach(input => input.addEventListener('input', render));
+fsK.querySelector('#tk').value = typeof initial.tk === 'string' ? initial.tk : '';
+fsK.querySelector('#key-status').textContent = `TMDB: ${bootstrap?.tmdbConfigured ? 'chave configurada' : 'sem chave'}. TorBox: ${bootstrap?.torboxConfigured ? 'chave configurada' : 'sem chave'}.`;
+form.appendChild(fsK);
+const fs3 = document.createElement('fieldset');
+fs3.innerHTML = '<legend>Opções</legend><div class="row"><label>Forma de assistir<select id="st"><option value="all">Todos</option><option value="http">Vídeo direto (HTTP)</option><option value="p2p">Torrent no aplicativo (P2P)</option></select></label><label>Ordenar resultados<select id="ts"><option value="quality">Melhor imagem primeiro</option><option value="seeders">Mais distribuidores primeiro</option><option value="size">Maior arquivo primeiro</option></select></label><label><input type="checkbox" id="u"> Excluir tamanho desconhecido</label></div><p class="hint">HTTP abre um endereço de vídeo no player. P2P usa torrent e depende do suporte do aplicativo. Vídeos prontos no TorBox aparecem primeiro quando essa preferência está ativada; depois valem idioma e ordenação.</p>';
+fs3.querySelectorAll('select,input').forEach(e => e.addEventListener('input', render));
+form.appendChild(fs3);
+fs3.insertAdjacentHTML('beforeend','<div class="check-list"><label><input type="checkbox" id="prefer-http"> Preferir vídeo direto (HTTP)</label><label><input type="checkbox" id="hide-equivalent-p2p"> Ocultar P2P equivalente quando o vídeo direto estiver pronto</label></div><p class="hint">A preferência de áudio continua em primeiro lugar. Preferir HTTP coloca vídeos diretos antes de torrents do aplicativo. Ocultar equivalentes só remove um torrent quando a alternativa HTTP pronta também está nesta resposta; versões diferentes e fontes externas são preservadas.</p>');
+for(const [id,key]of [['prefer-http','ph'],['hide-equivalent-p2p','hp']]){document.getElementById(id).checked=initial[key]===true;document.getElementById(id).onchange=render;}
+
+document.getElementById('st').value = ['http','p2p'].includes(initial.st) ? initial.st : 'all';
+document.getElementById('ts').value = ['seeders','size'].includes(initial.ts) ? initial.ts : 'quality';
+document.getElementById('u').checked = initial.u === true || initial.u === 1;
+let serverSources = 0;
+
+const policy=document.createElement('fieldset');
+policy.innerHTML='<legend>Disponibilidade e preparação</legend><label><input id="only-cache" type="checkbox"> Somente vídeos já disponíveis no TorBox</label><label><input id="instant-first" type="checkbox"> Mostrar vídeos prontos primeiro</label><label><input id="prepare-tb" type="checkbox"> Permitir baixar no TorBox ao selecionar</label><p class="hint">Somente vídeos disponíveis: esconde opções ainda não prontas no TorBox. Mostrar prontos primeiro: organiza a lista, sem esconder as demais. Permitir baixar: selecionar uma opção pode iniciar o download no TorBox; ela não toca imediatamente e o player não retoma sozinho. A busca nunca inicia downloads.</p>';
+form.appendChild(policy);
+for(const [id,key,def]of [['only-cache','oc',false],['instant-first','pi',true],['prepare-tb','ap',false]]){document.getElementById(id).checked=initial[key]??def;document.getElementById(id).onchange=render;}
+const orderField=document.createElement('fieldset');orderField.innerHTML='<legend>Ordem dos episódios</legend><label>Numeração usada pelo seu catálogo <select id="episode-order"><option value="strict">Padrão — manter temporada e episódio</option><option value="cinemeta">Cinemeta — ajustar apenas com correspondência comprovada</option></select></label><p class="hint">Escolha Cinemeta apenas se o catálogo do pedido usa essa ordem. Isso não converte temporadas por suposição. Exige mapa verificado e declaração da ordem correspondente no anúncio: ordem TMDB ou numeração absoluta. Kitsu continua sendo uma entrada própria, não a numeração de toda a franquia.</p>';form.appendChild(orderField);document.getElementById('episode-order').value=initial.eo==='cinemeta'?'cinemeta':'strict';document.getElementById('episode-order').onchange=render;
+
+let serverOnline = false;
+fetch('/health').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(h => {
+  serverSources = Math.max(0, h.configuredSources - (h.torrentSites?.length || 0));
+  serverOnline = true;
+  render();
+}).catch(() => { document.getElementById('status').textContent = 'Não foi possível verificar o servidor.'; });
+
+function sources() {
+  const lines = document.getElementById('sources').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (lines.length > 10) throw new Error('Use até dez fontes.');
+  return [...new Set(lines.map((line, i) => {
+    let u;
+    try { u = new URL(line.replace(/^stremio:\/\//i, 'https://')); } catch { throw new Error(`URL inválida na linha ${i + 1}.`); }
+    if (!['http:','https:'].includes(u.protocol) || u.username || u.password) throw new Error(`Use uma URL HTTP(S) na linha ${i + 1}.`);
+    u.hash = ''; const path = u.pathname.replace(/\/+$/, '');
+    u.pathname = path.endsWith('/manifest.json') ? path : path + '/manifest.json';
+    return u.href;
+  }))];
+}
+
+function build() {
+  const o = {};
+  o.sites = [...selectedSites]; o.sitesOnly = true;
+  const httpSources=[httpThenkiri.checked?'thenkiri':null,httpTelegram.checked?'telegram-public':null].filter(Boolean);
+  if(httpSources.length)o.hs=httpSources;
+  o.tc=[...channelHelp.querySelectorAll('input:checked')].map(input=>input.value);
+  if(languagePolicy.value!=='all')o.cp=languagePolicy.value;
+  const adns = sources(); if (adns.length) o.adns = adns;
+  if (Array.isArray(initial.p) && initial.p.length) o.p = initial.p;
+  GROUPS.forEach(([k]) => { if (state[k].length) o[k] = state[k]; });
+  nums.forEach(([k]) => { const v = Number(document.getElementById('n_'+k).value); if (v > 0) o[k] = v; });
+  const st = document.getElementById('st').value; if (st !== 'all') o.st = st;
+  const ts = document.getElementById('ts').value; if (ts !== 'quality') o.ts = ts;
+  if (document.getElementById('u').checked) o.u = true;
+  if(document.getElementById('prefer-http').checked)o.ph=true;
+  if(document.getElementById('hide-equivalent-p2p').checked)o.hp=true;
+  o.oc=document.getElementById('only-cache').checked; o.pi=document.getElementById('instant-first').checked; o.ap=document.getElementById('prepare-tb').checked;
+  if(document.getElementById('episode-order').value==='cinemeta')o.eo='cinemeta';
+  return o;
+}
+function payload() {
+  return { config: build(), profileId, profileName:document.getElementById('profile-name').value.trim(), tmdbKey: document.getElementById('tk').value.trim(), torboxApiKey: document.getElementById('tb').value.trim() };
+}
+function signature() { return JSON.stringify(payload()); }
+function urls() {
+  if (!savedPath || signature() !== savedSignature) throw new Error('Salve as alterações na barra inferior para liberar seu link.');
+  const origin = document.getElementById('target').value || location.origin;
+  return { install: `stremio://${new URL(origin).host}${savedPath}`, http: `${origin}${savedPath}` };
+}
+let observedSignature = '';
+function render() {
+  if (serverOnline) document.getElementById('status').textContent = `Servidor ativo. Sites selecionados: ${selectedSites.size}. Addons gerais: ${serverSources}.`;
+  try {
+    const hasSources = serverSources + sources().length + selectedSites.size + Number(httpThenkiri.checked) + Number(httpTelegram.checked) + Number(telegramAccountEnabled) > 0;
+    const ready = !!savedPath && signature() === savedSignature;
+    observedSignature = signature();
+    updateOverview(ready);
+    document.getElementById('url').textContent = ready ? urls().http : 'Salve a configuração para gerar seu endereço pessoal.';
+    document.getElementById('errors').textContent = !bootstrap?.canSave ? 'Abra a configuração pelo endereço IP mostrado no terminal para salvar seu perfil.' : hasSources ? '' : 'Adicione uma fonte para receber streams.';
+    document.getElementById('save').disabled = profileBusy || !bootstrap?.canSave || !hasSources || ready;
+    document.getElementById('save').textContent=profileBusy?'Salvando…':ready?'Tudo salvo':profileId?'Salvar alterações':'Criar perfil';
+    document.getElementById('install').disabled = !hasSources || !ready;
+    document.getElementById('copy').disabled = !hasSources || !ready;
+  } catch (err) {
+    document.getElementById('errors').textContent = err.message;
+    document.getElementById('url').textContent = '';
+    ['save','install','copy'].forEach(id => document.getElementById(id).disabled = true);
+  }
+}
+function syncAutofill() {
+  if(document.visibilityState !== 'visible' || profileBusy)return;
+  try { if(signature() !== observedSignature)render(); } catch { /* render displays invalid form fields. */ }
+}
+window.addEventListener('atlas-telegram-state',event=>{telegramAccountEnabled=!!event.detail?.enabled;render();});
+window.addEventListener('focus', syncAutofill);
+window.addEventListener('pageshow', syncAutofill);
+document.addEventListener('visibilitychange', syncAutofill);
+setInterval(syncAutofill, 1000);
+const target = document.getElementById('target');
+for (const origin of [...new Set([location.origin, ...(bootstrap?.addresses || [])])]) {
+  const option = document.createElement('option'); option.value = origin;
+  option.textContent = `${origin} — ${['127.0.0.1','localhost'].includes(new URL(origin).hostname) ? 'neste computador' : 'aparelhos nesta rede'}`;
+  target.appendChild(option);
+}
+target.addEventListener('change', render);
+savedSignature = signature();
+document.getElementById('f').addEventListener('submit', event => event.preventDefault());
+async function saveProfile(action='save') {
+  if(profileBusy)return;
+  profileBusy=true;
+  const button = document.getElementById('save');
+  const submittedSignature = signature();
+  const submitted=JSON.parse(submittedSignature);
+  document.querySelectorAll('[data-profile-action]').forEach(b=>b.disabled=true);
+  button.disabled = true; button.textContent = 'Salvando…';
+  try {
+    const response = await fetch('/api/profiles', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Config-Token': bootstrap.csrf }, body: JSON.stringify({...JSON.parse(submittedSignature),action}) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Não foi possível salvar.');
+    if(result.deleted){location.href='/configure';return;}
+    const unchanged=signature()===submittedSignature;
+    savedPath = result.path;
+    profileId = savedPath.split('/')[1];
+    window.dispatchEvent(new Event('atlas-profile-saved'));
+    history.replaceState(null, '', savedPath.replace(/manifest\.json$/, 'configure'));
+    if(typeof savedMessage!=='undefined')savedMessage=action==='new'?'Novo perfil criado. Instale o novo link no Nuvio.':action==='rotate'?'Link trocado. Atualize a instalação no Nuvio.':submitted.profileId?'Perfil atualizado. Seu link continua igual.':'Perfil criado. Agora copie seu link para o Nuvio.';
+    bootstrap.tmdbConfigured = !!submitted.tmdbKey || bootstrap.tmdbConfigured;
+    bootstrap.torboxConfigured = !!submitted.torboxApiKey || bootstrap.torboxConfigured;
+    document.getElementById('key-status').textContent = `TMDB: ${bootstrap.tmdbConfigured ? 'chave configurada' : 'sem chave'}. TorBox: ${bootstrap.torboxConfigured ? 'chave configurada' : 'sem chave'}.`;
+    if(document.getElementById('tk').value.trim()===submitted.tmdbKey)document.getElementById('tk').value='';
+    if(document.getElementById('tb').value.trim()===submitted.torboxApiKey)document.getElementById('tb').value='';
+    // Alterações feitas durante a gravação continuam pendentes.
+    if (unchanged) {
+      savedSignature = signature();
+      diagnose();
+    } else { savedSignature = ''; }
+    render();
+  } catch (error) { render(); document.getElementById('errors').textContent = error.message; }
+  finally { profileBusy=false;document.querySelectorAll('[data-profile-action]').forEach(b=>b.disabled=false);button.textContent = 'Salvar e gerar manifest pessoal';render(); }
+};
+document.getElementById('save').onclick=()=>saveProfile();
+const manage=document.createElement('div'); manage.className='out';
+for(const [action,label]of [['new','Salvar como novo perfil'],['rotate','Trocar link do perfil'],['delete','Excluir perfil']]){const button=document.createElement('button');button.type='button';button.className='alt';button.dataset.profileAction=action;button.textContent=label;button.onclick=()=>{if(action!=='new'&&!profileId){document.getElementById('errors').textContent='Salve um perfil primeiro.';return;}if(action!=='new'&&!confirm('Esta ação invalida o link e os tickets locais deste perfil. URLs de vídeo já entregues ao player não podem ser revogadas pelo addon. Continuar?'))return;saveProfile(action);};manage.appendChild(button);}document.getElementById('profile-manage').appendChild(manage);manage.classList.add('manage-actions');
+const manual=document.createElement('fieldset');manual.innerHTML='<legend>Testar busca agora</legend><p class="hint">Usa o mesmo fluxo do aplicativo, sem iniciar downloads. Salve o perfil antes de testar.</p><label>Tipo <select id="test-type"><option value="movie">Filme</option><option value="series">Série/anime com IMDb</option><option value="anime">Anime Kitsu</option></select></label><label>ID Stremio ou link IMDb <input id="test-id" placeholder="tt13210838:2:1"></label><button type="button" id="test-search">Testar busca</button><pre id="test-result"></pre>';form.appendChild(manual);
+function diagnosticSummary(report) {
+ if(!report)return 'Relatório indisponível.';
+ const indexed=report.responseMode==='indexed';
+ const refreshStates={started:'iniciada',shared:'já em andamento',busy:'sem vaga nesta rodada',cooldown:'aguardando intervalo de nova tentativa',none:'não necessária'};
+ const lines=[`Pedido ${report.requestId || 'sem identificador'}: ${report.id || 'ID não suportado'}.`,
+ `Descobertos: ${report.found??'em andamento'}. Entregues: ${report.returned??'em andamento'}.`,
+ `Removidos por filtros: ${report.removedByFilters??0}. Removidos por limites: ${report.removedByLimits??0}.`,
+ 'Categoria e idiomas sem evidência permanecem desconhecidos. Cache TorBox não comprova faixas de áudio ou legenda.'];
+ if(indexed)lines.push(`Resposta rápida do índice, após aplicar filtros e verificar a disponibilidade atual. Fontes públicas adiadas: ${report.deferredSources?.length||0}. Coleta em segundo plano: ${{started:'iniciada',shared:'já em andamento',busy:'sem vaga nesta rodada',none:'não necessária'}[report.backgroundDiscovery]||'não informada'}. A resposta pode conter menos versões que uma busca completa.`);
+ const reasons={'localized':'nome solicitado em português','localized-script':'resposta ao pedido de português em outra escrita; tradução não confirmada','catalog':'nome do catálogo/original','latin-alternative':'alternativa recebida em letras latinas','original-script':'nome na escrita original','alternative':'outro nome recebido','context-season':'título com a temporada pedida','context-year':'título com o ano de estreia','plain-fallback':'tentativa com o título simples'};
+ if(report.revalidatingSources?.length)lines.push(`Fontes com observações de seis horas ou mais: ${report.revalidatingSources.length}. Revalidação separada: ${refreshStates[report.backgroundRevalidation]||'não informada'}. Falhas não confirmam vazio nem renovam a data anterior.`);
+ for(const plan of report.trace?.searchPlans||[]){
+  lines.push(`${plan.site}: até ${plan.terms.length} termos planejados; ${plan.deferredNames} nomes sem vaga nesta rodada.`);
+  for(const term of plan.terms)lines.push(`  ${term.term} — ${reasons[term.reason]||term.reason}.`);
+ }
+ if(report.trace?.searchPlans?.length)lines.push('O plano pode parar antes de usar todos os termos. Nomes alternativos não comprovam idioma do vídeo nem convertem episódios.');
+ const mapping=report.trace?.numbering?.details;
+ if(mapping){
+  const reasons={'INPUT_ORDER_UNSPECIFIED':'pedido preservado; nenhuma ordem de catálogo foi declarada','KITSU_ENTRY_ORDER_UNMAPPED':'Kitsu identifica esta entrada, sem mapa da franquia','SUPPORTED_EPISODE_ORDER_UNAVAILABLE':'o TMDB não forneceu um grupo suportado para este caso','CATALOG_SNAPSHOT_INVALID':'catálogo incompleto ou com IDs/coordenadas inconsistentes','CATALOG_DATE_AMBIGUOUS':'data do episódio ausente ou repetida','EPISODE_DATE_CONFLICT':'catálogo e mapa discordam da data','CANONICAL_EPISODE_CONFLICT':'o episódio TMDB não confirma o mapa','STALE_CATALOG_OBSERVATION':'uma leitura antiga não substituiu dados mais recentes'};
+  lines.push(`Numeração: ${reasons[mapping.reason]||mapping.reason}.`);
+  if(mapping.status==='verified'&&mapping.target)lines.push(`Mapa de dados verificado: T${mapping.requested.season}E${mapping.requested.episode} → ${mapping.target.order==='absolute'?'absoluto '+mapping.target.episode:'TMDB T'+mapping.target.season+'E'+mapping.target.episode}. Só será aplicado a anúncios que declarem essa ordem.`);
+ }
+ for(const site of report.sourceStatuses||report.trace?.sources||[]){
+  lines.push(`${site.id}: ${site.message} [${site.code||'estado antigo'}; ${site.coverage||'cobertura não registrada'}].`);
+  if(site.origin==='cache'||site.origin==='shared')lines.push(`Resposta ${site.origin==='cache'?'reaproveitada':'compartilhada'}; observada em ${site.observedAt||site.checkedAt}.`);
+  if(site.cacheStorage==='disk')lines.push('Descoberta recuperada do índice local em disco, com a data original preservada. A disponibilidade por conta precisa de consulta própria.');
+  if(site.retryAt)lines.push(`Nova consulta permitida após ${site.retryAt}; as outras fontes continuam independentes.`);
+ }
+ if(report.hiddenEquivalentP2P)lines.push('Torrents equivalentes ocultados: '+report.hiddenEquivalentP2P+'. A alternativa HTTP pronta está na resposta.');
+ if(report.trace?.truncated)lines.push('Relatório resumido por limite de tamanho; nem todos os eventos estão listados.');
+ return lines.join('\n')+'\n\nDetalhes de diagnóstico (sem links privados):\n'+JSON.stringify(report,null,2);
+}
+document.getElementById('test-search').onclick=async()=>{const box=document.getElementById('test-result');const button=document.getElementById('test-search');try{if(!savedPath||signature()!==savedSignature)throw new Error('Salve a configuração antes de testar.');let id=document.getElementById('test-id').value.trim();if(id.startsWith('http')){const u=new URL(id);if(!/(^|\.)imdb\.com$/.test(u.hostname))throw new Error('Link IMDb inválido.');id=/tt\d+/.exec(u.pathname)?.[0]||'';}if(!/^(tt\d+(?::\d+:\d+)?|kitsu:\d+(?::\d+)?)$/.test(id))throw new Error('Informe ID válido; para série use ttID:temporada:episódio.');button.disabled=true;box.textContent='Consultando metadados, fontes e disponibilidade…';const r=await fetch(savedPath.replace('manifest.json','diagnose/'+document.getElementById('test-type').value+'/'+encodeURIComponent(id)+'.json'));const body=await r.json();if(!r.ok)throw new Error('Busca falhou: HTTP '+r.status);box.textContent=diagnosticSummary(body.report);if(body.report?.state==='invalid-id')box.textContent+='\nO tipo selecionado não corresponde ao formato do ID.';}catch(e){box.textContent=e.message;}finally{button.disabled=false;}};
+document.getElementById('install').onclick = () => { location.href = urls().install; };
+async function diagnose(refreshPreparation = false) {
+  const box = document.getElementById('site-status');
+  const button = document.getElementById('diagnose');
+  if (button?.disabled) return;
+  if (button) button.disabled = true;
+  try {
+    // Consulta o servidor desta página, mesmo com filtros pendentes ou outro IP de instalação selecionado.
+    const result = await fetch(savedPath ? savedPath.replace(/manifest\.json$/, 'health') : '/health');
+    if (!result.ok) throw new Error(`HTTP ${result.status}`);
+    const health = await result.json();
+    const lines = [];
+    const technical = [];
+    if (!savedPath) lines.push('Salve seu manifest pessoal e adicione esse link no Nuvio.');
+    const search = health.lastSearch;
+    if (!search) lines.push('Nenhuma busca chegou a este manifest desde que o servidor iniciou. Confira se o addon está ativado no Nuvio, se o link instalado é este e reabra um título.');
+    else {
+      const title = search.titlePt || search.title || search.id || 'ID não suportado';
+      const episode = search.season !== undefined ? ` — T${search.season}E${search.episode}` : '';
+      lines.push(`Última busca: ${title}${episode}.`);
+      if (search.state === 'searching') lines.push('Busca em andamento. Aguarde e atualize o diagnóstico.');
+      if (search.state === 'invalid-id') lines.push('O Nuvio enviou um ID ou tipo ainda não suportado pelo addon.');
+      if (search.state === 'error') lines.push('Falha interna durante a busca. Confira a janela do iniciador.');
+      if (search.state === 'complete') {
+        lines.push(`Encontrados nas fontes: ${search.found}. Enviados ao Nuvio: ${search.returned}.`);
+        if (search.returned > search.found) lines.push('A contagem enviada considera opções de reprodução: um mesmo torrent pode aparecer por HTTP e P2P.');
+        if (search.removedByFilters) lines.push(`${search.removedByFilters} resultado(s) removido(s) pelos filtros.`);
+        if (search.removedByLimits) lines.push(`${search.removedByLimits} resultado(s) removido(s) pelos limites de quantidade.`);
+        if (search.seasonPacksWithoutHttp) lines.push('Há pacote de temporada, mas é preciso configurar TorBox para escolher o arquivo do episódio.');
+        if (search.providerFailures) lines.push(`${search.providerFailures} fonte(s) falharam ou excederam o tempo de espera.`);
+        if (!search.title && !search.titlePt) lines.push('Não foi possível obter o título. Confira o acesso aos metadados.');
+        if (!search.found && search.title && !search.titlePt && !search.tmdbRequested) lines.push('A busca usou o título em inglês/original. Configure TMDB para obter o título em português usado pelos sites brasileiros.');
+        if (search.tmdbRequested && !search.titlePt) lines.push('O TMDB não retornou título em português. Chave salva não confirma autenticação; confira a chave e a conexão com o TMDB.');
+      }
+    }
+    if (health.lastPlayback) {
+      const play = health.lastPlayback;
+      const directSource=['Telegram conectado','Wei / Pixeldrain','Thenkiri / DramaKey'].includes(play.source);
+      const labels = {resolving:directSource?'Consultando o arquivo na fonte':'Consultando o TorBox',available:'Arquivo identificado na fonte; o vídeo ainda não foi transferido',streaming:'Transferindo dados do vídeo ao player',delivered:'Dados de vídeo entregues por HTTP; reprodução ainda precisa ser confirmada',redirect:'Endereço de vídeo entregue ao player',pending:'Vídeo ainda indisponível',failed:'Falha ao obter o vídeo',expired:'Link expirado — refaça a busca','unsupported-method':'O aplicativo usou uma requisição não suportada'};
+      const guidance = {
+        'waiting-for-seeders':'O TorBox informa download parado sem distribuidores ativos. Aguarde o serviço concluir ou escolha outra versão.',
+        'preparing':'Ainda em preparação no TorBox. Aguarde concluir e refaça a busca no Nuvio; o player não retoma automaticamente.',
+        'download-paused':'O download está pausado no TorBox. Confira o estado no serviço ou escolha outra versão.',
+        'file-unconfirmed':'O arquivo correspondente ainda não foi confirmado pelo TorBox. Refaça a busca ou escolha outra versão.',
+        'mapping-expired':'A correspondência de episódios expirou. Refaça a busca.',
+        'access-denied':'O acesso ao TorBox foi recusado. Confira a chave e as permissões da conta em Acesso aos serviços.',
+        'rate-limited':'O TorBox limitou a quantidade de requisições. Aguarde antes de refazer a busca e tentar novamente.',
+        'service-unavailable':'O TorBox apresentou uma falha no serviço. Aguarde e tente novamente.',
+        'communication-failed':'Não foi possível completar a comunicação com o TorBox. Confira a conexão e tente novamente.',
+        'invalid-response':'O TorBox retornou uma resposta que não pôde ser lida. Aguarde e tente novamente.',
+        'operation-rejected':'O TorBox recusou a operação sem confirmar o motivo. Confira o estado da conta no serviço antes de tentar novamente.'
+      };
+      lines.push('Última tentativa de reprodução: '+(labels[play.state]||play.state)+(play.status?' (HTTP '+play.status+')':'')+'.');
+      if(play.reason==='rate-limited'&&play.retryAt&&Number.isFinite(Date.parse(play.retryAt)))lines.push('Nova consulta ao TorBox permitida após '+new Date(play.retryAt).toLocaleString('pt-BR')+'. As outras fontes continuam disponíveis.');
+      let preparation = play.preparation;
+      let refreshFailed = false;
+      if (refreshPreparation && savedPath && bootstrap.csrf && !directSource) {
+        try {
+          const response = await fetch(savedPath.replace(/manifest\.json$/, 'playback-status'), {headers:{'X-Config-Token':bootstrap.csrf,'X-Playback-Request':play.requestId}});
+          const status = await response.json();
+          if (!response.ok) {
+            refreshFailed = true;
+            preparation = null;
+            lines.push(status.reason === 'selection-expired' ? 'A seleção anterior expirou. Refaça a busca no Nuvio.' : status.reason === 'selection-changed' ? 'Outro vídeo foi selecionado durante a consulta. Atualize o diagnóstico novamente.' : Object.hasOwn(guidance, status.reason) ? guidance[status.reason] : 'Não foi possível atualizar o estado do vídeo. Refaça a busca no Nuvio.');
+          } else preparation = status.preparation;
+        } catch {
+          refreshFailed = true;
+          preparation = null;
+          lines.push('Não foi possível atualizar o estado do vídeo. Confira a conexão com o servidor e tente novamente.');
+        }
+      }
+      const states = {
+        ready:'O arquivo correspondente está disponível no TorBox. Refaça a busca no Nuvio e selecione o vídeo. A reprodução ainda precisa ser confirmada no player.',
+        preparing:'O TorBox informa preparação em andamento. Aguarde e atualize o diagnóstico; depois de ficar disponível, refaça a busca no Nuvio.',
+        'waiting-for-seeders':guidance['waiting-for-seeders'],
+        paused:guidance['download-paused'],
+        'file-unconfirmed':guidance['file-unconfirmed'],
+        'mapping-expired':guidance['mapping-expired'],
+        'not-in-account':'O item não apareceu na lista desta conta. Esta consulta não iniciou download. Refaça a busca ou escolha outra versão.',
+        unknown:'O TorBox ainda não confirmou uma situação reconhecida para este item. Aguarde e atualize o diagnóstico.'
+      };
+      if (preparation && Object.hasOwn(states, preparation.state)) {
+        lines.push(states[preparation.state]);
+        const details = [];
+        if (typeof preparation.progress === 'number' && Number.isFinite(preparation.progress) && preparation.progress >= 0 && preparation.progress <= 1) details.push('Progresso informado: '+(preparation.progress * 100).toFixed(1).replace('.', ',')+'%');
+        if (Number.isSafeInteger(preparation.seeders) && preparation.seeders >= 0) details.push('distribuidores conectados: '+preparation.seeders);
+        if (details.length) lines.push(details.join(' · ')+'.');
+        if (typeof preparation.observedAt === 'string' && Number.isFinite(Date.parse(preparation.observedAt))) lines.push('Resposta consultada em '+new Date(preparation.observedAt).toLocaleString('pt-BR')+'. Os dados do TorBox podem ter atraso.');
+        if (preparation.state !== 'ready') lines.push('O player não retoma automaticamente.');
+      } else if (!refreshFailed) {
+        if (Object.hasOwn(guidance, play.reason)) lines.push(guidance[play.reason]);
+        else if (play.state === 'pending') lines.push('Consulte a disponibilidade no TorBox e refaça a busca; a resposta ainda não contém um vídeo reproduzível.');
+      }
+    }
+    if(search?.trace){technical.push('Serviços: '+JSON.stringify(search.trace.services));technical.push('Rejeições: '+JSON.stringify(search.trace.rejected));technical.push('Etapas: '+JSON.stringify(search.trace.counts));}
+    if (search) for (const site of search.sourceStatuses || []) {technical.push(`${site.id}: ${site.message} [${site.code||'estado antigo'}].`);if(site.origin==='cache')technical.push(`Reaproveitado; observação original: ${site.observedAt||site.checkedAt}.`);if(site.retryAt)technical.push(`Fonte em recuperação até ${site.retryAt}.`);}
+    if(!search&&health.siteStatuses?.length)lines.push('As observações gerais das fontes pertencem ao histórico do processo, não a uma busca deste perfil.');
+    try { if (signature() !== savedSignature) lines.push('Há alterações ainda não salvas; este diagnóstico se refere ao último manifest salvo.'); } catch {}
+    box.textContent = lines.join('\n');
+    document.getElementById('site-details').textContent = technical.join('\n') || 'Nenhuma consulta registrada.';
+  } catch (error) { box.textContent = `Não foi possível consultar o servidor (${error.message}). Confira se o iniciador continua aberto e recarregue esta página.`; }
+  finally { if (button) button.disabled = false; }
+}
+document.getElementById('diagnose').onclick = () => diagnose(true);
+document.getElementById('copy').onclick = async (e) => {
+  try { await navigator.clipboard.writeText(urls().http); e.target.textContent = 'Copiado'; } catch { e.target.textContent = 'Copie manualmente abaixo'; }
+  setTimeout(() => e.target.textContent = 'Copiar link para Nuvio', 1500);
+};
+// Group existing controls without changing their saved configuration contracts.
+document.getElementById('connections-fields').appendChild(fsK);
+document.getElementById('sources-fields').appendChild(fsSites);
+document.getElementById('sources-fields').appendChild(fsHttp);
+for(const node of [fsSources,sourceHelp])document.getElementById('external-fields').appendChild(node);
+for(const field of [...form.querySelectorAll('fieldset[data-group]')])document.getElementById(['l','al'].includes(field.dataset.group)?'language-fields':'advanced-fields').appendChild(field);
+document.getElementById('advanced-fields').append(fs2,orderField);
+document.getElementById('availability-fields').appendChild(policy);policy.classList.add('check-list');
+document.getElementById('playback-fields').appendChild(fs3);
+document.getElementById('diagnostics-fields').appendChild(manual);
+const languageNames={'Portuguese (Brazil)':'Português (Brasil)','Portuguese (Portugal)':'Português (Portugal)',Portuguese:'Português',English:'Inglês',Spanish:'Espanhol',Japanese:'Japonês',Korean:'Coreano',Chinese:'Chinês',French:'Francês',German:'Alemão',Italian:'Italiano',Russian:'Russo',Arabic:'Árabe',Polish:'Polonês',Turkish:'Turco',Thai:'Tailandês',Vietnamese:'Vietnamita',Indonesian:'Indonésio',Malay:'Malaio'};
+for(const field of document.querySelectorAll('fieldset[data-group="l"],fieldset[data-group="el"],fieldset[data-group="al"]'))for(const label of field.querySelectorAll('.chips label')){const input=label.querySelector('input');const name=label.textContent.trim();input.dataset.language=name;label.lastChild.textContent=' '+(languageNames[name]||name);input.setAttribute('aria-label',languageNames[name]||name);}
+refreshAudioOrder();
+fsSites.querySelector('.chips').classList.add('source-grid');
+const sourceNotes={redetorrents:'Filmes e séries · busca em português',bludv:'Filmes e séries · pode apresentar bloqueios',comando:'Filmes e séries · fonte geral',torrentdosfilmes:'Filmes e séries · fonte geral',bludvplay:'Filmes e séries · links públicos',starck:'Filmes e séries · extração de hash público',vaca:'Fonte geral · integração com limitações',hdrtorrents:'Fonte brasileira · integração experimental',nyaa:'Anime · idioma depende do release',knaben:'Agregador · várias origens',animetosho:'Anime · espelho de releases',aniraws:'Anime · áudio e legenda separados',thepiratebay:'Busca direta pela API Bay · idioma depende do release',torrent9:'Fonte francesa · busca direta · idioma depende do release'};
+for(const site of availableSites){const input=document.getElementById('site_'+site.id);const label=input.parentElement;while(label.childNodes.length>1)label.removeChild(label.lastChild);const title=document.createElement('span');title.className='source-title';title.textContent=site.name;const desc=document.createElement('span');desc.className='source-meta';desc.textContent=sourceNotes[site.id]||'Fonte de busca';label.append(title,desc);if(site.experimental){const badge=document.createElement('span');badge.className='source-badge';badge.textContent='Experimental';label.appendChild(badge);}}
+function switchPanel(name){
+ for(const panel of document.querySelectorAll('[role="tabpanel"]'))panel.hidden=panel.id!=='panel-'+name;
+ for(const button of document.querySelectorAll('[data-panel]')){const selected=button.dataset.panel===name;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;}
+}
+for(const button of document.querySelectorAll('[data-panel]'))button.onclick=()=>switchPanel(button.dataset.panel);
+for(const button of document.querySelectorAll('[data-go]'))button.onclick=()=>{switchPanel(button.dataset.go);document.getElementById('tab-'+button.dataset.go).focus();};
+const tabViewport=matchMedia('(max-width:760px)');
+const updateTabOrientation=()=>document.querySelector('.nav-list').setAttribute('aria-orientation',tabViewport.matches?'horizontal':'vertical');
+updateTabOrientation();tabViewport.addEventListener('change',updateTabOrientation);
+document.querySelector('.brand').onclick=event=>{event.preventDefault();switchPanel('profile');document.querySelector('[data-panel="profile"]').focus();};
+document.querySelector('.nav-list').addEventListener('keydown',event=>{const buttons=[...document.querySelectorAll('[data-panel]')];const i=buttons.indexOf(document.activeElement);if(i<0)return;const delta=['ArrowDown','ArrowRight'].includes(event.key)?1:['ArrowUp','ArrowLeft'].includes(event.key)?-1:0;if(delta){event.preventDefault();const next=buttons[(i+delta+buttons.length)%buttons.length];switchPanel(next.dataset.panel);next.focus();}else if(['Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?buttons[0]:buttons.at(-1);switchPanel(next.dataset.panel);next.focus();}});
+function updateOverview(ready){
+ const name=document.getElementById('profile-name').value.trim();const dirty=!!profileId&&!ready;
+ const badge=document.getElementById('profile-state');badge.textContent=profileBusy?'Salvando…':!profileId?'Novo perfil':dirty?'Alterações pendentes':'Perfil salvo';badge.className='pill '+(dirty?'pending':profileId?'ok':'');
+ document.getElementById('profile-heading').textContent=profileId?(name||'Editando perfil salvo'):'Criando um novo perfil';
+ document.getElementById('profile-description').textContent=profileId?'Esta página edita a configuração vinculada ao seu link.':'Ainda não está vinculado a um link do Nuvio.';
+ document.getElementById('profile-notice').textContent=profileId?'Salvar atualiza este perfil e mantém o mesmo link instalado.':'Já usa o Atlas no Nuvio? Abra seu perfil salvo abaixo. Criar outro perfil não atualiza o anterior.';
+ document.getElementById('summary-sites').textContent=selectedSites.size+(httpThenkiri.checked?1:0)+(httpTelegram.checked?1:0)+(telegramAccountEnabled?1:0);
+ document.getElementById('summary-tmdb').textContent=document.getElementById('tk').value.trim()?'Informada':bootstrap?.tmdbConfigured?'Chave salva':'Sem chave';
+ document.getElementById('summary-torbox').textContent=document.getElementById('tb').value.trim()?'Informada':bootstrap?.torboxConfigured?'Chave salva':'Sem chave';
+ document.getElementById('save-feedback').textContent=profileBusy?'Salvando…':ready?'Perfil salvo':profileId?'Alterações pendentes':'Novo perfil';
+ document.getElementById('save-detail').textContent=ready?(savedMessage||'Seu link continua o mesmo. Nenhuma alteração pendente.'):profileId?'Salvar mantém o link. Chaves vazias preservam as existentes.':'Crie um perfil ou abra um existente para continuar.';
+ document.getElementById('install-guidance').textContent=ready?'Seu link está pronto. Se este perfil já está instalado, as alterações salvas usam o mesmo endereço.':'Salve as alterações na barra inferior para liberar a instalação.';
+ for(const button of document.querySelectorAll('[data-profile-action]'))button.disabled=profileBusy||(!profileId&&button.dataset.profileAction!=='new');
+}
+async function loadProfiles(){
+ const box=document.getElementById('profile-list'),message=document.getElementById('profile-list-status');box.replaceChildren();
+ if(!bootstrap?.canManageProfiles){message.textContent='Para ver os perfis salvos, abra http://127.0.0.1:'+location.port+'/configure neste computador. A lista não fica disponível na rede.';return;}
+ message.textContent='Carregando perfis deste computador…';
+ try{const response=await fetch('/api/profiles',{headers:{'X-Config-Token':bootstrap.csrf}});const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível abrir os perfis.');
+  for(const item of data.profiles){const button=document.createElement('button');button.type='button';button.className='profile-choice';const text=document.createElement('span');const title=document.createElement('strong');title.textContent=item.name+(item.id===profileId?' · em edição':'');const detail=document.createElement('small');detail.textContent=item.sites+(item.sites===1?' fonte · TMDB ':' fontes · TMDB ')+(item.tmdbConfigured?'salvo':'ausente')+' · TorBox '+(item.torboxConfigured?'salvo':'ausente');const recent=document.createElement('small');recent.textContent=item.lastSearchAt?'Última busca recebida: '+new Date(item.lastSearchAt).toLocaleString('pt-BR'):'Sem buscas registradas desde o reinício';text.append(title,detail,recent);const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='Abrir →';button.append(text,arrow);button.onclick=()=>{if(signature()!==savedSignature&&!confirm('Há alterações não salvas. Abrir outro perfil descarta essas alterações. Continuar?'))return;location.href='/'+item.id+'/configure';};box.appendChild(button);}
+  message.textContent=data.profiles.length?'Abrir retoma o perfil existente. Não cria cópias nem troca o link. A atividade não comprova instalação no Nuvio.':'Nenhum perfil salvo. Configure as conexões e salve para criar o primeiro.';
+ }catch(error){message.textContent=error.message;}
+}
+const profileDialog=document.createElement('dialog');profileDialog.id='profiles-dialog';profileDialog.setAttribute('aria-labelledby','profiles-dialog-title');profileDialog.innerHTML='<div class="card"><div class="card-head"><div><h3 id="profiles-dialog-title">Seus perfis salvos</h3><p>Abra a configuração que você já usa no Nuvio.</p></div><button class="alt" id="close-profiles" type="button" aria-label="Fechar perfis">×</button></div></div>';profileDialog.querySelector('.card').append(document.getElementById('profile-list'),document.getElementById('profile-list-status'));document.body.appendChild(profileDialog);document.getElementById('close-profiles').onclick=()=>profileDialog.close();
+document.getElementById('profile-heading').closest('.card').querySelector('.card-head').appendChild(document.getElementById('open-profiles'));
+document.getElementById('open-profiles').onclick=()=>{profileDialog.showModal();loadProfiles();};
+
+const groupNames={r:'Ocultar resoluções',q:'Ocultar tipos de versão',c:'Ocultar codecs de vídeo',v:'Ocultar HDR e efeitos de imagem',a:'Ocultar formatos de áudio',el:'Ocultar idiomas',l:'Ordem de preferência do áudio',al:'Mostrar apenas estes idiomas de áudio'};
+const groupHelp={r:'Marque as resoluções que não quer receber. 4K tem mais detalhes e costuma exigir mais conexão; unknown significa que a fonte não informou.',q:'Marque os tipos que quer esconder. CAM e TS costumam ser gravações de cinema; WEB-DL/WEBRip vêm de distribuição pela internet; BluRay vem de disco.',c:'Codec é a forma de comprimir o vídeo. Só marque para esconder um formato que seu aparelho não reproduz, como x265 ou AV1.',v:'HDR e Dolby Vision são formatos de imagem. Esconda apenas os que sua tela ou player não suporta. Marcar aqui remove resultados com essas indicações.',a:'São formatos de som, como AAC, DTS e Dolby. Não representam o idioma. Marque os que seu aparelho não suporta.',el:'Esconde resultados associados aos idiomas marcados. As informações podem vir do anúncio e não comprovam as faixas do vídeo.',l:'Os números mostram a ordem atual. Use as setas para mudar a preferência. Só ordena os resultados permitidos pelo filtro; não restringe resultados nem troca o áudio no player. Os títulos e nomes alternativos são resolvidos automaticamente. O áudio indicado ainda precisa ser confirmado no vídeo.',al:'Aceita pelo menos um dos áudios selecionados. Sem seleção, não restringe. Com seleção, áudio desconhecido fica de fora. Legenda portuguesa não conta como áudio português. PT-BR exige indicação brasileira; selecione Português para aceitar indicação sem variante regional. O anúncio não confirma a faixa do vídeo.'};
+for(const field of document.querySelectorAll('fieldset[data-group]')){field.querySelector('legend').textContent=groupNames[field.dataset.group];field.querySelector('p.hint').textContent=groupHelp[field.dataset.group];}
+const numberHelp=document.createElement('p');numberHelp.className='hint';numberHelp.textContent='Vazio significa sem limite. Distribuidores (seeders) são pessoas que compartilham o torrent completo; não garantem disponibilidade no TorBox. HTTP limita vídeos diretos e P2P limita torrents. O tamanho máximo considera o arquivo identificado, quando conhecido.';fs2.appendChild(numberHelp);
+for(const field of document.querySelectorAll('fieldset')){const hints=[...field.children].filter(node=>node.matches('p.hint'));if(!hints.length)continue;const details=document.createElement('details');details.className='context-help';const summary=document.createElement('summary');summary.textContent='Como funciona';details.appendChild(summary);for(const hint of hints)details.appendChild(hint);field.appendChild(details);}
+document.querySelector('.brand img').setAttribute('width','80');document.querySelector('.brand img').setAttribute('height','80');
+
+document.getElementById('profile-name').addEventListener('input',render);
+savedSignature=signature();
+switchPanel('profile');
+
+render();
+diagnose();
+</script>
+<script src="/assets/telegram-configure.js"></script>
+</body>
+</html>
+
+
