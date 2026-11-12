@@ -5,6 +5,7 @@ import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
 import { comando } from './sources/comando.js';
 import { setSourceLog } from './sources/http.js';
+import { setMetaLog } from './meta.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 
@@ -21,6 +22,7 @@ const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || un
 
 const log = (line: string) => console.log(new Date().toISOString().slice(11, 19), line);
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
+setMetaLog(log); // idem para os metadados (só Cinemeta e Kitsu)
 
 createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen(port, () => {

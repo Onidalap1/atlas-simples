@@ -215,11 +215,19 @@ describe('HTTPS de verdade depois do DNS simulado', () => {
   });
 });
 
-describe('o DNS alternativo não vaza para fora das fontes', () => {
-  it('TorBox e metadados continuam no fetch global', () => {
-    for (const file of ['torbox.ts', 'meta.ts', 'play.ts', 'handler.ts', 'server.ts']) {
-      expect(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), file).not.toMatch(/network\.js|sourceFetch|sources\/http/);
+describe('o DNS alternativo não vaza para o TorBox', () => {
+  it('TorBox, /play, handler e servidor continuam no fetch global', () => {
+    for (const file of ['torbox.ts', 'play.ts', 'handler.ts', 'server.ts']) {
+      expect(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), file).not.toMatch(/network\.js|sourceFetch|sources\/http|metaFetch/);
     }
+  });
+
+  it('metadados usam a recuperação SÓ com a lista de hosts (Cinemeta e Kitsu)', () => {
+    const meta = readFileSync(new URL('../src/meta.ts', import.meta.url), 'utf8');
+    expect(meta).not.toMatch(/sources\/http|sourceFetch/);
+    const calls = meta.match(/createSourceNetwork\(\{[^]*?\}\)/g) ?? [];
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('hosts: META_HOSTS');
   });
 });
 

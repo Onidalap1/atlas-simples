@@ -2,10 +2,11 @@ import { isIP, type LookupFunction } from 'node:net';
 import { Agent } from 'undici';
 
 /**
- * DNS sobre HTTPS SÓ para as fontes (sources/http.ts). Quando o DNS da operadora não resolve o nome,
+ * DNS sobre HTTPS quando o DNS da operadora não resolve o nome:
  * pergunta ao Google/Cloudflare por HTTPS e conecta ao IP público devolvido. A URL, o cabeçalho Host,
  * o SNI e a validação do certificado continuam sendo os do domínio original: só o `lookup` muda.
- * Nunca usado pelo TorBox nem pelos metadados. Especificação: referencia-antiga/src/source-network.ts.
+ * Usado pelas fontes (sources/http.ts) e pelos metadados (meta.ts, só Cinemeta e Kitsu via `hosts`). TorBox nunca.
+ * Especificação: referencia-antiga/src/source-network.ts.
  */
 type Fetch = typeof fetch;
 interface DnsAnswer { addresses: string[]; ttl: number; provider: string }
@@ -18,8 +19,12 @@ interface Options {
   onRecover?: (hostname: string, provider: string) => void;
   /** Avisado quando a conexão pelo IP recuperado foi reiniciada (ECONNRESET) e vai tentar de novo. */
   onReset?: (hostname: string, step: 'nova conexão' | 'outro IP') => void;
+  /** Só estes nomes podem ser recuperados (metadados). Sem a lista: qualquer nome (fontes). */
+  hosts?: readonly string[];
 }
 
+/** TorBox nunca passa por aqui, nem se alguém o puser em `hosts`. */
+const NEVER = /(^|\.)torbox\.app$/i;
 const RESET_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
 
 /** A conexão caiu antes da resposta (reset, socket fechado do outro lado)? Olha dentro de `cause` e de `errors`. */
@@ -140,7 +145,7 @@ export function createSourceNetwork(options: Options = {}) {
 
   const sourceFetch: Fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
-    if (url.protocol !== 'https:' || isIP(url.hostname)) return request(input, init);
+    if (url.protocol !== 'https:' || isIP(url.hostname) || NEVER.test(url.hostname) || (options.hosts && !options.hosts.includes(url.hostname))) return request(input, init);
     const known = (recoveredUntil.get(url.hostname) ?? 0) > now();
     if (!known) {
       try { return await request(input, init); }
