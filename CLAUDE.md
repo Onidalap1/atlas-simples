@@ -45,6 +45,8 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - O domínio do Comando muda: use `COMANDO_URL`.
 - Filme não pode casar com post que tenha marca de temporada/episódio.
 - Heredoc grande no shell quebra com aspas: grave arquivos com a ferramenta de escrita.
-- DNS da operadora pode bloquear sites brasileiros (`ENOTFOUND`): recuperar por DNS sobre HTTPS **só nas fontes** (`sources/http.ts` → `sources/network.ts`), conectando ao IP público com o Host e o certificado do domínio. Nunca no TorBox nem nos metadados. 403 é `BLOQUEADO` (Cloudflare): mostrar no log, não contornar.
+- DNS da operadora pode bloquear sites brasileiros (`ENOTFOUND`): recuperar por DNS sobre HTTPS **nas fontes** (`sources/http.ts`) e **nos metadados só para `v3-cinemeta.strem.io` e `anime-kitsu.strem.fun`** (`meta.ts`, lista `hosts`), sempre por `sources/network.ts`, conectando ao IP público com o Host e o certificado do domínio. **TorBox nunca** (`*.torbox.app` é recusado mesmo se listado). 403 é `BLOQUEADO` (Cloudflare): mostrar no log, não contornar.
+- `ECONNRESET` no IP recuperado: o undici **não** repete sozinho. `network.ts` tenta (só GET/HEAD) uma conexão nova no mesmo IP e depois o outro IP. Para testar reset de verdade num servidor HTTPS local: `tlsSocket._parent.resetAndDestroy()` (no `TLSSocket` dá `ERR_INVALID_HANDLE_TYPE`).
+- Falha de metadados nunca vira "vazio" silencioso nem vai para o cache: `resolveQuery` lança com rótulo e o handler loga `metadados:<RÓTULO> <ms>ms`.
 - O `/play` não pode agir em HEAD (players sondam com HEAD): só o GET adiciona torrent ou pede link.
 - O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.

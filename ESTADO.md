@@ -1,6 +1,6 @@
 # Estado atual (uma página)
 
-**Funciona:** manifest, /stream, busca em paralelo com prazo total de 8 s, cache que se completa em segundo plano, filtro de episódio e de idioma, pacotes de temporada rotulados, ordenação. **Novo (13/11/2026): modo TorBox** — com `TORBOX_API_KEY` o addon resolve o episódio e entrega `url` http `/play/<token>`. 111 testes.
+**Funciona:** manifest, /stream, busca em paralelo com prazo total de 8 s, cache que se completa em segundo plano, filtro de episódio e de idioma, pacotes de temporada rotulados, ordenação. **Novo (13/11/2026): modo TorBox** — com `TORBOX_API_KEY` o addon resolve o episódio e entrega `url` http `/play/<token>`. 111 testes no `main` + 20 da frente A (recontar no próximo `npm run check`).
 
 **Fontes:**
 - Comando (filmes e séries, português) — HTML do WordPress, magnet direto no post. Domínio configurável: `COMANDO_URL`.
@@ -37,8 +37,16 @@
 ## Idioma — frente C (12/11/2026)
 - ✅ "Dual / Dual Áudio" só conta como áudio PT em fonte **brasileira** (`Source.origin`, hoje só o Comando) ou com marca PT explícita (pt, pt-br, ptbr, por, portuguese, dublado, nacional) **e** sem outro par de idiomas (jap, kor, spa, lat, fre, ger, ita, rus, chi, hin...). Sem origem declarada = internacional. Testes com slugs reais (`dual-audio-jap-eng`, `-spanishlat-eng`, `-kor-eng`). Só com testes; ⛔ não medido quantos releases internacionais sumiram.
 
-## Ponto de parada (12/11/2026, sessão mestre)
-Frentes B e C feitas (B medida ao vivo). Frente A rodando num subagente (worktree). **Próximo:** D (TheRARBG), E (validação HTTP e deixar rodando na 7100).
+## Rede (frente A)
+- **Log por busca:** `Breaking Bad 2x3 -> 2/31 completo [metadados:407ms apibay:10 378ms knaben:9 985ms comando:12 4036ms] total 4445ms`. Falha de metadados: `tt…:2:3 -> 0 streams: metadados:TIMEOUT 4012ms (sem título, nada buscado)`. Todas as fontes falhando: `sem resposta: todas as fontes falharam`. Com TorBox: `torbox:⚡n <ms>` ou `torbox:<motivo> <ms>` (antes o erro do checkcached era engolido). O servidor loga só `erro: <RÓTULO>`, nunca a mensagem.
+- **Prazo de 8 s dividido:** metadados até 4,5 s (2,5 s + nova tentativa de 1,5 s; 4xx e sem título não repetem), a busca recebe o que sobra (menos 1,5 s reservados para o checkcached quando há TorBox). Falha de metadados nunca é cacheada.
+- **DNS sobre HTTPS nos metadados:** só `v3-cinemeta.strem.io` e `anime-kitsu.strem.fun` (lista `hosts` em `network.ts`); `*.torbox.app` recusado sempre.
+- **ECONNRESET no IP recuperado:** nova conexão no mesmo IP, depois o outro IP (só GET/HEAD). Log: `rede: <host> ECONNRESET, tentando nova conexão|outro IP`.
+- ✅ **Rede real (13/11, este Mac):** Comando por `sourceFetch` (DNS recuperado via Google): **0 resets** em 10 seguidas e 0 em 5 paralelas, repetido 4 vezes antes da correção (40 seguidas, 35 paralelas, inclusive rajada na primeira conexão e conexão ociosa de 3 s a 65 s) e 2 vezes depois (20 / 10). `curl --resolve` nos dois IPs: 200. Metadados: 15/15 ok (10 seguidas, 5 paralelas, 84 ms–1,4 s); o DNS da operadora resolve os dois hosts aqui. Ponta a ponta (BB 2x3, El Camino): 2 e 3 streams, ~4,3 s.
+- 🔶 **Só simulado:** o reset (servidor HTTPS local com RST de verdade: o undici não repete sozinho, agora repete), o timeout dos metadados e a recuperação DoH dos metadados. **A causa do `ECONNRESET` do log do usuário não foi reproduzida** (pode ser intermitente da operadora ou do Cloudflare); a correção é defesa, não diagnóstico.
+
+## Ponto de parada (13/11/2026, recuperação do SSD)
+Frentes A, B e C feitas. A frente A (rede) estava só no worktree do subagente (branch `recuperado/worktree-agent-a20ed3104b0530fe6`) e foi juntada ao `main` depois da troca de SSD. ⛔ `npm run check` **não rodou** depois da junção (Mac restaurado sem Node). **Próximo:** instalar Node ≥ 22.10, `npm ci`, `npm run check`; depois D (TheRARBG), E (validação HTTP e deixar rodando na 7100).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
