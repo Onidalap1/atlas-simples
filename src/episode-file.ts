@@ -9,16 +9,35 @@ export interface Want {
   exactRelease?: boolean;
 }
 
-const VIDEO = /\.(?:mkv|mp4|m4v|avi|mov|ts|m2ts|webm|wmv)$/i;
+const VIDEO = /\.(?:mkv|mp4|m4v|avi|mov|ts|m2ts|webm|wmv|rmvb)$/i;
 const JUNK = /(?:^|[^a-z0-9])(?:sample|trailer|extras?|featurettes?)(?:[^a-z0-9]|$)/i;
-// S02E03, S2E3, S02.E03, S02E03-E04, S02E03E04, S02E03-04  /  2x03
-const SXE = /(?<![a-z0-9])s(\d{1,2})[ ._-]?e(\d{1,3})(?:(?:-|-?e)(\d{1,3}))?(?!\d)/i;
+// S02E03, S2E3, S02.E03, S02E03-E04, S02E03E04, S02E03-04, T02E03 (temporada)  /  2x03
+const SXE = /(?<![a-z0-9])[st](\d{1,2})[ ._-]?e(\d{1,3})(?:(?:-|-?e)(\d{1,3}))?(?!\d)/i;
 const NXN = /(?<![a-z0-9])(\d{1,2})x(\d{2,3})(?!\d)/i;
 // anime: "Nome - 04 [1080p]" e "Nome E04" / "EP04"
 const DASH = /\s-\s(\d{1,4})(?:v\d)?(?![\w])/;
 const EP = /(?<![a-z0-9])e(?:p)?\s?(\d{1,4})(?![a-z0-9])/i;
 
+// Pacote brasileiro: pasta "Breaking Bad 2 Temporada" / "Temporada 2" / "Season 02" + arquivo "3 - Título.mp4".
+const FOLDER_SEASON = [/(?<![a-z0-9])(\d{1,2})\s*(?:[ªaº]\s*)?temporada(?![a-z])/i, /(?<![a-z])(?:temporada|season)\s*(\d{1,2})(?!\d)/i, /(?<![a-z0-9])s(\d{1,2})(?![a-z0-9])/i];
+const LEADING_NUMBER = /^(\d{1,3})\s*(?:-|\.)\s/;
+
 interface Mark { season?: number; from: number; to: number }
+
+/** "pasta com temporada / N - Título.ext": só vale quando a pasta diz a temporada. */
+function folderEpisode(name: string): Mark | undefined {
+  const parts = name.split(/[\\/]/);
+  const leaf = parts.pop() ?? '';
+  const n = LEADING_NUMBER.exec(leaf);
+  if (!n) return undefined;
+  for (const dir of parts.reverse()) {
+    for (const re of FOLDER_SEASON) {
+      const m = re.exec(dir);
+      if (m) return { season: +m[1]!, from: +n[1]!, to: +n[1]! };
+    }
+  }
+  return undefined;
+}
 
 /** Marca de episódio no nome (só o último pedaço do caminho). `loose` liga os formatos de anime. */
 export function episodeInName(name: string, loose = false): Mark | undefined {
@@ -57,7 +76,7 @@ export function pickFile<T extends FileEntry>(files: T[], want: Want): T | undef
   const loose = want.type === 'anime';
   const episode = want.episode;
   const hits = videos.flatMap(file => {
-    const m = episodeInName(file.name, loose);
+    const m = episodeInName(file.name, loose) ?? (want.season !== undefined ? folderEpisode(file.name) : undefined);
     const ok = m && (want.season === undefined || m.season === want.season) && episode >= m.from && episode <= m.to;
     return ok ? [{ file, season: m.season }] : [];
   });

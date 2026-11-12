@@ -51,3 +51,23 @@ describe('escolha do arquivo do episódio', () => {
     expect(pickFile([f('leia-me.txt')], filme)).toBeUndefined();
   });
 });
+
+describe('nomes reais de pacotes brasileiros (TorBox, 12/11/2026)', () => {
+  it('T01E02 (Temporada/Episódio) e .rmvb contam', () => {
+    const dir = 'Game of Thrones Primeira Temporada Completa Dublada Pt_Br RMVB/';
+    const files = [f(dir + 'Game.of.Thrones.T01E01.O.Inverno.rmvb', 2, 0), f(dir + 'Game.of.Thrones.T01E02.A.Estrada.rmvb', 2, 1), f(dir + 'Game.of.Thrones.T01E03.Lorde.rmvb', 2, 2)];
+    expect(pickFile(files, { type: 'series', season: 1, episode: 2 })?.id).toBe(1);
+    expect(pickFile(files, { type: 'series', season: 2, episode: 2 })).toBeUndefined();
+  });
+
+  it('pasta "2 Temporada" com arquivos "3 - Título.mp4": acha o episódio pela pasta + número inicial', () => {
+    const dir = 'Breaking Bad 2 Temporada - The Pirate Filmes/';
+    const files = [f(dir + '1 - Seven Thirty-Seven.mp4', 9, 0), f(dir + '10 - Over.mp4', 9, 1), f(dir + '13 - ABQ.mp4', 9, 2), f(dir + '3 - Bit by a Dead Bee.mp4', 9, 3)];
+    expect(pickFile(files, serie)?.id).toBe(3);
+    expect(pickFile(files, { type: 'series', season: 3, episode: 3 })).toBeUndefined(); // pasta é da 2ª
+    expect(pickFile([f('Temporada 2/03 - Bit.mp4', 1, 4)], serie)?.id).toBe(4);
+    expect(pickFile([f('Season 02/03. Bit.mkv', 1, 5)], serie)?.id).toBe(5);
+    // sem temporada na pasta, número inicial não basta
+    expect(pickFile([f('Breaking Bad/3 - Bit.mp4', 1, 6), f('Breaking Bad/4 - Down.mp4', 1, 7)], serie)).toBeUndefined();
+  });
+});
