@@ -8,7 +8,8 @@ export const MAX_RESULTS = 12;
 /**
  * Regras (herdadas do projeto antigo):
  * - só mostra o que indica português; anime também aceita legenda portuguesa;
- * - episódio errado ou incerto some; pacote de temporada fica de fora por enquanto.
+ * - episódio errado ou incerto some;
+ * - pacote da temporada certa aparece, rotulado e depois dos episódios avulsos.
  */
 export function rank(releases: Release[], q: Query): Candidate[] {
   const seen = new Set<string>();
@@ -16,15 +17,19 @@ export function rank(releases: Release[], q: Query): Candidate[] {
   for (const r of releases) {
     if (seen.has(r.hash)) continue;
     if (!titleMatches(r.title, q.title)) continue;
-    if (episodeFit(r.title, q) !== 'exact') continue;
-    const { audioPt, subPt } = detectLanguage(r.title);
+    const fit = episodeFit(r.title, q);
+    if (fit !== 'exact' && fit !== 'pack') continue;
+    // Um post pode reunir vários arquivos (uma temporada por magnet): o nome do arquivo manda.
+    if (r.detail && episodeFit(r.detail, q) === 'wrong') continue;
+    const { audioPt, subPt } = detectLanguage(`${r.title} ${r.detail ?? ''}`);
     if (!(audioPt || (q.type === 'anime' && subPt))) continue;
     seen.add(r.hash);
-    out.push({ ...r, audioPt, subPt, resolution: detectResolution(r.title) });
+    out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title) });
   }
   return out
     .sort((a, b) =>
       Number(b.audioPt) - Number(a.audioPt) ||
+      Number(a.pack) - Number(b.pack) ||
       (RES_SCORE[b.resolution ?? ''] ?? 0) - (RES_SCORE[a.resolution ?? ''] ?? 0) ||
       (b.seeders ?? 0) - (a.seeders ?? 0))
     .slice(0, MAX_RESULTS);

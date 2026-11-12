@@ -10,7 +10,10 @@ export interface Query {
 
 /** Um resultado bruto de uma fonte. */
 export interface Release {
+  /** Nome da publicação (post/release): usado para casar obra, episódio e idioma. */
   title: string;
+  /** Rótulo do arquivo/magnet quando difere do título (ex.: "[1080p]"). */
+  detail?: string;
   hash: string; // infoHash em minúsculas
   magnet: string;
   source: string;
@@ -30,4 +33,6 @@ export interface Candidate extends Release {
   audioPt: boolean;
   subPt: boolean;
   resolution?: string;
+  /** Pacote de temporada: o episódio precisa ser escolhido dentro do torrent. */
+  pack: boolean;
 }

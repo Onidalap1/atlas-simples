@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Addon Stremio/Nuvio simples: episódio certo, português primeiro.",
-  "engines": { "node": ">=22.10" },
+  "engines": {
+    "node": ">=22.10"
+  },
   "scripts": {
     "start": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
@@ -16,5 +18,8 @@
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "cheerio": "^1.1.2"
   }
 }
