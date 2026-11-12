@@ -28,6 +28,13 @@ export function createApp(deps: Deps): Server {
       const p = play && /^\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(path);
       if (p) {
         if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+        if (req.method === 'HEAD') {
+          // O player pode sondar com HEAD: só o GET age. Aqui só se confere o token (conta local, sem TorBox).
+          const v = deps.torbox!.tokens.verify(p[1]!);
+          const status = v.ok ? 200 : v.reason === 'expired' ? 410 : 403;
+          res.writeHead(status, { 'Cache-Control': 'no-store' });
+          return res.end();
+        }
         let out;
         try { out = await play!(p[1]!); } catch { out = { status: 500, message: 'Erro interno no addon.' }; }
         if ('location' in out) {

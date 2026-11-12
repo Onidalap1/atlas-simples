@@ -91,8 +91,31 @@ describe('GET /play/<token>', () => {
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toMatch(/^https:\/\/store\.fake\.test\/dl\/\d+\/2$/);
     expect(res.headers.get('cache-control')).toBe('no-store');
-    const head = await fetch(await playUrl(t), { method: 'HEAD', redirect: 'manual' });
-    expect(head.status).toBe(302);
+  });
+
+  it('HEAD não age: nada é consultado, adicionado nem pedido ao TorBox (só o GET age)', async () => {
+    const t = await boot();
+    t.state.cached.set(HASH, PACK);
+    const url = await playUrl(t);
+    t.fake.mock.mockClear(); // o /stream acima fez só o checkcached da busca
+    const head = await fetch(url, { method: 'HEAD', redirect: 'manual' });
+    expect(head.status).toBe(200);
+    expect(head.headers.get('location')).toBeNull();
+    expect(head.headers.get('cache-control')).toBe('no-store');
+    expect(await head.text()).toBe('');
+    expect(t.fake.mock).not.toHaveBeenCalled();
+    expect(t.state.account).toHaveLength(0);
+    // o GET logo depois continua agindo normalmente
+    expect((await fetch(url, { redirect: 'manual' })).status).toBe(302);
+    expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(1);
+  });
+
+  it('HEAD com token inválido ou expirado também responde sem agir', async () => {
+    const t = await boot();
+    expect((await fetch(`${t.base}/play/abc.def`, { method: 'HEAD' })).status).toBe(403);
+    const vencido = createTokens('c'.repeat(64), { ttlMs: -1 }).sign({ h: HASH, k: 'series', s: 2, e: 3 });
+    expect((await fetch(`${t.base}/play/${vencido}`, { method: 'HEAD' })).status).toBe(410);
+    expect(t.fake.mock).not.toHaveBeenCalled();
   });
 
   it('fora do cache: 503 em português e nada baixado', async () => {
@@ -122,14 +145,20 @@ describe('GET /play/<token>', () => {
 });
 
 describe('segredo local do token', () => {
-  it('é gerado na primeira execução, fica só para o dono e é reaproveitado depois', () => {
+  it('é gerado na primeira execução e reaproveitado depois', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'atlas-')), 'atlas-secret.local.json');
     expect(existsSync(file)).toBe(false);
     const first = loadSecret(file);
     expect(first).toMatch(/^[a-f0-9]{64}$/);
-    expect(statSync(file).mode & 0o077).toBe(0);
     expect(loadSecret(file)).toBe(first);
     expect(first).not.toBe(loadSecret(join(mkdtempSync(join(tmpdir(), 'atlas-')), 'outro.local.json')));
+  });
+
+  // O Windows não tem permissões POSIX (0600): lá o teste não se aplica.
+  it.skipIf(process.platform === 'win32')('fica legível só para o dono (0600)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'atlas-')), 'atlas-secret.local.json');
+    loadSecret(file);
+    expect(statSync(file).mode & 0o077).toBe(0);
   });
 
   it('arquivo estragado não é sobrescrito: erro claro', () => {
