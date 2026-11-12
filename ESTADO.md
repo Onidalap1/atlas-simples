@@ -1,6 +1,6 @@
 # Estado atual (uma página)
 
-**Funciona:** manifest, /stream, busca em paralelo com prazo total de 8 s, cache que se completa em segundo plano, filtro de episódio e de idioma, pacotes de temporada rotulados, ordenação. 22 testes.
+**Funciona:** manifest, /stream, busca em paralelo com prazo total de 8 s, cache que se completa em segundo plano, filtro de episódio e de idioma, pacotes de temporada rotulados, ordenação. 25 testes.
 
 **Fontes:**
 - Comando (filmes e séries, português) — HTML do WordPress, magnet direto no post. Domínio configurável: `COMANDO_URL`.
@@ -11,9 +11,12 @@
 - El Camino (filme): 3 streams em português, 1080p e 720p.
 - Primeira consulta: 4,6 a 5,4 s.
 
+## Ponto de parada (12/11/2026)
+Etapa 1: estudo do Nuvio feito (`docs/ESTUDO-NUVIO.md`) e contrato do stream travado em teste (25 verdes). **Próximo:** o usuário testar Breaking Bad 2x3 no Nuvio com debrid (instruções em `PENDENTES.md` Etapa 1) e responder o ❓ do debrid.
+
 ## Limites conhecidos (não esconder)
-- **Pacote de temporada:** o addon entrega o torrent inteiro, sem `fileIdx`. Quem escolhe o episódio é o cliente.
-  Não foi testado no Stremio nem no Nuvio. A solução segura é o TorBox listar os arquivos (próximo passo 2).
+- **Pacote de temporada:** o addon entrega o torrent inteiro, sem `fileIdx`. Pelo código do Nuvio, ele escolhe o episódio no debrid pelo S/E do player (nome exato → S/E → `fileIdx` → maior). Não testado tocando, nem no Stremio nem no Nuvio.
+  O passo 2 (TorBox no addon) só é necessário para clientes sem debrid próprio.
 - Só busca pelo título original (Cinemeta). Filmes com título em português nos sites brasileiros podem não casar.
 - O post pode misturar vários arquivos; o nome do arquivo (dn) decide temporada e resolução.
 
