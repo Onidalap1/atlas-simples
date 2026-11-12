@@ -1,4 +1,5 @@
 import type { Query, Release, Source } from './types.js';
+import { describeFailure } from './failure.js';
 
 export interface SourceReport { id: string; ok: boolean; count: number; ms: number; error?: string }
 export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean }
@@ -30,7 +31,7 @@ export function createSearch(options: Options) {
         job.releases.push(...found);
         job.reports.push({ id: source.id, ok: true, count: found.length, ms: now() - t0 });
       } catch (error) {
-        job.reports.push({ id: source.id, ok: false, count: 0, ms: now() - t0, error: error instanceof Error ? error.name : 'erro' });
+        job.reports.push({ id: source.id, ok: false, count: 0, ms: now() - t0, error: describeFailure(error) });
       }
     })).then(() => {
       job.finished = true;

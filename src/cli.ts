@@ -4,6 +4,7 @@ import { knaben } from './sources/knaben.js';
 import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
 import { comando } from './sources/comando.js';
+import { setSourceLog } from './sources/http.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 
@@ -18,7 +19,10 @@ const torbox = key
   : undefined;
 const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
 
-createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: line => console.log(new Date().toISOString().slice(11, 19), line) })
+const log = (line: string) => console.log(new Date().toISOString().slice(11, 19), line);
+setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
+
+createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen(port, () => {
     console.log(`Atlas Simples em http://127.0.0.1:${port}/manifest.json`);
     console.log(torbox

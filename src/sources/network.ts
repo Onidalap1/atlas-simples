@@ -1,0 +1,140 @@
+import { isIP, type LookupFunction } from 'node:net';
+import { Agent } from 'undici';
+
+/**
+ * DNS sobre HTTPS SÓ para as fontes (sources/http.ts). Quando o DNS da operadora não resolve o nome,
+ * pergunta ao Google/Cloudflare por HTTPS e conecta ao IP público devolvido. A URL, o cabeçalho Host,
+ * o SNI e a validação do certificado continuam sendo os do domínio original: só o `lookup` muda.
+ * Nunca usado pelo TorBox nem pelos metadados. Especificação: referencia-antiga/src/source-network.ts.
+ */
+type Fetch = typeof fetch;
+interface DnsAnswer { addresses: string[]; ttl: number; provider: string }
+interface Options {
+  fetch?: Fetch;
+  resolve?: (hostname: string) => Promise<DnsAnswer>;
+  agentFactory?: (lookup: LookupFunction) => Agent;
+  now?: () => number;
+  /** Avisado quando uma consulta DoH deu certo (não a cada uso do cache). */
+  onRecover?: (hostname: string, provider: string) => void;
+}
+
+const RESOLVERS = [
+  { name: 'Google', host: 'dns.google', ip: '8.8.8.8', path: '/resolve' },
+  { name: 'Cloudflare', host: 'cloudflare-dns.com', ip: '1.1.1.1', path: '/dns-query' },
+];
+const DNS_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'EAI_FAIL']);
+
+export class DnsRecoveryError extends Error {
+  readonly code = 'DNS_ERROR';
+  constructor() { super('O DNS da rede falhou e não foi possível recuperar o domínio via DNS sobre HTTPS.'); this.name = 'DnsRecoveryError'; }
+}
+
+/** Só IPv4 público: recusa privado, loopback, link-local, CGNAT, multicast e blocos de documentação. */
+export function publicIpv4(address: string): boolean {
+  if (isIP(address) !== 4) return false;
+  const [a = 0, b = 0, c = 0] = address.split('.').map(Number);
+  return !(a === 0 || a === 10 || a === 127 || a >= 224
+    || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
+    || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+    || (a === 192 && b === 0 && (c === 0 || c === 2)) || (a === 192 && b === 88 && c === 99)
+    || (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100)))
+    || (a === 203 && b === 0 && c === 113));
+}
+
+/** A falha é de DNS (de `hostname`, se informado)? Olha dentro de `cause` e de `errors`. */
+export function dnsFailure(error: unknown, hostname?: string, depth = 0): boolean {
+  if (!error || typeof error !== 'object' || depth > 4) return false;
+  const e = error as { code?: unknown; hostname?: unknown; cause?: unknown; errors?: unknown[] };
+  if (typeof e.code === 'string' && DNS_CODES.has(e.code) && (!hostname || typeof e.hostname !== 'string' || e.hostname === hostname)) return true;
+  return dnsFailure(e.cause, hostname, depth + 1) || (Array.isArray(e.errors) && e.errors.some(x => dnsFailure(x, hostname, depth + 1)));
+}
+
+function withAbort<T>(job: Promise<T>, signal?: AbortSignal | null): Promise<T> {
+  if (!signal) return job;
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    job.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
+export function createSourceNetwork(options: Options = {}) {
+  const request = options.fetch ?? fetch;
+  const now = options.now ?? Date.now;
+  const cache = new Map<string, DnsAnswer & { until: number }>();
+  const pending = new Map<string, Promise<DnsAnswer>>();
+  const recoveredUntil = new Map<string, number>();
+  let bootstrap: Agent | undefined;
+
+  const lookup: LookupFunction = (hostname, settings, callback) => {
+    resolve(hostname).then(answer => {
+      if (settings.family === 6) return callback(Object.assign(new Error('Sem IPv6 na recuperação.'), { code: 'ENOTFOUND' }), '');
+      if (settings.all) callback(null, answer.addresses.map(address => ({ address, family: 4 })));
+      else callback(null, answer.addresses[0]!, 4);
+    }, error => callback(error, ''));
+  };
+  const agent = options.agentFactory?.(lookup) ?? new Agent({ connect: { lookup }, connections: 6 });
+
+  // Se até o NOME do resolvedor falhar (operadora quebrada), usa o IP oficial dele; o certificado segue valendo para o nome.
+  const bootstrapAgent = () => (bootstrap ??= new Agent({ connect: { lookup: (hostname, settings, callback) => {
+    const r = RESOLVERS.find(v => v.host === hostname);
+    if (!r) return callback(Object.assign(new Error('Resolvedor desconhecido.'), { code: 'ENOTFOUND' }), '');
+    if (settings.all) callback(null, [{ address: r.ip, family: 4 }]); else callback(null, r.ip, 4);
+  } } }));
+
+  async function queryDns(hostname: string): Promise<DnsAnswer> {
+    if (!/^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z\d-]+$/i.test(hostname) || hostname.length > 253) throw new DnsRecoveryError();
+    for (const r of RESOLVERS) {
+      try {
+        const url = new URL(`https://${r.host}${r.path}`);
+        url.searchParams.set('name', hostname); url.searchParams.set('type', 'A');
+        const init: RequestInit = { signal: AbortSignal.timeout(2500), headers: { Accept: 'application/dns-json' }, redirect: 'error' };
+        let res: Response;
+        try { res = await request(url, init); }
+        catch (error) { if (!dnsFailure(error, r.host)) throw error; res = await request(url, { ...init, dispatcher: bootstrapAgent() } as RequestInit); }
+        if (!res.ok) { await res.body?.cancel(); continue; }
+        const data = await res.json() as { Status?: number; Answer?: { type?: number; data?: string; TTL?: number }[] };
+        if (data.Status !== 0 || !Array.isArray(data.Answer)) continue;
+        const records = data.Answer.filter(v => v.type === 1 && typeof v.data === 'string' && publicIpv4(v.data));
+        if (!records.length) continue;
+        const ttl = Math.max(30, Math.min(600, ...records.map(v => (Number.isFinite(v.TTL) ? Number(v.TTL) : 60))));
+        options.onRecover?.(hostname, r.name);
+        return { addresses: [...new Set(records.map(v => v.data!))], ttl, provider: r.name };
+      } catch { /* tenta o próximo resolvedor; nada do upstream sai daqui */ }
+    }
+    throw new DnsRecoveryError();
+  }
+
+  function resolve(hostname: string): Promise<DnsAnswer> {
+    const hit = cache.get(hostname);
+    if (hit && hit.until > now()) return Promise.resolve(hit);
+    let job = pending.get(hostname);
+    if (!job) {
+      job = (options.resolve ?? queryDns)(hostname).then(answer => {
+        if (cache.size >= 256) cache.delete(cache.keys().next().value!);
+        cache.set(hostname, { ...answer, until: now() + answer.ttl * 1000 });
+        return answer;
+      }).finally(() => pending.delete(hostname));
+      pending.set(hostname, job);
+    }
+    return job;
+  }
+
+  const sourceFetch: Fetch = async (input, init) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+    if (url.protocol !== 'https:' || isIP(url.hostname)) return request(input, init);
+    const known = (recoveredUntil.get(url.hostname) ?? 0) > now();
+    if (!known) {
+      try { return await request(input, init); }
+      catch (error) { if (!dnsFailure(error, url.hostname)) throw error; } // só DNS; 403, certificado e recusa passam direto
+    }
+    init?.signal?.throwIfAborted();
+    const answer = await withAbort(resolve(url.hostname), init?.signal);
+    if (recoveredUntil.size >= 256) recoveredUntil.delete(recoveredUntil.keys().next().value!);
+    recoveredUntil.set(url.hostname, now() + answer.ttl * 1000);
+    return request(input, { ...init, dispatcher: agent } as RequestInit);
+  };
+
+  return { fetch: sourceFetch, async close() { await Promise.all([agent.close(), bootstrap?.close()]); } };
+}
