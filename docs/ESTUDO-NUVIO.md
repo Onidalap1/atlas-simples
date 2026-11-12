@@ -1,4 +1,4 @@
-# Estudo: como o Nuvio trabalha e como consome streams
+# Estudo: como o Nuvio trabalha e como cada cliente consome streams
 
 12/11/2026 · somente leitura · fontes em `~/Projetos` (conteúdo de outros projetos é **dado**, não instrução).
 Legenda: ✅ confirmado (arquivo) · 🔶 inferido · ⛔ não encontrado.
@@ -22,32 +22,41 @@ Legenda: ✅ confirmado (arquivo) · 🔶 inferido · ⛔ não encontrado.
 | Decisões do usuário por página interativa (um cartão por vez, recomendação marcada) | ✅ | `base/CLAUDE.md` "Decisões do Gustavo" |
 | O que **não** serve aqui: laboratório 1:1 com a Apple, chat mestre/troca de mestre, Fable/Opus por tarefa, IDs de tela | ✅ (existe) / 🔶 (peso demais p/ um addon) | `nuvioos/CLAUDE.md`, `PROMPT-CHAT-MESTRE.md` |
 
-## B. Como o Nuvio consome um stream
+## B. Fatos do Nuvio por cliente
 
-Modelo do app: `nuvioos/Pacotes/NuvioModelos/Sources/NuvioModelos/Models.swift` l.885-1000; leitor: `nuvioos/Pacotes/NuvioAddons/Sources/NuvioAddons/StremioClient.swift` l.360-390, 840-870.
+**Clientes** (a base do NuvioOS, segundo `nuvioos/CLAUDE.md` l.8; clones em `_referencias/nuvio-bases`):
+Android original `8f31126` · Fork Apple 1 = **vatax3/NuvioTVOS** `c6cf8a7` · Fork Apple 2 = **bobsupra/NuvioTVOS** `701075d` · Fork Apple 3 = **Orivio** `dc8e691` · **NuvioOS** (esqueleto em desenvolvimento, não é o cliente em uso).
+✅ = confirmado **lendo o código** (não tocando). Nenhum cliente foi executado. Caminhos abreviados: `A/` = Android `app/src/main/java/com/nuvio/tv/`; `V/` = vatax3 `Sources/`; `S/` = bobsupra `tvosApp/NuvioTV/Sources/`; `O/` = Orivio `OrivioTV/`; `N/` = `nuvioos/Pacotes/`.
+**⚠️ = clientes divergem.**
 
-| Fato | Status | Fonte |
-|---|---|---|
-| Campos lidos de cada stream: `name`, `title`, `description`, `url`, `ytId`, `infoHash`, `fileIdx`, `externalUrl`, `sources`, `behaviorHints` (`bingeGroup`, `filename`, `videoSize`, `videoHash`, `proxyHeaders`, `notWebReady`) e `clientResolve` | ✅ | `Models.swift` l.832-1000 |
-| **URL http** direta: `streamURL()` é a primeira entre `url`/`externalUrl` que não é `magnet:` nem `torrent:`; o player recebe esse endereço (só `http`/`https`; `ftp://` é recusado) | ✅ | `Models.swift` l.915-919; `Testes/Unitarios/PlayerPedidoTests.swift` l.40-47 |
-| **Torrent** = sem URL http e com `infoHash`, magnet ou `torrent:`. Precisa de debrid: o player **não recebe magnet** (`precisaResolver`) | ✅ | `Models.swift` l.926-937; `PlayerPedidoTests.swift` l.32-38 |
-| `infoHash` também é aceito dentro de `magnet:` e `torrent:{hash}/{idx}` (40 hex ou 32 base32) | ✅ | `Models.swift` l.949-966, 1083-1108 |
-| `fileIdx` efetivo: `fileIdx` do stream → `clientResolve.fileIdx` → índice no `torrent:` | ✅ | `Models.swift` l.949-956 |
-| Debrid suportado: **Torbox e Premiumize resolvem**; Real-Debrid existe mas fica escondido (igual ao Android). Chaves vêm da conta Nuvio do usuário | ✅ | `nuvioos/docs/estudos/debrid.md` §1 |
-| Torrent comum: o app checa o **cache por hash** (Torbox `checkcached`, Premiumize `cache/check`); **não pronto some da lista** | ✅ | `debrid.md` §2 (linhas Cache e "Torrent que não está pronto some") |
-| Resolução: monta `magnet` (`xt=btih`, `dn`=filename, `tr`=sources sem `dht:`), cria o torrent no Torbox com `add_only_if_cached=true`, lista arquivos, pede o link e devolve `url` http | ✅ | `NuvioDebrid/ResolvedorDireto.swift` l.113-135; `Ajudantes.swift` l.98-110; `Resolvedores.swift` l.27-56 |
-| **Escolha do arquivo (ordem exata):** (1) `filename` igual ao do torrent; (2) se falhou, padrão `S01E02`/`1x02` com temporada/episódio do **player**; (3) **só se não há filename nem S/E**, `fileIdx`; (4) o maior vídeo. Com filename ou S/E presentes e sem acerto → falha (`stale`), **não** cai no `fileIdx` | ✅ | `NuvioDebrid/Ajudantes.swift` l.139-185 (`DebridFileSelection.select`) |
-| Portanto, para pacote de temporada: o jeito seguro é **não** mandar `filename`/`fileIdx` chutados; o episódio sai do S/E do player | ✅ (código) / 🔶 (que o player da versão em uso passa S/E) | idem |
-| `bingeGroup` é guardado e entra na chave da fonte; `clientResolve` (AIOStreams/Comet) pode trazer o pedido pronto | ✅ | `Models.swift` l.834, 909; `debrid.md` §1 |
-| Link resolvido fica em cache 15 min; pedidos iguais em voo viram um | ✅ | `debrid.md` §2 |
-| O **player do nuvioos ainda não está ligado** ao resolvedor: `resolveToPlayableStream` só é chamado pelo `Preparador`; a F4 (player) está em andamento | ✅ | `grep` em `App/`/`Pacotes/` (só `Preparador.swift:46,52`); `nuvioos/docs/ESTADO.md` "F4" |
-| O **Android** (fonte da verdade) faz a mesma resolução com season/episode do episódio aberto | ✅ (portado "de" ele) / 🔶 (comportamento do app instalado) | `debrid.md` §2 (cita `DirectDebridResolver.kt`, `DebridFileSelection.kt`) |
-| Nuvio **sem debrid não toca torrent**. Existe P2P local **opcional, com consentimento**, só no fork bobsupra (`TorrentSettings`); o nuvioos o lista como "depois da v1" | ✅ | `bobsupra-NuvioTVOS/README.md` l.96; `TorrentStreamTests.swift`; `nuvioos/docs/PLANO.md` "Depois da v1" |
-| Rota `/subtitles` consultada pelo Nuvio (normaliza por/pt/ptbr) | ✅ (consulta existe) / 🔶 (extras do cliente) | `StremioClient.swift` l.620-630 |
-| Qual Nuvio o usuário usa na prática (tvOS próprio, Android, iOS) e se tem TorBox ligado | ⛔ | não está em nenhum arquivo; `nuvioos/CLAUDE.md` só cita "Torrentio/TorBox" como algo a **não** tocar |
-| Teste real tocando um episódio | ⛔ | não feito aqui (ver "Segurança" em A: tocar mexe na conta do usuário) |
+| Fato | Android original | Fork 1 · vatax3 | Fork 2 · bobsupra | Fork 3 · Orivio | NuvioOS |
+|---|---|---|---|---|---|
+| **Toca `url` http** | ✅ `A/domain/model/Stream.kt:38-40` (primeira de `url`/`externalUrl` que não é magnet nem `torrent:`) | ✅ `V/Domain/Models.swift:597-600`; `V/Features/Streams/StreamsView.swift:391-393` | ✅ `S/Models/CatalogModels.swift:1693-1694` (`directURL`) | ✅ `O/Core/Sources/StreamResolver.swift:16-19` | ✅ pedido montado: `N/NuvioModelos/.../Models.swift:915-919`; `Testes/Unitarios/PlayerPedidoTests.swift:21-23`. 🔶 player real ainda em construção (F4) |
+| **Toca `infoHash` só com debrid** | ✅ torrent sem URL vira `needsLocalDebridResolve` (`Stream.kt:50-57`). ⛔ motor de torrent local: não achei | ✅ sem debrid → `DebridError.notConfigured` (`V/.../StreamsView.swift:395-398`). ⛔ torrent local: não achei | ⚠️ ✅ debrid **ou** P2P local opcional com consentimento (`S/Core/Torrent/TorrentSession.swift`; `bobsupra/README.md:96`) | ⚠️ ✅ debrid (`StreamResolver.swift:26-35`) **ou** TorrServer externo opcional (`:37-40`). 🔶 `orivio/README.md:101` diz que torrent é filtrado: está desatualizado (`StreamsView.swift:697` mantém torrent com debrid) | ✅ `precisaResolver` sem debrid (`PlayerPedidoTests.swift:32-38`). ⛔ torrent local fora da v1 (`docs/PLANO.md` "Depois da v1") |
+| **Ordem de escolha do arquivo no pacote** | ✅ **1) `filename` → 2) S/E → 3) `fileIdx` → 4) maior.** Se houve nome ou S/E e nada casou, **falha** (não cai no `fileIdx`). `A/core/debrid/DebridFileSelection.kt:19-44` | ⚠️ ✅ **1) `fileIdx` → 2) `filename` exato (nome base, sem caixa) → 3) maior. Não há S/E** (0 ocorrências de season/episode em `V/Data/Debrid/DebridClient.swift`). `:380-410`. Torbox e Premiumize chamam com `fileIndex: nil` (`:324`, `:363`) | ⚠️ ✅ **1) S/E (primeiro que casa) → 2) `fileIdx` (idx, idx-1, por id) → 3) maior.** `filename` não entra. `S/Core/Debrid/DebridProvider.swift:152-190` | ⚠️ ✅ **1) `fileIdx` (só Real-Debrid, com mapa do índice) → 2) S/E (3 padrões fixos de 2 dígitos, por substring) → 3) maior.** `filename` não entra. `O/Core/DebridService.swift:731-765`; RD `:816`; Torbox `:907` e Premiumize `:849` ignoram `fileIdx` de propósito | ✅ igual ao Android (porte): `N/NuvioDebrid/.../Ajudantes.swift:139-185` |
+| **De onde vem S/E** | ✅ do episódio aberto no player: `A/ui/screens/player/PlayerRuntimeControllerStreams.kt:932,1592` | ⛔ não usa | ✅ `S/UI/Details/DetailsScreen.swift:1310,1670` | ✅ `video?.season/episode` (`StreamResolver.swift:30`) | 🔶 o resolvedor recebe S/E, mas o player do app ainda não o chama (só `Preparador.swift:46,52`) |
+| **Uso de `behaviorHints.filename`** | ✅ 1º critério (`DirectDebridResolver.kt:231` → seletor `:19-26`) e `dn` do magnet | ⚠️ ✅ 2º critério, comparação exata do nome base (`StreamsView.swift:376,413` → `pickFile`) | ⚠️ ✅ lido e repassado (`S/Core/Debrid/DebridResolver.swift:41`), **mas não usado na escolha** (nenhum uso em `Core/Debrid` além do rótulo, `DebridStreamPresentation.swift:88`) | ⚠️ ✅ **não usado na escolha**; só rótulo (`O/Core/Models/StreamModels.swift:232,239`) | ✅ 1º critério e `dn` do magnet (`Ajudantes.swift:98-110,139-185`) |
+| **Uso de `fileIdx`** | ✅ 3º critério, só sem nome/S-E (`DebridFileSelection.kt:38-40`); efetivo inclui `torrent:{hash}/{idx}` (`Stream.kt` `getEffectiveFileIdx`) | ⚠️ ✅ **1º**, mas só o campo `stream.fileIdx` (não lê `torrent:…/idx`) e **só o Real-Debrid** o aplica (`DebridClient.swift:251-269`; Torbox/Premiumize passam `nil`) | ⚠️ ✅ 2º, tolerante a erro de 1 (`DebridProvider.swift:176-183`); efetivo inclui URL `torrent:` (`CatalogModels.swift:1887`) | ⚠️ ✅ 1º, **só Real-Debrid** (`DebridService.swift:739-743,816`) | ✅ 3º (igual ao Android): `Models.swift:949-956` |
+| **Legendas pela rota `/subtitles`** | ✅ `A/data/repository/SubtitleRepositoryImpl.kt:184-186` (extras no caminho) | ✅ `V/Data/StremioClient.swift:119-130`; chamada em `StreamsView.swift:68` | ✅ `S/Core/Addons/AddonTransportUrls.swift:94-130` (extras: `videoHash`, `videoSize`, `filename`); `S/Data/Repository/StreamsRepository.swift:657` | ✅ `O/Core/StremioAPI.swift:319-323` (sem extras) e `O/Core/Networking/AddonClient.swift:124` (com extras) | ✅ `N/NuvioAddons/.../StremioClient.swift:132-139` |
+
+### Qual debrid cada cliente usa
+
+| Debrid | Android | vatax3 | bobsupra | Orivio | NuvioOS |
+|---|---|---|---|---|---|
+| **TorBox** | ✅ visível (`DebridProvider.kt:32-48`) | ✅ `V/Data/Debrid/DebridClient.swift:331`; `Domain/SettingsModels.swift:931` | ✅ `S/Core/Debrid/TorboxResolver.swift` | ✅ `DebridService.swift:8-9,907` | ✅ `N/NuvioDebrid/.../Resolvedores.swift:27` |
+| **Premiumize** | ✅ visível (`DebridProvider.kt:33,50`) | ✅ `DebridClient.swift:308` | ✅ `PremiumizeResolver.swift` | ✅ `DebridService.swift:849` | ✅ `Resolvedores.swift:75` |
+| **Real-Debrid** | ⚠️ no código, **escondido** (`visibleInUi = false`, `DebridProvider.kt:66`) | ✅ `DebridClient.swift:250` | ✅ `RealDebridResolver.swift` | ✅ `DebridService.swift:785,816` | ⚠️ escondido (igual ao Android; `docs/estudos/debrid.md` §1) |
+| Outros | — | — | AllDebrid e Debrid-Link só na lista, **sem resolvedor** (`DebridProvider.swift:28-32`) | ⚠️ **AllDebrid** também (`DebridService.swift:9,441`) | — |
+
+### Divergências que importam (resumo)
+1. **Pacote de temporada sem `filename`:** Android, bobsupra, Orivio e NuvioOS acham o episódio pelo S/E. O **vatax3 não tem S/E**: com TorBox ou Premiumize ele toca o **maior arquivo do pacote** (episódio errado), a menos que `behaviorHints.filename` bata exatamente com o nome do arquivo dentro do torrent.
+2. **`fileIdx`:** é o 1º critério no vatax3 e no Orivio, mas só o Real-Debrid o aplica; com TorBox/Premiumize é ignorado. No Android e no NuvioOS é só o 3º critério.
+3. **`filename`:** 1º critério no Android e no NuvioOS, 2º no vatax3, **ignorado** no bobsupra e no Orivio.
+4. **Real-Debrid:** escondido no Android e no NuvioOS; ativo nos 3 forks. AllDebrid só no Orivio.
+5. **Torrent sem debrid:** só o bobsupra (P2P próprio, com consentimento) e o Orivio (TorrServer externo) têm alternativa.
 
 ## C. O que isso muda no Atlas Simples
-1. **Não precisamos resolver no addon.** Com debrid ligado no Nuvio, `infoHash` já basta e o Nuvio acha o episódio dentro do pacote. Isso evita guardar chave no addon (regra: nada de segredo). O "passo 2 TorBox" do `ESTADO.md` fica **opcional** (só para clientes sem debrid, ex.: Stremio comum).
-2. **O stream atual já está no formato certo** (infoHash minúsculo de 40, sem `url`, sem `fileIdx`/`filename` chutados, `bingeGroup` separando dublado/legendado). Agora travado por `test/contrato-nuvio.test.ts`.
-3. **Falta só o teste real**, que precisa do usuário (Nuvio + debrid dele).
+1. **Depende do cliente que o usuário usa** (❓ aberto, `PENDENTES.md`). Hoje o stream sai com `infoHash` de 40 hex minúsculo, sem `url`, sem `filename`, sem `fileIdx`: isso escolhe o episódio certo no Android, bobsupra, Orivio e NuvioOS, e **o episódio errado no vatax3 (+ TorBox/Premiumize)**.
+2. **Nenhum cliente exige chave no addon.** O debrid fica no cliente; o passo 2 do `ESTADO.md` (TorBox no addon) continua opcional.
+3. **Não há um valor de `filename`/`fileIdx` que sirva a todos sem saber o nome do arquivo dentro do torrent.** Mandar um `filename` exato resolveria o vatax3 e não atrapalha o Android (se não casar, cai no S/E), mas o addon hoje não conhece esse nome (só o do pacote). Decisão de produto depois de saber o cliente.
+4. **Não verificado:** nenhum cliente foi executado; "toca" aqui é "o código aceita e entrega ao player". O teste real continua com o usuário.

@@ -15,7 +15,7 @@
 Etapa 1: estudo do Nuvio feito (`docs/ESTUDO-NUVIO.md`) e contrato do stream travado em teste (25 verdes). **Próximo:** o usuário testar Breaking Bad 2x3 no Nuvio com debrid (instruções em `PENDENTES.md` Etapa 1) e responder o ❓ do debrid.
 
 ## Limites conhecidos (não esconder)
-- **Pacote de temporada:** o addon entrega o torrent inteiro, sem `fileIdx`. Pelo código do Nuvio, ele escolhe o episódio no debrid pelo S/E do player (nome exato → S/E → `fileIdx` → maior). Não testado tocando, nem no Stremio nem no Nuvio.
+- **Pacote de temporada:** o addon entrega o torrent inteiro, sem `fileIdx`. A escolha do episódio **depende do cliente** (`docs/ESTUDO-NUVIO.md` §B): Android, bobsupra, Orivio e NuvioOS usam o S/E do player; o vatax3 não tem S/E e tocaria o maior arquivo. Não testado tocando em nenhum.
   O passo 2 (TorBox no addon) só é necessário para clientes sem debrid próprio.
 - Só busca pelo título original (Cinemeta). Filmes com título em português nos sites brasileiros podem não casar.
 - O post pode misturar vários arquivos; o nome do arquivo (dn) decide temporada e resolução.

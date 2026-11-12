@@ -18,7 +18,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - **Entrega ao fim de cada sessão (6 itens curtos):** feito · arquivos · testes rodados **e os que não rodaram** · como testar · lacunas · próximo passo. Nunca afirmar teste, build ou "toca" que não foi conferido.
 - **Segurança do usuário:** nunca ler, digitar nem copiar chave de API (TorBox etc.); se vier colada no chat, não usar. Não tocar vídeo pelo Nuvio/Torrentio/TorBox do usuário nem mudar ajustes dele: **os ajustes sobem para a conta Nuvio**. Teste real com conta/perfil de teste ou feito pelo usuário.
 - **Git:** commit só dos arquivos da tarefa; push só com OK do usuário; nunca `push --force`, `reset --hard`, `clean -fd` nem apagar branch.
-- **Contrato com o Nuvio** (`test/contrato-nuvio.test.ts`): stream de torrent = `infoHash` minúsculo de 40 hex, sem `url`, sem `filename`/`fileIdx` chutados. O Nuvio escolhe o arquivo por nome exato → S/E do player → `fileIdx` → o maior; um nome errado atrapalha.
+- **Contrato com o Nuvio** (`test/contrato-nuvio.test.ts`): stream de torrent = `infoHash` minúsculo de 40 hex, sem `url`, sem `filename`/`fileIdx` chutados. A escolha do arquivo no pacote **diverge entre clientes** (tabela em `docs/ESTUDO-NUVIO.md` §B): confirme qual cliente o usuário usa antes de mexer.
 
 ## Regras do produto (herdadas do projeto antigo)
 - País, cache ou menu **não provam** áudio português. Só marca explícita no nome do release.
