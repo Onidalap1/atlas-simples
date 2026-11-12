@@ -18,7 +18,8 @@ export class TorBoxError extends Error {
 
 export interface CachedEntry { files: { name: string; size?: number }[] }
 export interface AccountFile { id: number; name: string; size?: number; zipped?: boolean }
-export interface AccountTorrent { id: number; hash: string; ready: boolean; files: AccountFile[] }
+/** `state`/`finished`/`present` existem só para diagnóstico seguro no log; a regra de "pronto" (`ready`) não depende de `state`. */
+export interface AccountTorrent { id: number; hash: string; ready: boolean; files: AccountFile[]; state?: string; finished?: boolean; present?: boolean }
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -111,7 +112,12 @@ export class TorBox {
         Number.isSafeInteger(f.id) && Number(f.id) >= 0
           ? [{ id: f.id as number, name: String(f.name ?? f.short_name ?? ''), ...(typeof f.size === 'number' ? { size: f.size } : {}), ...(f.zipped ? { zipped: true } : {}) }]
           : []);
-      return [{ id: t.id as number, hash: t.hash.toLowerCase(), ready: t.download_finished === true || t.download_present === true, files }];
+      return [{
+        id: t.id as number, hash: t.hash.toLowerCase(), ready: t.download_finished === true || t.download_present === true, files,
+        ...(typeof t.download_state === 'string' && /^[A-Za-z0-9 ()_.-]{1,40}$/.test(t.download_state) ? { state: t.download_state } : {}),
+        ...(typeof t.download_finished === 'boolean' ? { finished: t.download_finished } : {}),
+        ...(typeof t.download_present === 'boolean' ? { present: t.download_present } : {}),
+      }];
     });
   }
 

@@ -7,12 +7,12 @@ import { FAKE_KEY, HASH, PACK, fakeTorbox, files, newState } from './fake-torbox
 const SECRET = 'a'.repeat(64);
 const claim = { h: HASH, k: 'series' as const, s: 2, e: 3, x: false };
 
-function setup(opts: { prepare?: boolean; now?: () => number } = {}) {
+function setup(opts: { prepare?: boolean; now?: () => number; onLog?: (line: string) => void } = {}) {
   const state = newState();
   const fake = fakeTorbox(state);
   const torbox = new TorBox(FAKE_KEY, fake.api, opts.now);
   const tokens = createTokens(SECRET);
-  const play = createPlay({ torbox, tokens, ...(opts.prepare !== undefined ? { prepare: opts.prepare } : {}), ...(opts.now ? { now: opts.now } : {}) });
+  const play = createPlay({ torbox, tokens, ...(opts.prepare !== undefined ? { prepare: opts.prepare } : {}), ...(opts.now ? { now: opts.now } : {}), ...(opts.onLog ? { onLog: opts.onLog } : {}) });
   return { state, fake, torbox, tokens, play, token: (c = claim) => tokens.sign(c) };
 }
 
@@ -110,6 +110,42 @@ describe('/play: fluxo do TorBox', () => {
     now += 10 * 60_000;
     await t.play(token);
     expect(t.fake.callsTo('/torrents/requestdl')).toHaveLength(2);
+  });
+});
+
+describe('/play: diagnóstico seguro quando diz "preparando"', () => {
+  it('item na conta mas não pronto: o log mostra o estado, sem nome de arquivo, URL nem chave', async () => {
+    const lines: string[] = [];
+    const t = setup({ onLog: l => lines.push(l) });
+    t.state.account.push({ id: 5, hash: HASH, download_present: false, download_finished: false, download_state: 'cached', files: PACK.map((f, i) => ({ id: i, name: f.name, size: f.size })) });
+    expect(await t.play(t.token())).toMatchObject({ status: 503, message: expect.stringMatching(/preparando/i) });
+    const log = lines.join('\n');
+    expect(log).toContain('-> preparando');
+    expect(log).toContain('conta=sim');
+    expect(log).toContain('estado=cached');
+    expect(log).toContain('finished=false');
+    expect(log).toContain('present=false');
+    expect(log).not.toContain('Breaking.Bad');
+    expect(log).not.toContain(FAKE_KEY);
+    expect(log).not.toContain('http');
+  });
+
+  it('item que não aparece na conta depois do add: o log diz conta=nao', async () => {
+    const lines: string[] = [];
+    const t = setup({ onLog: l => lines.push(l) });
+    t.state.cached.set(HASH, PACK);
+    // a lista da conta não mostra o torrent recém-adicionado (ex.: atraso ou paginação)
+    t.state.fail = path => (path === '/torrents/mylist' && t.state.account.length ? Response.json({ success: true, data: [] }) : undefined);
+    expect(await t.play(t.token())).toMatchObject({ status: 503, message: expect.stringMatching(/preparando/i) });
+    expect(lines.join('\n')).toContain('conta=nao');
+  });
+
+  it('estado fora do padrão não vai para o log', async () => {
+    const lines: string[] = [];
+    const t = setup({ onLog: l => lines.push(l) });
+    t.state.account.push({ id: 5, hash: HASH, download_present: false, download_finished: false, download_state: 'https://privado.test/x?token=1', files: [] });
+    await t.play(t.token());
+    expect(lines.join('\n')).not.toContain('privado.test');
   });
 });
 

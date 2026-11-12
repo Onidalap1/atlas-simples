@@ -44,7 +44,11 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
       catch (error) { if (error instanceof TorBoxError && error.reason === 'not-cached') { log(c, 'sem cache'); return notCached; } throw error; }
       item = (await o.torbox.account()).find(t => t.hash === c.h);
     }
-    if (!item?.ready) { log(c, 'preparando'); return preparing; }
+    if (!item?.ready) {
+      // Só estado seguro: nada de nome de arquivo, URL ou chave. Ajuda a ver por que um item "em cache" não ficou pronto.
+      log(c, `preparando (conta=${item ? 'sim' : 'nao'}${item ? ` estado=${item.state ?? '?'} finished=${item.finished ?? '?'} present=${item.present ?? '?'}` : ''})`);
+      return preparing;
+    }
     const file = pickFile(item.files, want);
     if (!file) { log(c, 'sem episódio'); return missing; }
     const location = await o.torbox.link(item.id, file.id);
