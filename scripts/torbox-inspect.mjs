@@ -39,7 +39,7 @@ const flag = v => (typeof v === 'boolean' ? `${v} (boolean)` : v === undefined |
 const state = v => (typeof v === 'string' && /^[A-Za-z0-9 ()_.-]{1,40}$/.test(v) ? v : v === undefined || v === null ? '(ausente)' : '(omitido: fora do padrão)');
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '(ausente)');
 
-const list = await call('/torrents/mylist?bypass_cache=true');
+const list = await call('/torrents/mylist?bypass_cache=1');
 if (!Array.isArray(list)) fail('a lista da conta veio em formato inesperado.');
 const matches = list.filter(t => t && typeof t === 'object' && String(t.hash).toLowerCase().startsWith(wanted));
 if (matches.length > 1) fail('o começo do hash bate com mais de um item da conta; passe mais caracteres.');

@@ -113,6 +113,43 @@ describe('/play: fluxo do TorBox', () => {
   });
 });
 
+describe('/play: formato real do TorBox (medido em 12/11/2026)', () => {
+  it('lista da conta velha depois do add: acha o item pelo torrent_id e manda 302 (era "preparando")', async () => {
+    const t = setup();
+    t.state.cached.set(HASH, PACK);
+    t.state.staleList = true;
+    const out = await t.play(t.token());
+    expect(out).toMatchObject({ status: 302 });
+    expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(1);
+    expect(t.fake.callsTo('/torrents/mylist').some(c => c.url.searchParams.get('id') === '100')).toBe(true);
+  });
+
+  it('item expirado na conta (finished=true, present=false) não conta como pronto: adiciona de novo do cache', async () => {
+    const t = setup();
+    t.state.cached.set(HASH, PACK);
+    t.state.account.push({ id: 5, hash: HASH, download_present: false, download_finished: true, download_state: 'expired', files: PACK.map((f, i) => ({ id: i, name: f.name, size: f.size })) });
+    const out = await t.play(t.token());
+    expect(out).toMatchObject({ status: 302 });
+    expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(1);
+    expect(t.fake.callsTo('/torrents/requestdl')[0]!.url.searchParams.get('torrent_id')).not.toBe('5');
+  });
+
+  it('hash pedido aparece em alternative_hashes de um item pronto: usa esse item sem adicionar', async () => {
+    const t = setup();
+    t.state.account.push({ id: 7, hash: 'cd'.repeat(20), alternative_hashes: [HASH.toUpperCase()], download_present: true, download_finished: true, download_state: 'cached', files: PACK.map((f, i) => ({ id: i, name: f.name, size: f.size })) });
+    const out = await t.play(t.token());
+    expect(out).toMatchObject({ status: 302 });
+    expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(0);
+    expect(t.fake.callsTo('/torrents/requestdl')[0]!.url.searchParams.get('torrent_id')).toBe('7');
+  });
+
+  it('a lista da conta não usa bypass_cache=true (devolveu lista velha na conta real)', async () => {
+    const t = setup();
+    await t.torbox.account();
+    expect(t.fake.callsTo('/torrents/mylist')[0]!.url.searchParams.get('bypass_cache')).not.toBe('true');
+  });
+});
+
 describe('/play: diagnóstico seguro quando diz "preparando"', () => {
   it('item na conta mas não pronto: o log mostra o estado, sem nome de arquivo, URL nem chave', async () => {
     const lines: string[] = [];

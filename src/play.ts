@@ -1,5 +1,5 @@
 import { pickFile, type Want } from './episode-file.js';
-import { TorBox, TorBoxError } from './torbox.js';
+import { TorBox, TorBoxError, findInAccount } from './torbox.js';
 import type { PlayClaim, Tokens } from './tokens.js';
 
 export interface PlayRedirect { status: 302; location: string }
@@ -35,14 +35,18 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
     const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.');
     const preparing = fail(503, 'O TorBox ainda está preparando este torrent. Tente de novo em alguns minutos.', 60);
 
-    let item = (await o.torbox.account()).find(t => t.hash === c.h);
+    let item = findInAccount(await o.torbox.account(), c.h);
+    // Expirado (arquivos já saíram do servidor): trata como ausente e adiciona de novo do cache.
+    if (item && !item.ready && item.state === 'expired') item = undefined;
     if (!item) {
       const hit = (await o.torbox.cached([c.h], { fresh: true })).get(c.h);
       if (hit) { if (!pickFile(hit.files, want)) { log(c, 'sem episódio'); return missing; } }
       else if (!o.prepare) { log(c, 'sem cache'); return notCached; }
-      try { await o.torbox.add(c.h, !o.prepare); }
+      let added: { torrentId?: number };
+      try { added = await o.torbox.add(c.h, !o.prepare); }
       catch (error) { if (error instanceof TorBoxError && error.reason === 'not-cached') { log(c, 'sem cache'); return notCached; } throw error; }
-      item = (await o.torbox.account()).find(t => t.hash === c.h);
+      // A lista inteira pode vir velha logo depois do add (medido na conta real); o item pelo id vem atualizado.
+      item = (added.torrentId !== undefined ? await o.torbox.item(added.torrentId) : undefined) ?? findInAccount(await o.torbox.account(), c.h);
     }
     if (!item?.ready) {
       // Só estado seguro: nada de nome de arquivo, URL ou chave. Ajuda a ver por que um item "em cache" não ficou pronto.

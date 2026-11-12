@@ -19,7 +19,37 @@ export class TorBoxError extends Error {
 export interface CachedEntry { files: { name: string; size?: number }[] }
 export interface AccountFile { id: number; name: string; size?: number; zipped?: boolean }
 /** `state`/`finished`/`present` existem só para diagnóstico seguro no log; a regra de "pronto" (`ready`) não depende de `state`. */
-export interface AccountTorrent { id: number; hash: string; ready: boolean; files: AccountFile[]; state?: string; finished?: boolean; present?: boolean }
+export interface AccountTorrent {
+  id: number; hash: string;
+  /** Outros hashes que o TorBox junta neste item (vem da conta real). */
+  alternatives: string[];
+  /** Pronto = os arquivos estão no servidor (`download_present`). Item expirado vem com finished=true e present=false. */
+  ready: boolean;
+  files: AccountFile[]; state?: string; finished?: boolean; present?: boolean;
+}
+
+/** Item da conta no formato real (conferido em 12/11/2026). Inválido = undefined. */
+function toAccountTorrent(t: unknown): AccountTorrent | undefined {
+  if (!obj(t) || !Number.isSafeInteger(t.id) || typeof t.hash !== 'string') return undefined;
+  const files = (Array.isArray(t.files) ? t.files : []).filter(obj).flatMap(f =>
+    Number.isSafeInteger(f.id) && Number(f.id) >= 0
+      ? [{ id: f.id as number, name: String(f.name ?? f.short_name ?? ''), ...(typeof f.size === 'number' ? { size: f.size } : {}), ...(f.zipped ? { zipped: true } : {}) }]
+      : []);
+  const alternatives = (Array.isArray(t.alternative_hashes) ? t.alternative_hashes : [])
+    .map(h => String(h).toLowerCase()).filter(h => HASH.test(h));
+  return {
+    id: t.id as number, hash: t.hash.toLowerCase(), alternatives, ready: t.download_present === true, files,
+    ...(typeof t.download_state === 'string' && /^[A-Za-z0-9 ()_.-]{1,40}$/.test(t.download_state) ? { state: t.download_state } : {}),
+    ...(typeof t.download_finished === 'boolean' ? { finished: t.download_finished } : {}),
+    ...(typeof t.download_present === 'boolean' ? { present: t.download_present } : {}),
+  };
+}
+
+/** O item da conta que corresponde ao hash (inclui alternative_hashes). Prefere um pronto. */
+export function findInAccount(list: AccountTorrent[], hash: string): AccountTorrent | undefined {
+  const all = list.filter(t => t.hash === hash || t.alternatives.includes(hash));
+  return all.find(t => t.ready) ?? all[0];
+}
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -102,30 +132,33 @@ export class TorBox {
     return out;
   }
 
-  /** SÓ LEITURA: torrents da conta. */
+  /**
+   * SÓ LEITURA: torrents da conta. Medido em 12/11/2026: `bypass_cache=true` devolveu a lista VELHA
+   * (sem o item recém-criado por 20 s+); `bypass_cache=1` e a consulta por id vieram atualizadas.
+   */
   async account(): Promise<AccountTorrent[]> {
-    const data = await this.request('/torrents/mylist?bypass_cache=true');
+    const data = await this.request('/torrents/mylist?bypass_cache=1');
     if (!Array.isArray(data)) throw new TorBoxError('Resposta do TorBox ilegível.', 'invalid-response');
-    return data.filter(obj).flatMap(t => {
-      if (!Number.isSafeInteger(t.id) || typeof t.hash !== 'string') return [];
-      const files = (Array.isArray(t.files) ? t.files : []).filter(obj).flatMap(f =>
-        Number.isSafeInteger(f.id) && Number(f.id) >= 0
-          ? [{ id: f.id as number, name: String(f.name ?? f.short_name ?? ''), ...(typeof f.size === 'number' ? { size: f.size } : {}), ...(f.zipped ? { zipped: true } : {}) }]
-          : []);
-      return [{
-        id: t.id as number, hash: t.hash.toLowerCase(), ready: t.download_finished === true || t.download_present === true, files,
-        ...(typeof t.download_state === 'string' && /^[A-Za-z0-9 ()_.-]{1,40}$/.test(t.download_state) ? { state: t.download_state } : {}),
-        ...(typeof t.download_finished === 'boolean' ? { finished: t.download_finished } : {}),
-        ...(typeof t.download_present === 'boolean' ? { present: t.download_present } : {}),
-      }];
-    });
+    return data.flatMap(t => toAccountTorrent(t) ?? []);
   }
 
-  /** ESCREVE na conta. `onlyIfCached` faz o próprio TorBox recusar (409) o que não está em cache. */
-  async add(hash: string, onlyIfCached: boolean): Promise<void> {
+  /** SÓ LEITURA: um torrent da conta pelo id (sai atualizado logo depois do add). Não achou = undefined. */
+  async item(id: number): Promise<AccountTorrent | undefined> {
+    try {
+      return toAccountTorrent(await this.request(`/torrents/mylist?id=${id}&bypass_cache=1`));
+    } catch (error) {
+      if (error instanceof TorBoxError && error.reason === 'operation-rejected') return undefined;
+      throw error;
+    }
+  }
+
+  /** ESCREVE na conta. `onlyIfCached` faz o próprio TorBox recusar (409) o que não está em cache. Devolve o id criado (ou o já existente). */
+  async add(hash: string, onlyIfCached: boolean): Promise<{ torrentId?: number }> {
     const form = new URLSearchParams({ magnet: `magnet:?xt=urn:btih:${hash}`, ...(onlyIfCached ? { add_only_if_cached: 'true' } : {}) });
     try {
-      await this.request('/torrents/createtorrent', { method: 'POST', body: form });
+      const data = await this.request('/torrents/createtorrent', { method: 'POST', body: form });
+      const id = obj(data) ? data.torrent_id : undefined;
+      return Number.isSafeInteger(id) && Number(id) > 0 ? { torrentId: id as number } : {};
     } catch (error) {
       if (error instanceof TorBoxError && error.status === 409) throw new TorBoxError('Fora do cache do TorBox.', 'not-cached', 409);
       throw error;

@@ -7,7 +7,13 @@ export interface FakeState {
   /** hash -> arquivos do torrent que o TorBox já tem em cache. */
   cached: Map<string, FakeFile[]>;
   /** torrents já na conta (mylist). */
-  account: { id: number; hash: string; download_present: boolean; download_finished: boolean; download_state?: string; files: { id: number; name: string; short_name?: string; size: number }[] }[];
+  account: { id: number; hash: string; download_present: boolean; download_finished: boolean; download_state?: string; alternative_hashes?: string[]; files: { id: number; name: string; short_name?: string; size: number }[] }[];
+  /**
+   * Formato real medido em 12/11/2026: `mylist?bypass_cache=true` devolveu a lista VELHA (sem o item recém-criado)
+   * por 20 s+, enquanto `mylist?id=<torrent_id>` já trazia o item pronto. Com isso ligado, a lista inteira congela
+   * no estado de quando o teste começou e só a consulta por id vê o que foi adicionado.
+   */
+  staleList?: boolean;
   /** força uma resposta de erro em qualquer rota (ex.: 429). */
   fail?: (path: string) => Response | undefined;
 }
@@ -17,6 +23,7 @@ export const files = (...names: string[]): FakeFile[] => names.map((name, i) => 
 
 export function fakeTorbox(state: FakeState) {
   let nextId = 100;
+  let frozen: FakeState['account'] | undefined = state.staleList ? structuredClone(state.account) : undefined;
   const api = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
     const path = url.pathname.replace('/v1/api', '');
@@ -27,7 +34,14 @@ export function fakeTorbox(state: FakeState) {
       const hashes: string[] = JSON.parse(String(init?.body)).hashes;
       return ok(hashes.filter(h => state.cached.has(h)).map(h => ({ hash: h, name: 'x', size: 1, files: state.cached.get(h) })));
     }
-    if (path === '/torrents/mylist') return ok(state.account);
+    if (path === '/torrents/mylist') {
+      const id = url.searchParams.get('id');
+      if (id !== null) {
+        const item = state.account.find(t => String(t.id) === id);
+        return item ? ok(item) : Response.json({ success: false, error: 'NOT_FOUND' }, { status: 404 });
+      }
+      return ok(state.staleList ? (frozen ??= structuredClone(state.account)) : state.account);
+    }
     if (path === '/torrents/createtorrent') {
       const form = new URLSearchParams(String(init?.body));
       const hash = /btih:([a-f0-9]{40})/i.exec(form.get('magnet') ?? '')![1]!.toLowerCase();
@@ -38,7 +52,7 @@ export function fakeTorbox(state: FakeState) {
         id, hash, download_present: !!cached, download_finished: !!cached, download_state: cached ? 'cached' : 'downloading',
         files: (cached ?? []).map((f, i) => ({ id: i, name: `Pack/${f.name}`, short_name: f.name, size: f.size })),
       });
-      return ok({ torrent_id: id });
+      return ok({ hash, torrent_id: id, auth_id: 'auth-falso' });
     }
     if (path === '/torrents/requestdl') {
       return ok(`https://store.fake.test/dl/${url.searchParams.get('torrent_id')}/${url.searchParams.get('file_id')}`);
