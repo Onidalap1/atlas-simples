@@ -47,13 +47,15 @@ export function createSearch(options: Options) {
     return job;
   }
 
-  return async function search(q: Query): Promise<SearchResult> {
+  /** `deadlineMs` da chamada só encurta o prazo (o handler passa o que sobra dos 8 s). */
+  return async function search(q: Query, opts: { deadlineMs?: number } = {}): Promise<SearchResult> {
     const key = keyOf(q);
     const hit = cache.get(key);
     if (hit && hit.until > now()) return { releases: hit.releases, reports: hit.reports, complete: true, fromCache: true };
     const job = running.get(key) ?? start(q, key);
     let timer: NodeJS.Timeout | undefined;
-    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, deadlineMs); });
+    const wait = Math.max(0, Math.min(deadlineMs, opts.deadlineMs ?? deadlineMs));
+    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, wait); });
     await Promise.race([job.done, deadline]);
     clearTimeout(timer);
     return { releases: [...job.releases], reports: [...job.reports], complete: job.finished, fromCache: false };

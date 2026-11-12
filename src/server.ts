@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { handleStream, type Deps } from './handler.js';
 import { createPlay } from './play.js';
+import { describeFailure } from './failure.js';
 
 const manifest = {
   id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas Simples',
@@ -51,7 +52,7 @@ export function createApp(deps: Deps): Server {
       }
       send(404, { error: 'não encontrado' });
     } catch (error) {
-      deps.onLog?.(`erro: ${error instanceof Error ? error.message : 'desconhecido'}`);
+      deps.onLog?.(`erro: ${describeFailure(error)}`); // só o rótulo: nunca mensagem, URL nem dado do usuário
       send(200, { streams: [] }); // o cliente nunca vê erro técnico
     }
   });
