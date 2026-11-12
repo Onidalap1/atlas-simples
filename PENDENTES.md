@@ -28,6 +28,20 @@ Feito (13/11, 66 testes verdes, tudo com `fetch` simulado): `src/torbox.ts` (cli
   5. Mande o log do terminal (as linhas `play …` não contêm chave nem link).
 - **Pronto quando:** um episódio de pacote em cache toca no Nuvio, no episódio certo, com áudio PT, sem o cliente escolher o arquivo.
 
+### Etapa 1b — pendências abertas (13/11)
+- ❓→👤 **"Preparando" em item em cache:** rode no seu terminal para um filme que deu "preparando". Pode passar só os 8 caracteres que o log mostra (`play xxxxxxxx …`); com o hash inteiro (40) ele também confere o `checkcached`:
+  ```bash
+  TORBOX_API_KEY=<sua chave> node scripts/torbox-inspect.mjs <8 primeiros caracteres do log ou o infoHash inteiro>
+  ```
+  A saída só tem: itens na conta, item na conta (sim/não), `download_state`, `download_finished`, `download_present` (com o tipo), `active`, `cached`, `progress`, nº de arquivos e se o `checkcached` o vê em cache. Nunca chave, URL nem nome de arquivo. Cole a saída aqui. **A regra de "pronto" só muda depois disso** (teste vermelho com o formato real, depois verde).
+- Enquanto isso, o log do `/play` já mostra `preparando (conta=… estado=… finished=… present=…)`.
+- 🔶 Rodar de novo o teste real do filme depois de reiniciar o addon; HEAD agora é inofensivo.
+
+## Fontes (DNS) — feito em 13/11
+- ✅ Log por fonte com a causa real (`comando:DNS_ERROR`, `BLOQUEADO`…), recuperação por DNS sobre HTTPS só nas fontes, testes com resolvedor falso e HTTPS real (Host/SNI/certificado). Medido no Mac do usuário: `ENOTFOUND` → recuperado via Google → Breaking Bad 2x3 com 2 streams.
+- ❓ Se aparecer `comando:BLOQUEADO` (403 da Cloudflare), não há o que fazer no addon: não contornamos.
+- ❓ Conferir no log depois de reiniciar: `dns: comando1.com recuperado via Google` e `comando:<número>`.
+
 ## Etapa 2 — Título em português
 - ❓ Chave gratuita do TMDB (pt-BR) para casar filmes que os sites publicam com nome em português.
 - **Pronto quando:** "O Poderoso Chefão" (ou outro filme só com nome PT) é achado no Comando.

@@ -45,3 +45,6 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - O domínio do Comando muda: use `COMANDO_URL`.
 - Filme não pode casar com post que tenha marca de temporada/episódio.
 - Heredoc grande no shell quebra com aspas: grave arquivos com a ferramenta de escrita.
+- DNS da operadora pode bloquear sites brasileiros (`ENOTFOUND`): recuperar por DNS sobre HTTPS **só nas fontes** (`sources/http.ts` → `sources/network.ts`), conectando ao IP público com o Host e o certificado do domínio. Nunca no TorBox nem nos metadados. 403 é `BLOQUEADO` (Cloudflare): mostrar no log, não contornar.
+- O `/play` não pode agir em HEAD (players sondam com HEAD): só o GET adiciona torrent ou pede link.
+- O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.
