@@ -16,7 +16,24 @@ interface Options {
   now?: () => number;
   /** Avisado quando uma consulta DoH deu certo (não a cada uso do cache). */
   onRecover?: (hostname: string, provider: string) => void;
+  /** Avisado quando a conexão pelo IP recuperado foi reiniciada (ECONNRESET) e vai tentar de novo. */
+  onReset?: (hostname: string, step: 'nova conexão' | 'outro IP') => void;
 }
+
+const RESET_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+
+/** A conexão caiu antes da resposta (reset, socket fechado do outro lado)? Olha dentro de `cause` e de `errors`. */
+export function connectionReset(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== 'object' || depth > 4) return false;
+  const e = error as { code?: unknown; cause?: unknown; errors?: unknown[] };
+  if (typeof e.code === 'string' && RESET_CODES.has(e.code)) return true;
+  return connectionReset(e.cause, depth + 1) || (Array.isArray(e.errors) && e.errors.some(x => connectionReset(x, depth + 1)));
+}
+
+/** lookup que devolve sempre o mesmo IP: para a nova tentativa num IP escolhido. */
+const pinned = (ip: string): LookupFunction => (_hostname, settings, callback) => {
+  if (settings.all) callback(null, [{ address: ip, family: 4 }]); else callback(null, ip, 4);
+};
 
 const RESOLVERS = [
   { name: 'Google', host: 'dns.google', ip: '8.8.8.8', path: '/resolve' },
@@ -133,7 +150,32 @@ export function createSourceNetwork(options: Options = {}) {
     const answer = await withAbort(resolve(url.hostname), init?.signal);
     if (recoveredUntil.size >= 256) recoveredUntil.delete(recoveredUntil.keys().next().value!);
     recoveredUntil.set(url.hostname, now() + answer.ttl * 1000);
-    return request(input, { ...init, dispatcher: agent } as RequestInit);
+    const send = (dispatcher: Agent) => request(input, { ...init, dispatcher } as RequestInit);
+    try { return await send(agent); }
+    catch (error) {
+      const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      if (!connectionReset(error) || (method !== 'GET' && method !== 'HEAD')) throw error;
+      // Reset antes da resposta: 1) conexão nova no mesmo IP (nada de socket reaproveitado); 2) o outro IP.
+      // Cada tentativa usa um Agent próprio, fechado depois; nenhuma repete a si mesma.
+      const [first, ...others] = answer.addresses;
+      const steps: ['nova conexão' | 'outro IP', string][] = [['nova conexão', first!], ...others.slice(0, 1).map(ip => ['outro IP', ip] as ['outro IP', string])];
+      let last = error;
+      for (const [step, ip] of steps) {
+        init?.signal?.throwIfAborted();
+        options.onReset?.(url.hostname, step);
+        const once = options.agentFactory?.(pinned(ip)) ?? new Agent({ connect: { lookup: pinned(ip) }, connections: 1 });
+        try {
+          const res = await send(once);
+          void once.close().catch(() => {}); // fecha quando o corpo terminar de ser lido
+          return res;
+        } catch (retryError) {
+          void once.destroy().catch(() => {});
+          if (!connectionReset(retryError)) throw retryError;
+          last = retryError;
+        }
+      }
+      throw last;
+    }
   };
 
   return { fetch: sourceFetch, async close() { await Promise.all([agent.close(), bootstrap?.close()]); } };

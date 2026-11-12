@@ -11,7 +11,10 @@ export function setSourceLog(fn: ((line: string) => void) | undefined) { log = f
 
 // Só as fontes passam por aqui: se o DNS da operadora falhar, recupera por DNS sobre HTTPS.
 // TorBox e metadados usam o fetch global e nunca entram nesse caminho.
-const network = createSourceNetwork({ onRecover: (host, provider) => log?.(`dns: ${host} recuperado via ${provider}`) });
+const network = createSourceNetwork({
+  onRecover: (host, provider) => log?.(`dns: ${host} recuperado via ${provider}`),
+  onReset: (host, step) => log?.(`rede: ${host} ECONNRESET, tentando ${step}`),
+});
 export const sourceFetch: typeof fetch = network.fetch;
 
 /** GET com prazo próprio e limite de tamanho. Nada de navegador nem de contornar bloqueio (403 vira BLOQUEADO). */

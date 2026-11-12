@@ -222,3 +222,72 @@ describe('o DNS alternativo não vaza para fora das fontes', () => {
     }
   });
 });
+
+describe('conexão reiniciada (ECONNRESET) no IP recuperado', () => {
+  // Cada conexão guarda o IP "público" que o lookup escolheu; o servidor local reseta conforme a regra do teste.
+  let target = '', port: number, resetWhen: (ip: string, n: number) => boolean = () => false, requests = 0;
+  const seen: string[] = [];
+  const server = createServer({ key, cert }, (req, res) => {
+    const ip = (req.socket as TLSSocket & { target?: string }).target ?? '';
+    seen.push(ip);
+    // RST de verdade no TCP por baixo do TLS: o cliente vê `read ECONNRESET`, como no log do usuário
+    if (resetWhen(ip, ++requests)) { (req.socket as TLSSocket & { _parent: { resetAndDestroy(): void } })._parent.resetAndDestroy(); return; }
+    res.end(`ok ${ip}`);
+  });
+  server.on('secureConnection', socket => { (socket as TLSSocket & { target?: string }).target = target; });
+  beforeAll(async () => { await new Promise<void>(r => server.listen(0, '127.0.0.1', r)); port = (server.address() as AddressInfo).port; });
+  afterAll(async () => { server.closeAllConnections(); await new Promise<void>(r => server.close(() => r())); });
+
+  const make = (addresses: string[], onReset = vi.fn()) => createSourceNetwork({
+    fetch: (async (input: string | URL | Request, init?: Init) => { if (!init?.dispatcher) throw dnsError(new URL(String(input)).hostname); return fetch(input, init); }) as typeof fetch,
+    resolve: async () => ({ addresses, ttl: 60, provider: 'falso' }),
+    // "IPs públicos" de mentira: o lookup anota qual foi escolhido e conecta no servidor local
+    agentFactory: lookup => new Agent({ connect: { ca: cert, lookup: ((h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) => lookup(h, o as never, ((err: unknown, addr: unknown, fam?: number) => {
+      if (err) return cb(err, '', 0);
+      const list = Array.isArray(addr) ? addr as { address: string }[] : undefined;
+      target = list ? list[0]!.address : String(addr);
+      if (list) cb(null, list.map(() => ({ address: '127.0.0.1', family: 4 }))); else cb(null, '127.0.0.1', fam ?? 4);
+    }) as never)) as never } }),
+    onReset,
+  });
+
+  it('reset na primeira tentativa: abre uma conexão nova e responde', async () => {
+    requests = 0; seen.length = 0; resetWhen = (_ip, n) => n === 1;
+    const onReset = vi.fn();
+    const net = make(['192.0.2.1', '192.0.2.2'], onReset);
+    try {
+      expect(await (await net.fetch(`https://dns-recovery.test:${port}/`)).text()).toBe('ok 192.0.2.1');
+      expect(onReset).toHaveBeenCalledWith('dns-recovery.test', 'nova conexão');
+    } finally { await net.close(); }
+  });
+
+  it('IP que sempre reseta: tenta conexão nova e depois o outro IP', async () => {
+    requests = 0; seen.length = 0; resetWhen = ip => ip === '192.0.2.1';
+    const onReset = vi.fn();
+    const net = make(['192.0.2.1', '192.0.2.2'], onReset);
+    try {
+      expect(await (await net.fetch(`https://dns-recovery.test:${port}/`)).text()).toBe('ok 192.0.2.2');
+      expect(seen).toEqual(['192.0.2.1', '192.0.2.1', '192.0.2.2']);
+      expect(onReset.mock.calls.map(c => c[1])).toEqual(['nova conexão', 'outro IP']);
+    } finally { await net.close(); }
+  });
+
+  it('tudo resetando: devolve o erro, sem laço infinito', async () => {
+    requests = 0; seen.length = 0; resetWhen = () => true;
+    const net = make(['192.0.2.1', '192.0.2.2']);
+    try {
+      const error = await net.fetch(`https://dns-recovery.test:${port}/`).catch(e => e);
+      expect(error).toBeInstanceOf(TypeError);
+      expect(seen).toHaveLength(3);
+    } finally { await net.close(); }
+  });
+
+  it('POST não é repetido', async () => {
+    requests = 0; seen.length = 0; resetWhen = () => true;
+    const net = make(['192.0.2.1', '192.0.2.2']);
+    try {
+      await expect(net.fetch(`https://dns-recovery.test:${port}/`, { method: 'POST', body: 'x' })).rejects.toBeInstanceOf(TypeError);
+      expect(seen).toHaveLength(1);
+    } finally { await net.close(); }
+  });
+});
