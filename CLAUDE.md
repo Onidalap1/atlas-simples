@@ -18,7 +18,8 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - **Entrega ao fim de cada sessão (6 itens curtos):** feito · arquivos · testes rodados **e os que não rodaram** · como testar · lacunas · próximo passo. Nunca afirmar teste, build ou "toca" que não foi conferido.
 - **Segurança do usuário:** nunca ler, digitar nem copiar chave de API (TorBox etc.); se vier colada no chat, não usar. Não tocar vídeo pelo Nuvio/Torrentio/TorBox do usuário nem mudar ajustes dele: **os ajustes sobem para a conta Nuvio**. Teste real com conta/perfil de teste ou feito pelo usuário.
 - **Git:** commit só dos arquivos da tarefa; push só com OK do usuário; nunca `push --force`, `reset --hard`, `clean -fd` nem apagar branch.
-- **Contrato com o Nuvio** (`test/contrato-nuvio.test.ts`): stream de torrent = `infoHash` minúsculo de 40 hex, sem `url`, sem `filename`/`fileIdx` chutados. A escolha do arquivo no pacote **diverge entre clientes** (tabela em `docs/ESTUDO-NUVIO.md` §B): confirme qual cliente o usuário usa antes de mexer.
+- **Contrato com os clientes** (`test/contrato-nuvio.test.ts`), dois modos. Sem `TORBOX_API_KEY`: `infoHash` minúsculo de 40 hex, sem `url`, sem `filename`/`fileIdx` chutados (a escolha do arquivo diverge entre clientes: `docs/ESTUDO-NUVIO.md` §B). Com a chave: `url` http do próprio addon (`/play/<token>`), sem `infoHash`.
+- **Chave do TorBox:** só `process.env.TORBOX_API_KEY`, lida só em `src/cli.ts`. Nunca em log, mensagem de erro, arquivo ou Git. Testes usam `fetch` simulado (`test/fake-torbox.ts`); só o usuário roda com a conta real. A busca só lê; quem adiciona à conta é o `/play`, e só o que está em cache (salvo `ATLAS_PREPARE=1`).
 
 ## Regras do produto (herdadas do projeto antigo)
 - País, cache ou menu **não provam** áudio português. Só marca explícita no nome do release.
@@ -29,6 +30,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 ## Mapa
 - `src/cli.ts` liga tudo · `server.ts` HTTP · `handler.ts` fluxo · `meta.ts` título/ano · `search.ts` busca paralela + cache
 - `rank.ts` filtra/ordena · `match.ts` obra/episódio · `language.ts` idioma · `format.ts` saída Stremio
+- Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`.
 
 - `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.
