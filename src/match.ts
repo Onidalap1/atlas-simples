@@ -3,10 +3,24 @@ import type { Query } from './types.js';
 export const normalize = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** O release fala da obra pedida? Compara o título normalizado no início do nome. */
+const contains = (r: string, w: string) => !!w && (r.startsWith(w + ' ') || r === w || r.includes(' ' + w + ' '));
+
+// Kitsu tem um id por temporada e põe a temporada no título: "Kusuriya no Hitorigoto 3rd Season".
+const WANTED_SEASON = /^(.+?)\s+(?:(\d{1,2})(?:st|nd|rd|th)\s+season|season\s+(\d{1,2}))$/;
+const RELEASE_SEASON = /\bs(\d{1,2})(?:\s?e\d{1,3}|\b)|\b(\d{1,2})(?:st|nd|rd|th) season\b|\bseason (\d{1,2})\b/g;
+
+/**
+ * O release fala da obra pedida? Compara o título normalizado no início do nome.
+ * Título com temporada ("X 3rd Season", "X Season 3") também casa com "X" quando o release
+ * marca essa mesma temporada (S03E01, Season 3, 3rd Season); sem marca de temporada, não casa.
+ */
 export function titleMatches(release: string, wanted: string): boolean {
   const r = normalize(release), w = normalize(wanted);
-  return !!w && (r.startsWith(w + ' ') || r === w || r.includes(' ' + w + ' '));
+  if (contains(r, w)) return true;
+  const m = WANTED_SEASON.exec(w);
+  if (!m || !contains(r, m[1]!)) return false;
+  const season = +(m[2] ?? m[3]!);
+  return [...r.matchAll(RELEASE_SEASON)].some(x => +(x[1] ?? x[2] ?? x[3]!) === season);
 }
 
 export type EpisodeFit = 'exact' | 'pack' | 'wrong' | 'unknown';

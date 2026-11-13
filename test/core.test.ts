@@ -160,3 +160,13 @@ describe('handler', () => {
     expect(await handleStream('series', 'lixo', { search })).toEqual({ streams: [] });
   });
 });
+
+describe('título com temporada do Kitsu', () => {
+  it('"X 3rd Season" casa com o nome base + temporada 3, não com outra temporada', () => {
+    expect(titleMatches('[ToonsHub] The Apothecary Diaries S03E01 (Kusuriya no Hitorigoto, Multi-Audio)', 'Kusuriya no Hitorigoto 3rd Season')).toBe(true);
+    expect(titleMatches('Kusuriya no Hitorigoto S01E01', 'Kusuriya no Hitorigoto 3rd Season')).toBe(false);
+    expect(titleMatches('Kusuriya no Hitorigoto - 01', 'Kusuriya no Hitorigoto 3rd Season')).toBe(false);
+    expect(titleMatches('[Trix] Kusuriya no Hitorigoto Season 3 - 01', 'Kusuriya no Hitorigoto 3rd Season')).toBe(true);
+    expect(titleMatches('Kusuriya no Hitorigoto 3rd Season - 01', 'Kusuriya no Hitorigoto 3rd Season')).toBe(true);
+  });
+});
