@@ -38,6 +38,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `rank.ts` filtra/ordena · `match.ts` obra/episódio · `language.ts` idioma · `format.ts` saída Stremio
 - `/painel` (teste, só leitura): página `painel.html` + `server.ts`; relatório por `runStream` (`handler.ts`), checagem do `/play` por `createPlayCheck` (`play.ts`)
 - Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
+- Chave de acesso: `access.ts` (`/<chave>/…`, arquivo `atlas-acesso.local.json`; links por `npm run endereco`). Só `/health` fica aberto.
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`.
 
 - `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.
@@ -55,6 +56,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - DNS da operadora pode bloquear sites brasileiros (`ENOTFOUND`): recuperar por DNS sobre HTTPS **nas fontes** (`sources/http.ts`) e **nos metadados só para `v3-cinemeta.strem.io` e `anime-kitsu.strem.fun`** (`meta.ts`, lista `hosts`), sempre por `sources/network.ts`, conectando ao IP público com o Host e o certificado do domínio. **TorBox nunca** (`*.torbox.app` é recusado mesmo se listado). 403 é `BLOQUEADO` (Cloudflare): mostrar no log, não contornar.
 - `ECONNRESET` no IP recuperado: o undici **não** repete sozinho. `network.ts` tenta (só GET/HEAD) uma conexão nova no mesmo IP e depois o outro IP. Para testar reset de verdade num servidor HTTPS local: `tlsSocket._parent.resetAndDestroy()` (no `TLSSocket` dá `ERR_INVALID_HANDLE_TYPE`).
 - Falha de metadados nunca vira "vazio" silencioso nem vai para o cache: `resolveQuery` lança com rótulo e o handler loga `metadados:<RÓTULO> <ms>ms`.
+- Tudo (manifest, stream, play, painel) mora debaixo de `/<chave>/`: a chave nunca vai para log nem Git; no painel, `fetch` só relativo. Comparar a chave em tempo constante e responder 404 genérico.
 - O `/play` não pode agir em HEAD (players sondam com HEAD): só o GET adiciona torrent ou pede link.
 - O `getaddrinfo` da operadora às vezes leva ~3 s só para dizer `ENOTFOUND`: nas fontes ele tem limite de 1 s antes do DoH (`systemLookup` em `http.ts`), o host recuperado fica lembrado 30 min e o Comando é aquecido na partida (`Source.warm`).
 - O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.

@@ -2,6 +2,7 @@
 # Inicia o Atlas Simples (porta 7100, todas as interfaces) com a chave do TorBox
 # guardada no Chaveiro do macOS. A chave vai direto para o ambiente do processo:
 # nunca é impressa, gravada em arquivo nem passada na linha de comando.
+# Endereço para o Nuvio (com a chave de acesso no caminho): npm run endereco
 #
 # Guardar a chave (uma vez, no seu terminal; ela é pedida sem aparecer na tela):
 #   security add-generic-password -a "$USER" -s atlas-simples-torbox -w
@@ -39,5 +40,15 @@ for pid in $(lsof -nP -tiTCP:"$PORTA" -sTCP:LISTEN 2>/dev/null); do
     exit 1
   fi
 done
+
+# Chave de acesso (frente H): o addon só responde em http://<host>:<porta>/<chave>/manifest.json.
+# Ela é gerada sozinha em atlas-acesso.local.json (fora do Git). Os links completos só aparecem
+# quando há um terminal de verdade (o seu); em segundo plano/log, nunca.
+if [ -t 1 ]; then
+  echo "Instale no Nuvio com um destes endereços (contêm a chave de acesso; não compartilhe):"
+  PORT="$PORTA" npx tsx scripts/endereco.ts
+else
+  echo "Endereço com a chave de acesso: rode 'npm run endereco' no seu terminal (não sai no log)."
+fi
 
 exec env PORT="$PORTA" npm start

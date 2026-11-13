@@ -24,6 +24,8 @@ export interface Deps {
   torbox?: TorBoxDeps;
   /** Endereço público do addon (ATLAS_PUBLIC_URL); sem ele vale o Host da requisição. */
   publicUrl?: string;
+  /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */
+  accessKey?: string;
 }
 
 /** Prazo total da resposta, dividido entre metadados, fontes e a marcação do TorBox. */
