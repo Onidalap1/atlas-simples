@@ -136,7 +136,9 @@ export function searchQueries(q: Query): string[] {
   const term = q.type === 'anime' && season && q.episode !== undefined
     ? `${season[1]} S${String(+(season[2] ?? season[3]!)).padStart(2, '0')}E${String(q.episode).padStart(2, '0')}`
     : searchTerms(q)[0]!;
-  return [term, `${term} dublado`];
+  // ":" separa filtros na URL do site (keywords:x:tag:y) e "/" separa caminho: viram espaço.
+  const clean = term.replace(/[:/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return [clean, `${clean} dublado`];
 }
 
 export function createTheRarbg(f: typeof fetch = sourceFetch): Source {

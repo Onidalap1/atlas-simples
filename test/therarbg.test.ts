@@ -52,7 +52,9 @@ describe('TheRARBG: busca', () => {
   it('termos: título + episódio, e o mesmo termo com "dublado" (o site sobe os posts PT-BR)', () => {
     expect(searchQueries(serie)).toEqual(['The Apothecary Diaries S03E01', 'The Apothecary Diaries S03E01 dublado']);
     expect(searchQueries(anime)).toEqual(['Kusuriya no Hitorigoto S03E01', 'Kusuriya no Hitorigoto S03E01 dublado']);
-    expect(searchQueries(filme)[0]).toBe('Captain America: Brave New World 2025');
+    // ":" é a sintaxe de filtro do site (keywords:x:tag:y): com ele a busca perde os posts "Dublado PT-BR" (medido).
+    expect(searchQueries(filme)).toEqual(['Captain America Brave New World 2025', 'Captain America Brave New World 2025 dublado']);
+    expect(searchQueries({ ...serie, title: 'Star Wars: Andor / Rogue' }).every(t => !/[:/]/.test(t))).toBe(true);
   });
 });
 
