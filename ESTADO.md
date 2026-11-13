@@ -90,9 +90,8 @@ Frentes A–E e aquecimento da 1ª busca no `main`, ✅ `npm run check` verde (1
 - Sem `TORBOX_API_KEY`, a escolha do episódio no pacote **depende do cliente** (vatax3 tocaria o maior arquivo).
 
 ## Próximos passos (em ordem)
-1. Saída do `scripts/torbox-inspect.mjs` → corrigir a regra de "pronto" (Etapa 1b).
-2. Teste real do modo TorBox pelo usuário (Etapa 1b).
-3. Título em português (TMDB pt-BR) para casar filmes brasileiros.
+1. Usuário toca um episódio no Nuvio (modo TorBox).
+2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents (em andamento), BluDV.
+3. Título em português (TMDB pt-BR) para casar filmes brasileiros — precisa de decisão sobre a chave.
 4. Fechar o acesso ao addon (chave na URL) antes de expor fora da casa.
-5. Mais fontes brasileiras (RedeTorrents, BluDV...), uma por vez com teste.
-6. Anime: AnimeTosho/Aniraws.
+5. Anime: AnimeTosho/Aniraws. 6. Legendas (`/subtitles`).
