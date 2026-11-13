@@ -7,7 +7,7 @@ import { comando } from './sources/comando.js';
 import { therarbg } from './sources/therarbg.js';
 import { redetorrents } from './sources/redetorrents.js';
 import { setSourceLog } from './sources/http.js';
-import { setMetaLog } from './meta.js';
+import { setMetaLog, setTmdb } from './meta.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 
@@ -21,6 +21,9 @@ const prepare = process.env.ATLAS_PREPARE === '1';
 const torbox = key
   ? { client: new TorBox(key), tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare }
   : undefined;
+// Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
+const tmdbKey = process.env.TMDB_API_KEY?.trim();
+if (tmdbKey) setTmdb({ key: tmdbKey });
 const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
 
 const log = (line: string) => console.log(new Date().toISOString().slice(11, 19), line);
@@ -33,6 +36,9 @@ createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl }
     console.log(torbox
       ? `Modo TorBox: ligado (/play resolve o episódio${prepare ? '; ATLAS_PREPARE=1: pode baixar o que não está em cache' : '; só o que já está em cache'})`
       : 'Modo TorBox: desligado (sem TORBOX_API_KEY; streams de torrent puro)');
+    console.log(tmdbKey
+      ? 'Título PT (TMDB): ligado (Comando e RedeTorrents buscam também pelo nome em português)'
+      : 'Título PT (TMDB): desligado (sem TMDB_API_KEY; busca só pelo título original)');
     // Depois do listen, sem esperar: a 1ª busca não paga o DNS frio do Comando (getaddrinfo lento + DoH).
     void warmSources(sources, log).catch(() => {});
   });

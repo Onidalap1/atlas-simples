@@ -6,6 +6,10 @@
 # Guardar a chave (uma vez, no seu terminal; ela é pedida sem aparecer na tela):
 #   security add-generic-password -a "$USER" -s atlas-simples-torbox -w
 # Trocar a chave depois: acrescente -U ao mesmo comando.
+#
+# Opcional: chave do TMDB (título em português para os sites brasileiros), do mesmo jeito:
+#   security add-generic-password -a "$USER" -s atlas-simples-tmdb -w
+# Vale a chave v3 ou o token de leitura v4. Sem ela, o addon roda igual, só com o título original.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH=/opt/homebrew/opt/node@22/bin:$PATH
@@ -18,6 +22,13 @@ if ! TORBOX_API_KEY=$(security find-generic-password -a "$USER" -s "$SERVICO" -w
   exit 1
 fi
 export TORBOX_API_KEY
+
+if TMDB_API_KEY=$(security find-generic-password -a "$USER" -s atlas-simples-tmdb -w 2>/dev/null); then
+  export TMDB_API_KEY
+else
+  unset TMDB_API_KEY
+  echo "Sem chave do TMDB no Chaveiro (atlas-simples-tmdb): seguindo só com o título original." >&2
+fi
 
 # Para só um processo DESTE addon que esteja na porta; qualquer outro programa fica intacto.
 for pid in $(lsof -nP -tiTCP:"$PORTA" -sTCP:LISTEN 2>/dev/null); do
