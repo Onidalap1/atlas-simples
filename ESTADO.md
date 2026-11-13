@@ -98,7 +98,7 @@
 - Por isso **não há `src/sources/bludv.ts`** nem medição dos 6 títulos: passar do desafio exige navegador (o projeto antigo usava Patchright), e isso não vale aqui. Não deu para ver a busca, o post nem onde fica o magnet. 🔶 Se um dia o desafio sair, o antigo indica WordPress (`/?s=`, `link rel=alternate` para `/wp-json/wp/v2/posts/<id>`) — conferir de novo antes de portar.
 
 ## Ponto de parada (13/11/2026, sessão mestre)
-Frentes A–E, aquecimento e **F1 RedeTorrents** no `main`, ✅ `npm run check` verde (190 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 6 fontes (El Camino: 5 streams, 3 da RedeTorrents, 2 ⚡, 4,5 s). **Próximo:** BluDV (fonte brasileira; especificação em `referencia-antiga/src/providers/bludv-*`), depois título PT pelo TMDB (decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
+Frentes A–E, aquecimento e **F1 RedeTorrents** no `main`, ✅ `npm run check` verde (190 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 6 fontes (El Camino: 5 streams, 3 da RedeTorrents, 2 ⚡, 4,5 s). BluDV ⛔ bloqueado (desafio JS do Cloudflare; sem fonte). **Próximo:** F3 painel de teste (`/painel`), depois título PT pelo TMDB (decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
@@ -114,7 +114,7 @@ Frentes A–E, aquecimento e **F1 RedeTorrents** no `main`, ✅ `npm run check` 
 
 ## Próximos passos (em ordem)
 1. Usuário toca um episódio no Nuvio (modo TorBox).
-2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV.
+2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV ⛔ (Cloudflare).
 3. Título em português (TMDB pt-BR) para casar filmes brasileiros — precisa de decisão sobre a chave.
 4. Fechar o acesso ao addon (chave na URL) antes de expor fora da casa.
 5. Anime: AnimeTosho/Aniraws. 6. Legendas (`/subtitles`).
