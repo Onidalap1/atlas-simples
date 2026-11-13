@@ -53,3 +53,4 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - O `/play` não pode agir em HEAD (players sondam com HEAD): só o GET adiciona torrent ou pede link.
 - O `getaddrinfo` da operadora às vezes leva ~3 s só para dizer `ENOTFOUND`: nas fontes ele tem limite de 1 s antes do DoH (`systemLookup` em `http.ts`), o host recuperado fica lembrado 30 min e o Comando é aquecido na partida (`Source.warm`).
 - O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.
+- RedeTorrents: a busca é `index.php?busca=` (o `?s=` devolve a home) e é ruim com termo curto: busque também a frase entre aspas, em paralelo ("El Camino" só aparece assim; "Breaking Bad" entre aspas volta vazio).
