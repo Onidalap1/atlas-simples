@@ -62,7 +62,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - **Evolução futura:** a mesma leitura de MediaInfo para Nyaa/anime quando o detalhe tiver esse bloco.
 - **Pronto quando:** o caso real aparece como áudio PT, `npm run check` verde e a medição dos 5 títulos está no `ESTADO.md`.
 
-## Frente E — validação HTTP e addon rodando na 7100 — parte sem chave ✅ (13/11, ver `ESTADO.md`)
+## Frente E — validação HTTP e addon rodando na 7100 — ✅ feita 13/11 (ver `ESTADO.md`); falta o usuário tocar no Nuvio
 - 🔶 **Corrigir:** 1ª busca após iniciar perde o Comando (7,5 s na 1ª conexão com DNS recuperado). Ideia: aquecer na partida (resolver o domínio do Comando por DoH e abrir conexão) sem bloquear o `listen`. Teste vermelho antes. Frente pequena para sessão de trabalho.
 - Validar por HTTP local (manifest, `/stream`, `/play`) e deixar `npm start` rodando na porta 7100 para o usuário testar no Nuvio. Neste Mac (pós-SSD) nada está rodando na 7100.
 - 👤 13/11: início automatizado por `scripts/iniciar.sh`: lê a chave do Chaveiro do macOS (serviço `atlas-simples-torbox`) direto para o ambiente do processo; o agente roda o script sem nunca ver a chave. O usuário guarda a chave uma vez com `security add-generic-password -a "$USER" -s atlas-simples-torbox -w`.
