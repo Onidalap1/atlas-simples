@@ -68,6 +68,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - **Pronto quando:** "O Poderoso Chefão" (ou outro filme só com nome PT) é achado no Comando.
 
 ## Etapa 3 — Mais fontes brasileiras
+- ✅ 13/11: RedeTorrents (`redestorrents.com`, `REDETORRENTS_URL`), PT real em 6 de 7 títulos medidos (`ESTADO.md`). ⚠️ Filme com título só em PT no site ("Batman - O Cavaleiro das Trevas") não casa: depende da Etapa 2 (TMDB).
+- Próxima: BluDV.
 - RedeTorrents, BluDV... uma por vez, com teste de fixture e teste real.
 
 ## Etapa 4 — Anime

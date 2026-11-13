@@ -93,7 +93,7 @@
 - 🔶 Só fixture: rótulo "Legendado" num post "Dual Áudio", selo do card contra o título, aborto pelo `signal`, 403 → `BLOQUEADO`. ⚠️ "Parte 2 4ª Temporada" aparece como pacote para o E01 (não dá para saber os episódios da parte pelo nome). ⛔ Não tocado em player.
 
 ## Ponto de parada (13/11/2026, sessão mestre)
-Frentes A–E e aquecimento da 1ª busca no `main`, ✅ `npm run check` verde (166 testes; Node 22 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` (reiniciado com o aquecimento: `aquecimento: comando 1189ms`, 1ª busca BB 2x3 com 2 ⚡ em 4,8 s). **Próximo:** F (fontes brasileiras uma por vez: RedeTorrents, BluDV; título PT pelo TMDB precisa de decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
+Frentes A–E, aquecimento e **F1 RedeTorrents** no `main`, ✅ `npm run check` verde (190 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 6 fontes (El Camino: 5 streams, 3 da RedeTorrents, 2 ⚡, 4,5 s). **Próximo:** BluDV (fonte brasileira; especificação em `referencia-antiga/src/providers/bludv-*`), depois título PT pelo TMDB (decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
@@ -109,7 +109,7 @@ Frentes A–E e aquecimento da 1ª busca no `main`, ✅ `npm run check` verde (1
 
 ## Próximos passos (em ordem)
 1. Usuário toca um episódio no Nuvio (modo TorBox).
-2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents (em andamento), BluDV.
+2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV.
 3. Título em português (TMDB pt-BR) para casar filmes brasileiros — precisa de decisão sobre a chave.
 4. Fechar o acesso ao addon (chave na URL) antes de expor fora da casa.
 5. Anime: AnimeTosho/Aniraws. 6. Legendas (`/subtitles`).
