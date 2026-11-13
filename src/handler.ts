@@ -26,6 +26,8 @@ export interface Deps {
   publicUrl?: string;
   /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */
   accessKey?: string;
+  /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */
+  subtitles?: (type: string, rawId: string, rawExtras?: string) => Promise<{ subtitles: { id: string; url: string; lang: string }[] }>;
 }
 
 /** Prazo total da resposta, dividido entre metadados, fontes e a marcação do TorBox. */
