@@ -19,6 +19,15 @@ interface Options {
   onRecover?: (hostname: string, provider: string) => void;
   /** Avisado quando a conexão pelo IP recuperado foi reiniciada (ECONNRESET) e vai tentar de novo. */
   onReset?: (hostname: string, step: 'nova conexão' | 'outro IP') => void;
+  /**
+   * DNS do sistema, consultado antes do fetch com limite de `slowDnsMs` (padrão 1 s). Se falhar por DNS ou
+   * demorar mais que isso, vai direto ao DoH (o getaddrinfo da operadora às vezes leva ~3 s para dizer ENOTFOUND).
+   * Sem isso, o próprio fetch descobre a falha (metadados).
+   */
+  systemLookup?: (hostname: string) => Promise<unknown>;
+  slowDnsMs?: number;
+  /** Avisado quando o DNS do sistema passou do limite e a recuperação começou sem esperá-lo. */
+  onSlowDns?: (hostname: string, ms: number) => void;
   /** Só estes nomes podem ser recuperados (metadados). Sem a lista: qualquer nome (fontes). */
   hosts?: readonly string[];
 }
@@ -26,6 +35,11 @@ interface Options {
 /** TorBox nunca passa por aqui, nem se alguém o puser em `hosts`. */
 const NEVER = /(^|\.)torbox\.app$/i;
 const RESET_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+/**
+ * Host que já precisou de DoH fica lembrado por 30 min desde o último uso (não só pelo TTL do DNS):
+ * medido na rede do usuário, o getaddrinfo às vezes leva ~3 s só para dizer ENOTFOUND.
+ */
+const KNOWN_MS = 30 * 60_000;
 
 /** A conexão caiu antes da resposta (reset, socket fechado do outro lado)? Olha dentro de `cause` e de `errors`. */
 export function connectionReset(error: unknown, depth = 0): boolean {
@@ -143,18 +157,42 @@ export function createSourceNetwork(options: Options = {}) {
     return job;
   }
 
+  /** 'ok' = siga o caminho normal; 'doh' = o DNS do sistema falhou ou está lento demais. */
+  async function probeSystem(hostname: string, signal?: AbortSignal | null): Promise<'ok' | 'doh'> {
+    if (!options.systemLookup) return 'ok';
+    const limit = options.slowDnsMs ?? 1000;
+    let timer: NodeJS.Timeout | undefined;
+    const slow = new Promise<'slow'>(done => { timer = setTimeout(done, limit, 'slow'); });
+    const probe = options.systemLookup(hostname).then(() => 'ok' as const, error => (dnsFailure(error, hostname) ? 'doh' as const : 'ok' as const));
+    try {
+      const result = await withAbort(Promise.race([probe, slow]), signal);
+      if (result === 'slow') { options.onSlowDns?.(hostname, limit); return 'doh'; }
+      return result;
+    } finally { clearTimeout(timer); }
+  }
+
   const sourceFetch: Fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
     if (url.protocol !== 'https:' || isIP(url.hostname) || NEVER.test(url.hostname) || (options.hosts && !options.hosts.includes(url.hostname))) return request(input, init);
     const known = (recoveredUntil.get(url.hostname) ?? 0) > now();
-    if (!known) {
+    // O caminho normal só é pulado se o host é conhecido ou o DNS do sistema falhou/está lento.
+    const triedNormal = !known && await probeSystem(url.hostname, init?.signal) === 'ok';
+    if (triedNormal) {
       try { return await request(input, init); }
       catch (error) { if (!dnsFailure(error, url.hostname)) throw error; } // só DNS; 403, certificado e recusa passam direto
     }
     init?.signal?.throwIfAborted();
-    const answer = await withAbort(resolve(url.hostname), init?.signal);
+    let answer: DnsAnswer;
+    try { answer = await withAbort(resolve(url.hostname), init?.signal); }
+    catch (error) {
+      // DoH fora do ar e o caminho normal foi pulado (host conhecido ou DNS lento): a rede pode responder, tenta.
+      if (triedNormal || init?.signal?.aborted) throw error;
+      recoveredUntil.delete(url.hostname);
+      return request(input, init);
+    }
+    recoveredUntil.delete(url.hostname); // reinsere no fim: o limite de 256 descarta o menos usado
     if (recoveredUntil.size >= 256) recoveredUntil.delete(recoveredUntil.keys().next().value!);
-    recoveredUntil.set(url.hostname, now() + answer.ttl * 1000);
+    recoveredUntil.set(url.hostname, now() + Math.max(answer.ttl * 1000, KNOWN_MS));
     const send = (dispatcher: Agent) => request(input, { ...init, dispatcher } as RequestInit);
     try { return await send(agent); }
     catch (error) {

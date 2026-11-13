@@ -51,4 +51,5 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `ECONNRESET` no IP recuperado: o undici **não** repete sozinho. `network.ts` tenta (só GET/HEAD) uma conexão nova no mesmo IP e depois o outro IP. Para testar reset de verdade num servidor HTTPS local: `tlsSocket._parent.resetAndDestroy()` (no `TLSSocket` dá `ERR_INVALID_HANDLE_TYPE`).
 - Falha de metadados nunca vira "vazio" silencioso nem vai para o cache: `resolveQuery` lança com rótulo e o handler loga `metadados:<RÓTULO> <ms>ms`.
 - O `/play` não pode agir em HEAD (players sondam com HEAD): só o GET adiciona torrent ou pede link.
+- O `getaddrinfo` da operadora às vezes leva ~3 s só para dizer `ENOTFOUND`: nas fontes ele tem limite de 1 s antes do DoH (`systemLookup` em `http.ts`), o host recuperado fica lembrado 30 min e o Comando é aquecido na partida (`Source.warm`).
 - O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.

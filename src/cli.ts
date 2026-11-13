@@ -1,5 +1,5 @@
 import { createApp } from './server.js';
-import { createSearch } from './search.js';
+import { createSearch, warmSources } from './search.js';
 import { knaben } from './sources/knaben.js';
 import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
@@ -11,7 +11,8 @@ import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 
 const port = Number(process.env.PORT ?? 7100);
-const search = createSearch({ sources: [comando, therarbg, knaben, apibay, nyaa] });
+const sources = [comando, therarbg, knaben, apibay, nyaa];
+const search = createSearch({ sources });
 
 // A chave só existe aqui, vinda do ambiente. Nunca é impressa nem gravada.
 const key = process.env.TORBOX_API_KEY?.trim();
@@ -31,4 +32,6 @@ createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl }
     console.log(torbox
       ? `Modo TorBox: ligado (/play resolve o episódio${prepare ? '; ATLAS_PREPARE=1: pode baixar o que não está em cache' : '; só o que já está em cache'})`
       : 'Modo TorBox: desligado (sem TORBOX_API_KEY; streams de torrent puro)');
+    // Depois do listen, sem esperar: a 1ª busca não paga o DNS frio do Comando (getaddrinfo lento + DoH).
+    void warmSources(sources, log).catch(() => {});
   });

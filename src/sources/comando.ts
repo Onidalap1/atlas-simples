@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
 import { episodeFit, titleMatches } from '../match.js';
-import { getText } from './http.js';
+import { getText, warmOrigin } from './http.js';
 
 /** O domínio do Comando muda de tempos em tempos; troque por COMANDO_URL sem mexer no código. */
 const base = () => (process.env.COMANDO_URL ?? 'https://comando1.com').replace(/\/+$/, '');
@@ -68,4 +68,5 @@ export const comando: Source = {
     const pages = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html'), p)));
     return pages.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
   },
+  warm: signal => warmOrigin(base(), signal),
 };

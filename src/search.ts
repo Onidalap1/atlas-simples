@@ -7,6 +7,24 @@ interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: nu
 interface Job { releases: Release[]; reports: SourceReport[]; done: Promise<void>; finished: boolean }
 
 /**
+ * Na partida (sem bloquear o listen): cada fonte que sabe se aquecer prepara DNS/conexão.
+ * Log só com rótulo e tempo (`aquecimento: comando 812ms` ou `aquecimento: comando:DNS_ERROR`); nunca lança.
+ */
+export async function warmSources(sources: Source[], log: (line: string) => void, opts: { timeoutMs?: number; now?: () => number } = {}): Promise<void> {
+  const now = opts.now ?? Date.now;
+  await Promise.all(sources.map(async source => {
+    if (!source.warm) return;
+    const t0 = now();
+    try {
+      await source.warm(AbortSignal.timeout(opts.timeoutMs ?? 8000));
+      log(`aquecimento: ${source.id} ${now() - t0}ms`);
+    } catch (error) {
+      log(`aquecimento: ${source.id}:${describeFailure(error)}`);
+    }
+  }));
+}
+
+/**
  * Um único caminho: dispara todas as fontes juntas e responde no prazo total.
  * O que ainda estiver rodando continua em segundo plano e vai para o cache,
  * então a próxima consulta já sai completa.
