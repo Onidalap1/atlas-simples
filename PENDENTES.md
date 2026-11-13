@@ -63,7 +63,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 13/11: início automatizado por `scripts/iniciar.sh`: lê a chave do Chaveiro do macOS (serviço `atlas-simples-torbox`) direto para o ambiente do processo; o agente roda o script sem nunca ver a chave. O usuário guarda a chave uma vez com `security add-generic-password -a "$USER" -s atlas-simples-torbox -w`.
 - 👤 13/11: a chave atual do TorBox é temporária e **não será trocada agora** (o usuário troca quando quiser). Ela continua fora do agente: o usuário inicia o addon com `TORBOX_API_KEY=… npm start` no próprio terminal, e o agente valida por HTTP local e pelo log (regra do `CLAUDE.md`: agente não lê nem copia chave).
 
-## Frente F3 — painel de teste (`/painel`) — depois da BluDV
+## Frente F3 — painel de teste (`/painel`) ✅ (13/11, no `main`)
 - 👤 13/11: o usuário pediu um painel visual em vez de simulador de Apple TV/iPhone (simulador pesa e não prova o Nuvio do Windows). Servido pelo próprio addon (`/painel`), um arquivo só, sem dependência nova: escolher título/episódio → streams como o Nuvio recebe (🇧🇷, ⚡, pacote, fonte), tempo de cada fonte e motivo do vazio, botão para conferir o `/play` (status e arquivo escolhido, sem seguir nem mostrar o link). Só leitura; nada de chave na página. Abre em `127.0.0.1` e pelo IP da rede.
 - **Pronto quando:** a mestre usa o painel no navegador do app para conferir uma frente e o usuário acompanha.
 
