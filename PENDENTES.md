@@ -22,7 +22,7 @@ Feito (13/11, 66 testes verdes, tudo com `fetch` simulado): `src/torbox.ts` (cli
 - ⛔ **Não testado com a conta real** (regra: só o usuário usa a chave). Lacunas e riscos em `ESTADO.md` "Limites conhecidos".
 - **Roteiro do teste real (feito pelo usuário, na própria máquina):**
   1. No terminal: `TORBOX_API_KEY=<sua chave> npm start` (digite a chave só ali; não cole no chat, não grave em arquivo). Deve aparecer "Modo TorBox: ligado".
-  2. No Nuvio, adicione `http://<IP-do-Mac>:7100/manifest.json` (a Apple TV precisa do IP da rede).
+  2. No Nuvio, adicione `http://<IP-do-Mac>:7100/<chave>/manifest.json` (link completo: `npm run endereco`; a Apple TV precisa do IP da rede).
   3. Abra Breaking Bad 2x3: os streams devem trazer `url` e, quando em cache, ⚡.
   4. Toque um ⚡ → deve tocar o **episódio 3**. Toque um "fora do cache" → deve falhar sem baixar nada (veja no painel do TorBox que nada foi adicionado).
   5. Mande o log do terminal (as linhas `play …` não contêm chave nem link).
@@ -77,6 +77,12 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ⛔ 13/11: BluDV (`bludvfilmes2.xyz`) dá desafio JS do Cloudflare em toda página; sem navegador não há fonte (`ESTADO.md` "BluDV — frente F2"). Antes de tentar de novo: um GET na home.
 - ❓ Próxima fonte brasileira: a escolher (ex.: as do `referencia-antiga/src/providers/sites.ts`), sempre conferindo antes se não há desafio.
 - RedeTorrents, BluDV... uma por vez, com teste de fixture e teste real.
+
+## Frente H — chave de acesso no endereço ✅ código e teste real (13/11, branch `claude/frente-acesso-a8d7f9`; ver `ESTADO.md`)
+- 👤 13/11: chave **gerada sozinha** na 1ª partida, num arquivo local fora do Git (`atlas-acesso.local.json`), não no Chaveiro.
+- 👤 13/11: endereço sem chave **cortado já**, sem transição. O usuário reinstala no Nuvio uma vez.
+- 👤 13/11: `/health` fica **aberto** (só `ok` e versão).
+- Falta: depois do merge, a mestre reinicia a 7100 (gera a chave no `main`) e o usuário roda `npm run endereco` no próprio terminal e reinstala no Nuvio do Windows com o link "Outros aparelhos".
 
 ## Etapa 4 — Anime
 - AnimeTosho/Aniraws; legenda PT para anime.
