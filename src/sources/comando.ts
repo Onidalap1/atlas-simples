@@ -1,8 +1,8 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, titleMatches } from '../match.js';
-import { getText, warmOrigin } from './http.js';
+import { episodeFit, matchesWork } from '../match.js';
+import { getText, sourceFetch, warmOrigin } from './http.js';
 
 /** O domínio do Comando muda de tempos em tempos; troque por COMANDO_URL sem mexer no código. */
 const base = () => (process.env.COMANDO_URL ?? 'https://comando1.com').replace(/\/+$/, '');
@@ -46,7 +46,7 @@ export function parsePost(html: string, post: PostLink): Release[] {
 /** Escolhe poucos posts: obra certa, temporada/filme certo. Cada post extra custa uma requisição. */
 export function pickPosts(links: PostLink[], q: Query): PostLink[] {
   return links.filter(l => {
-    if (!titleMatches(l.title, q.title)) return false;
+    if (!matchesWork(l.title, q)) return false;
     const fit = episodeFit(l.title, q);
     if (fit !== 'exact' && fit !== 'pack') return false;
     if (q.type === 'movie' && q.year) {
@@ -57,16 +57,30 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
   }).slice(0, MAX_POSTS);
 }
 
-export const comando: Source = {
+/**
+ * Busca pelo título original e, em paralelo, por cada título PT (TMDB): o Comando publica filmes com o nome
+ * traduzido ("Batman – O Cavaleiro das Trevas"). Uma busca falhar não derruba as outras; todas, sim.
+ * Junta os posts mantendo o primeiro de cada link (a busca pelo original vem antes).
+ */
+async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
+  const origin = base();
+  const terms = [q.title, ...(q.altTitles ?? [])];
+  const pages = await Promise.allSettled(terms.map(t => getText(`${origin}/?s=${encodeURIComponent(t)}`, signal, 'text/html', undefined, f)));
+  const ok = pages.flatMap(p => (p.status === 'fulfilled' ? [p.value] : []));
+  if (!ok.length) throw (pages[0] as PromiseRejectedResult).reason;
+  const seen = new Set<string>();
+  const links = ok.flatMap(html => parseSearch(html, origin)).filter(l => !seen.has(l.url) && !!seen.add(l.url));
+  const posts = pickPosts(links, q);
+  signal.throwIfAborted();
+  const opened = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)));
+  return opened.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+}
+
+export const comando: Source & { searchWith: typeof searchWith } = {
   id: 'comando',
   origin: 'brasileira',
   types: ['movie', 'series'],
-  async search(q, signal) {
-    const origin = base();
-    const html = await getText(`${origin}/?s=${encodeURIComponent(q.title)}`, signal, 'text/html');
-    const posts = pickPosts(parseSearch(html, origin), q);
-    const pages = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html'), p)));
-    return pages.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
-  },
+  search: (q, signal) => searchWith(q, signal),
+  searchWith,
   warm: signal => warmOrigin(base(), signal),
 };

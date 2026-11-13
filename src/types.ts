@@ -3,6 +3,11 @@ export interface Query {
   type: 'movie' | 'series' | 'anime';
   id: string; // ex.: tt0903747 ou kitsu:1376
   title: string;
+  /**
+   * Outros nomes da obra (hoje: o título pt-BR do TMDB, quando há TMDB_API_KEY e ele difere do original).
+   * Só as fontes brasileiras buscam por eles; casar por eles é mais estrito (`matchesWork`).
+   */
+  altTitles?: string[];
   year?: number;
   season?: number;
   episode?: number;

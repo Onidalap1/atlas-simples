@@ -70,6 +70,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Etapa 2 — Título em português
 - 👤 13/11: título PT pelo **TMDB**, chave gratuita da conta do usuário guardada no **Chaveiro do macOS** (serviço `atlas-simples-tmdb`), lida pelo `scripts/iniciar.sh` direto para o ambiente (`TMDB_API_KEY`), como a do TorBox; nunca em arquivo, log nem Git. Sem chave: busca só com o título original (como hoje). Wikidata descartado (cobertura pt-BR pior).
 - **Pronto quando:** "O Poderoso Chefão" (ou outro filme só com nome PT) é achado no Comando.
+- ✅ 13/11 (frente G, branch `claude/frente-tmdb-35ea0c`): código e testes simulados prontos; Batman achado no Comando e na RedeTorrents pela rede real com o título PT dado à mão (`ESTADO.md` "Título PT (TMDB)"). ❓ Falta só a chamada real ao TMDB: o usuário guarda a chave no Chaveiro e reinicia.
 
 ## Etapa 3 — Mais fontes brasileiras
 - ✅ 13/11: RedeTorrents (`redestorrents.com`, `REDETORRENTS_URL`), PT real em 6 de 7 títulos medidos (`ESTADO.md`). ⚠️ Filme com título só em PT no site ("Batman - O Cavaleiro das Trevas") não casa: depende da Etapa 2 (TMDB).

@@ -23,6 +23,36 @@ export function titleMatches(release: string, wanted: string): boolean {
   return [...r.matchAll(RELEASE_SEASON)].some(x => +(x[1] ?? x[2] ?? x[3]!) === season);
 }
 
+/**
+ * Título alternativo (pt-BR) bom para buscar e casar: diferente do original e específico.
+ * Uma palavra só ("Ela", "Nós", "Corra!") casaria com qualquer coisa: fica de fora.
+ */
+export function usableAltTitle(alt: string, original: string): boolean {
+  const a = normalize(alt);
+  return a !== normalize(original) && a.split(' ').length >= 2 && a.length >= 8;
+}
+
+const YEAR = /\b(?:19|20)\d{2}\b/g;
+
+/**
+ * O release é da obra pedida? Pelo título original (`titleMatches`) ou por um título alternativo, com regra
+ * mais estrita: o nome do release COMEÇA pelo título PT, e num filme um ano escrito no nome tem de estar a
+ * no máximo 1 do pedido ("Batman – O Cavaleiro das Trevas Ressurge (2012)" não é o de 2008).
+ */
+export function matchesWork(release: string, q: Query): boolean {
+  if (titleMatches(release, q.title)) return true;
+  if (!q.altTitles?.length) return false;
+  const r = normalize(release);
+  const byAlt = q.altTitles.some(alt => {
+    const a = normalize(alt);
+    return usableAltTitle(alt, q.title) && (r === a || r.startsWith(a + ' '));
+  });
+  if (!byAlt) return false;
+  if (q.type !== 'movie' || !q.year) return true;
+  const years = [...release.matchAll(YEAR)].map(m => +m[0]);
+  return !years.length || years.some(y => Math.abs(y - q.year!) <= 1);
+}
+
 export type EpisodeFit = 'exact' | 'pack' | 'wrong' | 'unknown';
 
 const SXE = /\bS(\d{1,2})\s?E(\d{1,3})(?:\s?-?\s?E?(\d{1,3}))?\b/i;

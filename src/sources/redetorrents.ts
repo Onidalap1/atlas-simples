@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, titleMatches } from '../match.js';
+import { episodeFit, matchesWork, titleMatches } from '../match.js';
 import { getText, sourceFetch, warmOrigin } from './http.js';
 
 /**
@@ -33,10 +33,14 @@ const siteTitle = (title: string) => title.replace(/\s*&\s*/g, ' e ');
  * o filme na 1ª página e entre aspas traz; já "Breaking Bad" entre aspas volta vazio. Por isso as duas.
  */
 export function searchUrls(origin: string, q: Query): string[] {
-  const term = siteTitle(q.title).replace(/[:]/g, ' ').replace(/\s+/g, ' ').trim();
-  const urls = [`${origin}/index.php?busca=${encodeURIComponent(term)}`];
-  if (term.includes(' ')) urls.push(`${origin}/index.php?busca=${encodeURIComponent(`"${term}"`)}`);
-  return urls;
+  const urls: string[] = [];
+  // Título original primeiro; depois cada título PT do TMDB ("Batman - O Cavaleiro das Trevas"), com as mesmas duas formas.
+  for (const title of [q.title, ...(q.altTitles ?? [])]) {
+    const term = siteTitle(title).replace(/[:]/g, ' ').replace(/\s+/g, ' ').trim();
+    urls.push(`${origin}/index.php?busca=${encodeURIComponent(term)}`);
+    if (term.includes(' ')) urls.push(`${origin}/index.php?busca=${encodeURIComponent(`"${term}"`)}`);
+  }
+  return [...new Set(urls)];
 }
 
 /** Página de busca: um card por post (link, título, tipo, selo de áudio); o ano vem do JSON-LD. */
@@ -76,8 +80,8 @@ export function parseSearch(html: string, origin: string): PostLink[] {
 const SERIES_TYPES = new Set(['Séries', 'Desenhos', 'Animes']);
 const MOVIE_TYPES = new Set(['Filmes', 'Desenhos']);
 const onlySubs = (s = '') => /legendad/i.test(s) && !/dublad|dual|nacional/i.test(s);
-/** O pedido casa com o card/post? Também na grafia do site ("&" → "e"). */
-const sameWork = (text: string, q: Query) => titleMatches(text, q.title) || titleMatches(text, siteTitle(q.title));
+/** O pedido casa com o card/post? Também na grafia do site ("&" → "e") e pelo título PT (TMDB). */
+const sameWork = (text: string, q: Query) => matchesWork(text, q) || titleMatches(text, siteTitle(q.title));
 
 /**
  * Poucos posts: obra certa, temporada/filme certo, tipo certo, e nada só legendado (não traz áudio PT).
@@ -159,7 +163,7 @@ async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourc
   signal.throwIfAborted();
   const opened = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)));
   return opened.flatMap(r => (r.status === 'fulfilled' ? r.value : []))
-    .map(r => (titleMatches(r.title, q.title) || !sameWork(r.title, q) ? r : { ...r, title: `${q.title} – ${r.title}` }));
+    .map(r => (matchesWork(r.title, q) || !sameWork(r.title, q) ? r : { ...r, title: `${q.title} – ${r.title}` }));
 }
 
 export const redetorrents: Source & { searchWith: typeof searchWith } = {
