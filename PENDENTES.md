@@ -42,6 +42,28 @@ Feito (13/11, 66 testes verdes, tudo com `fetch` simulado): `src/torbox.ts` (cli
 - ❓ Se aparecer `comando:BLOQUEADO` (403 da Cloudflare), não há o que fazer no addon: não contornamos.
 - ❓ Conferir no log depois de reiniciar: `dns: comando1.com recuperado via Google` e `comando:<número>`.
 
+## Frente D — fonte TheRARBG (https://therarbg.com) — não começada
+Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou após ~1 min, sem código; a troca de SSD apagou a pasta de trabalho dele).
+- 👤 **Fatos medidos pelo usuário:**
+  - Busca: `GET https://therarbg.com/get-posts/keywords:<termo codificado>/` → 200 (~137 KB) com links `/post-detail/<id>/<slug>/`. A busca **não** traz magnet: é preciso abrir o detalhe (`href="magnet:?xt=urn:btih:..."`).
+  - O site ignora palavras que não casam ("breaking bad dublado" = "breaking bad"): buscar título + temporada/episódio (`src/sources/queries.ts`) e filtrar pelo nome do release.
+  - Muito conteúdo PT-BR (slugs `...-dublado-pt-br-<grupo>`), mas depende do título.
+  - **Caso real que não pode escapar:** `post-detail/95c9aa/toonshub-the-apothecary-diaries-s03e01-1080p-cr-web-dl-multi-aac2-0-h-264-kusuriya-no-hitorigoto-multi-audio-multi-subs/`. O título diz só "MULTi, Multi-Audio, Multi-Subs", sem marca PT, mas o MediaInfo do detalhe tem na seção "Audio:" a trilha `AAC / stereo / 192 kb/s / POR / Brazil` (junto de polonês, espanhol latino…), e "Subtitles" lista POR.
+- **Fazer:**
+  1. `src/sources/therarbg.ts` com `origin: 'internacional'`, mesma interface `Source`, usando `getText` de `src/sources/http.ts` (já tem DoH e rótulos de falha); cheerio se ajudar.
+  2. Fixtures reais **sanitizadas** e pequenas em `test/fixtures/` (busca + 2–3 detalhes; só links de resultado, bloco do magnet e bloco MediaInfo). Testes: busca, detalhe, magnet/hash, filtros de série, filme e anime.
+  3. MediaInfo: POR/Portuguese (com ou sem Brazil/BR) **dentro da seção Audio** = áudio PT; POR só em Subtitles = legenda PT. É **indício da página**, não confirmação: campo opcional em `Release`, ex. `hints?: { audioPt?: boolean; subPt?: boolean; source: 'page-label' }`; `src/rank.ts` combina (áudio PT = nome || indício). Na descrição do stream pode diferenciar ("🇧🇷 Áudio PT (MediaInfo)"); `test/contrato-nuvio.test.ts` continua verde. Spanish/Latin America **não** é português.
+  4. No máximo ~4 detalhes por busca, em paralelo, respeitando o `signal` (prazo total de 8 s). Abrir primeiro o que casa obra e episódio (`titleMatches`/`episodeFit` de `src/match.ts`) **e** tem no slug marca PT (dublado, pt-br, ptbr, nacional, legendado) ou multi/multi-audio/multi-subs/dual. Sem detalhe aberto, não entra (não tem magnet).
+  5. Testes com o caso real: áudio PT e legenda PT depois do rank; um MULTi sem trilha POR continua escondido.
+  6. Registrar em `src/cli.ts`. 🔶 Recomendado atender todos os tipos (Apothecary Diaries via Kitsu é `anime`, via IMDb é `series`).
+  7. Medição real com rede, com números (resultados PT após o rank, tempo, detalhes abertos): Breaking Bad S02E03 (tt0903747), The Apothecary Diaries S03E01 (como anime e como série), The Dark Knight (tt0468569) e mais um filme e uma série populares com dublado. Script descartável fora do Git.
+  8. Em `ESTADO.md`, seção curta "TheRARBG — frente D" (✅ rede real / 🔶 só fixture).
+- **Evolução futura:** a mesma leitura de MediaInfo para Nyaa/anime quando o detalhe tiver esse bloco.
+- **Pronto quando:** o caso real aparece como áudio PT, `npm run check` verde e a medição dos 5 títulos está no `ESTADO.md`.
+
+## Frente E — validação HTTP e addon rodando na 7100 — não começada
+- Validar por HTTP local (manifest, `/stream`, `/play`) e deixar `npm start` rodando na porta 7100 para o usuário testar no Nuvio. Neste Mac (pós-SSD) nada está rodando na 7100.
+
 ## Etapa 2 — Título em português
 - ❓ Chave gratuita do TMDB (pt-BR) para casar filmes que os sites publicam com nome em português.
 - **Pronto quando:** "O Poderoso Chefão" (ou outro filme só com nome PT) é achado no Comando.

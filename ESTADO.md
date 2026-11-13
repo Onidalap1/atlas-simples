@@ -46,7 +46,7 @@
 - 🔶 **Só simulado:** o reset (servidor HTTPS local com RST de verdade: o undici não repete sozinho, agora repete), o timeout dos metadados e a recuperação DoH dos metadados. **A causa do `ECONNRESET` do log do usuário não foi reproduzida** (pode ser intermitente da operadora ou do Cloudflare); a correção é defesa, não diagnóstico.
 
 ## Ponto de parada (13/11/2026, recuperação do SSD)
-Frentes A, B e C feitas. A frente A (rede) estava só no worktree do subagente (branch `recuperado/worktree-agent-a20ed3104b0530fe6`) e foi juntada ao `main` depois da troca de SSD. ✅ `npm run check` verde depois da junção (Node 22.23.5 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`), 134 testes. **Próximo:** D (TheRARBG), E (validação HTTP e deixar rodando na 7100).
+Frentes A, B e C feitas. A frente A (rede) estava só no worktree do subagente (branch `recuperado/worktree-agent-a20ed3104b0530fe6`) e foi juntada ao `main` depois da troca de SSD. ✅ `npm run check` verde depois da junção (Node 22.23.5 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`), 134 testes. **Próximo:** D (TheRARBG; pedido completo em `PENDENTES.md`, nada de código feito), E (validação HTTP e deixar rodando na 7100).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
