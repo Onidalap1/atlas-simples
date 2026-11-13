@@ -75,7 +75,7 @@
 - 🔶 **Só simulado:** o limite de 1 s (o `getaddrinfo` lento não apareceu nas 8 partidas finais), a janela de 30 min e o recuo quando o DoH falha. A página de busca do Comando sozinha pode passar de 2,5 s: isso não tem aquecimento que resolva.
 
 ## Ponto de parada (13/11/2026, sessão mestre)
-Frentes A, B, C e **D (TheRARBG)** no `main`, ✅ `npm run check` verde (154 testes; Node 22 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`). Frente E ✅ (addon rodando na 7100 por `scripts/iniciar.sh`). **Próximo:** aquecer a 1ª busca (Comando), depois F; falta o usuário tocar no Nuvio.
+Frentes A–E e aquecimento da 1ª busca no `main`, ✅ `npm run check` verde (166 testes; Node 22 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` (reiniciado com o aquecimento: `aquecimento: comando 1189ms`, 1ª busca BB 2x3 com 2 ⚡ em 4,8 s). **Próximo:** F (fontes brasileiras uma por vez: RedeTorrents, BluDV; título PT pelo TMDB precisa de decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
