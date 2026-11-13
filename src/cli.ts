@@ -6,6 +6,7 @@ import { nyaa } from './sources/nyaa.js';
 import { comando } from './sources/comando.js';
 import { therarbg } from './sources/therarbg.js';
 import { redetorrents } from './sources/redetorrents.js';
+import { aniraws } from './sources/aniraws.js';
 import { setSourceLog } from './sources/http.js';
 import { setMetaLog, setTmdb } from './meta.js';
 import { TorBox } from './torbox.js';
@@ -13,7 +14,7 @@ import { createTokens, loadSecret } from './tokens.js';
 import { loadAccessKey } from './access.js';
 
 const port = Number(process.env.PORT ?? 7100);
-const sources = [comando, redetorrents, therarbg, knaben, apibay, nyaa];
+const sources = [comando, redetorrents, therarbg, knaben, apibay, nyaa, aniraws];
 const search = createSearch({ sources });
 
 // A chave só existe aqui, vinda do ambiente. Nunca é impressa nem gravada.

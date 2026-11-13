@@ -4,7 +4,7 @@
 
 **Fontes:**
 - Comando (filmes e séries, português) — HTML do WordPress, magnet direto no post. Domínio configurável: `COMANDO_URL`.
-- Knaben e ApiBay (filmes/séries), Nyaa (anime) — internacionais; só aparece o que tiver indicação de português.
+- Knaben e ApiBay (filmes/séries), Nyaa e **Aniraws** (anime; Aniraws também série) — internacionais; só aparece o que tiver indicação de português (no Aniraws, as trilhas lidas do arquivo).
 
 ## Dois modos (contrato em `test/contrato-nuvio.test.ts`)
 | | Sem `TORBOX_API_KEY` | Com `TORBOX_API_KEY` |
@@ -128,8 +128,31 @@
 - ✅ **Real (`PORT=7107 ./scripts/iniciar.sh`, TorBox e TMDB ligados, depois parado; 7100 intocada), por `curl`:** `/health` 200; `manifest` sem chave 404, chave errada 404, com chave 200 (127.0.0.1 e `192.168.1.26`), sem chave pelo IP da rede 404; `stream` sem chave 404, com chave BB 2x3 **2 streams, os 2 com `/<chave>/play/`**, ⚡2, 5,0 s; `painel` sem chave 404, com chave 200 (16 KB) e `api/info` 200; `play` HEAD sem chave 404, HEAD com chave 200, mesmo token sem chave HEAD/GET 404; `painel/api/play` com chave 200, sem 404. A chave apareceu **0 vezes** no log. `npm run endereco` imprimiu os 3 links.
 - ⛔ **Não testado:** GET do `/play` com a conta real (não precisava adicionar nada; o 302 está nos testes simulados); o painel aberto num navegador com a chave (só `curl`); o ramo "terminal de verdade" do `iniciar.sh` (rodou em segundo plano, que imprimiu só a dica); a reinstalação no Nuvio do Windows (é do usuário).
 
+## Anime — frente I (13/11/2026, branch `claude/frente-anime-ad9a24`)
+- **Fonte nova** `src/sources/aniraws.ts` (internacional, `anime` e `series`): API pública JSON `https://aniraws.org/api/v1/feed` (só leitura, sem chave, documentada em `/api-faq`). Cada item traz **as trilhas de áudio e de legenda lidas do arquivo** (`audio: ["JPN","POR","PT-BR",…]`): POR/PT-BR vira indício de página (`hints`, como o MediaInfo do TheRARBG; o stream diz "🇧🇷 Áudio PT (MediaInfo)" ou "💬 Legenda PT (MediaInfo)"). ES-419, "Dual-Audio" e "Multi-Subs" sem trilha POR não contam. Item ainda não processado (`audio: null`) não ganha indício.
+- **Consultas** (em paralelo, ~0,1–0,6 s): termo `(nome1|nome2)` (título e apelidos do Kitsu sem a temporada, normalizados) com `audio=PT-BR` e `audio=POR` (sem filtro de episódio, pega pacotes; a API recusa parâmetro repetido) e, só para anime, `subtitles=POR` e `subtitles=PT-BR` com `episode_number` (sem o filtro, as 100 primeiras são de outros episódios). Série pelo IMDb: só as de áudio. Uma consulta falhando não derruba as outras.
+- **Casar anime** (`src/match.ts`, `src/meta.ts`): o Kitsu dá `aliases`; até 3 latinos e específicos vão em `Query.aliases` e casam como o título (o ToonsHub só usa o nome em inglês: o caso real `a9c4e8` no Aniraws é "[ToonsHub] The Apothecary Diaries S03E01 … (Multi-Audio, Multi-Subs)"). "X: Season 2 - Subtítulo" (Solo Leveling) agora vira nome base + temporada; `×` vira `x` (SPY×FAMILY) e apóstrofo some. **Bug achado na medição:** "Kaiju No 8 **S04E01** … (Kaijuu 8-gou 2nd Season)" aparecia para a 2ª temporada E01 e é um especial (o ToonsHub chama o mesmo de S00E04): marca SxxEyy de outra temporada agora tira o release (teste vermelho → verde).
+- **Fontes descartadas (GET simples, 13/11):** AnimeTosho responde (200, sem desafio, 1,4–7,5 s), mas a busca HTML não mostra idioma de áudio (é espelho do Nyaa) e o feed JSON/RSS dá 403 "Feed disabled": nada a ganhar. TokyoTosho e SubsPlease respondem, mas não marcam áudio (SubsPlease é só legenda em inglês). AniDex sem resposta. bt4g: 403 com desafio do Cloudflare (fora).
+- 👤 **Decisão:** legenda PT de anime **entra** nesta frente (o usuário escolheu "áudio + legenda PT"; eu recomendei só áudio).
+- ✅ **Rede real, cada fonte sozinha** (sem TorBox; áudio PT / só legenda PT depois do rank, episódio certo):
+
+  | Anime (Kitsu, E01) | Antes: todas as fontes | Aniraws | Aniraws: tempo |
+  |---|---|---|---|
+  | Apothecary S3 `kitsu:50021` | 2 áudio (TheRARBG) / 0 | 2 áudio (os mesmos, inclui `a9c4e8`) / 10 | 0,2 s |
+  | Dandadan 2nd `kitsu:49425` | 0 / 0 | **3** áudio (2 pacotes S02) / 9 | 0,5 s |
+  | Solo Leveling S2 `kitsu:48671` | 0 / 0 | **2** áudio / 10 | 0,4 s |
+  | Kaiju No. 8 2nd `kitsu:48994` | 0 / 1 (o S04E01 errado) | **2** áudio / 9 (antes da correção do S04E01) | 0,4 s |
+  | Frieren 2nd `kitsu:49240` | 2 pacotes (TheRARBG) / 0 | 3 (1 episódio + 2 pacotes, 1 igual ao TheRARBG) / 9 | 0,6 s |
+  | SPY×FAMILY S3 `kitsu:48939` | 0 / 0 | 0 (só "DUAL" jpn+eng) / 12 | 0,4 s |
+
+  Somando sem repetir: **áudio PT no episódio certo 4 → 13 releases; animes com algum áudio PT 2 → 5 de 6.** Nyaa, Knaben e ApiBay: 0 áudio PT em todos (antes e depois).
+- ✅ **Ponta a ponta** (`PORT=7108 ./scripts/iniciar.sh`, TorBox e TMDB ligados pelo Chaveiro, chave de acesso no caminho; depois parado, 7100 intocada; chave 0 vezes no log): os 6 animes deram 12/12/12/9/12/12 streams (2/3/2/2/4/0 com áudio PT, o resto legenda PT), 0,8–2,2 s, `aniraws` 78–413 ms no log; todos com `url` `/<chave>/play/…`, ⚡6–12 no `checkcached` (só leitura). Apothecary como série `tt26743760:3:1`: 2 áudio PT, 3,8 s. Sem regressão: Breaking Bad 2x3 2 streams, 4,2 s (`aniraws:0 269ms`).
+- 🔶 **Só simulado (fixtures reais reduzidas em `test/fixtures/aniraws-*.json`):** 503/403 de uma consulta, resposta que não é lista, item pendente, ES-419 sozinho, magnet de outro hash, aborto pelo `signal`. ⛔ Não tocado em player nem conferido no Nuvio; não foi chamado `/play` GET.
+- ⚠️ **Lacunas:** o catálogo do Aniraws é recente (One Piece: 2 itens com áudio PT; `episode_number` absoluto não achou o 1100). A legenda PT ocupa as vagas que sobram (máx. 12 streams), então anime sem dublagem mostra 9–12 legendados. "(MediaInfo)" no rótulo também vale para o Aniraws (trilhas lidas do arquivo, não do nome). O Kitsu é a única origem dos apelidos (sem chamada nova).
+
 ## Ponto de parada (13/11/2026, sessão mestre)
 Frentes A–H (sem BluDV ⛔) no `main`: RedeTorrents, painel, **título PT (TMDB, ligado)** e **chave de acesso** (H). ✅ `npm run check` verde (233 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh`; tudo exige `/<chave>/…` (só `/health` aberto); links completos só por `npm run endereco` no terminal do usuário. ✅ Mestre conferiu na 7100: sem chave/chave errada 404, com chave 200 (local e rede), Batman 2 streams com a chave nas URLs do `/play`, chave fora do log. **Falta o usuário reinstalar no Nuvio do Windows** com o link "Outros aparelhos" e tocar um episódio. **Próximo:** escolher (anime, `/subtitles`, nova fonte BR).
+**Frente I (anime) na branch `claude/frente-anime-ad9a24`, falta a mestre juntar:** fonte Aniraws (áudio + legenda PT, 👤), apelidos do Kitsu, correção do S04E01 contraditório; 251 testes verdes; medido 4 → 13 releases com áudio PT em 6 animes.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
@@ -149,4 +172,4 @@ Frentes A–H (sem BluDV ⛔) no `main`: RedeTorrents, painel, **título PT (TMD
 2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV ⛔ (Cloudflare).
 3. Título em português (TMDB pt-BR) para casar filmes brasileiros — precisa de decisão sobre a chave.
 4. ✅ Acesso fechado com chave na URL (frente H). Fora de casa ainda falta HTTPS.
-5. Anime: AnimeTosho/Aniraws. 6. Legendas (`/subtitles`).
+5. Anime: ✅ Aniraws (frente I, áudio + legenda PT); AnimeTosho sem ganho. 6. Legendas (`/subtitles`).

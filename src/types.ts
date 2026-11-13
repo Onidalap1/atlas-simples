@@ -8,6 +8,11 @@ export interface Query {
    * Só as fontes brasileiras buscam por eles; casar por eles é mais estrito (`matchesWork`).
    */
   altTitles?: string[];
+  /**
+   * Anime (Kitsu): outros nomes da obra ("The Apothecary Diaries Season 3"). Casam como o título
+   * (`titleMatches`, mesma regra de temporada); o Aniraws busca por eles. Ninguém mais busca por eles.
+   */
+  aliases?: string[];
   year?: number;
   season?: number;
   episode?: number;
