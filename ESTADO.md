@@ -45,6 +45,23 @@
 - ✅ **Rede real (13/11, este Mac):** Comando por `sourceFetch` (DNS recuperado via Google): **0 resets** em 10 seguidas e 0 em 5 paralelas, repetido 4 vezes antes da correção (40 seguidas, 35 paralelas, inclusive rajada na primeira conexão e conexão ociosa de 3 s a 65 s) e 2 vezes depois (20 / 10). `curl --resolve` nos dois IPs: 200. Metadados: 15/15 ok (10 seguidas, 5 paralelas, 84 ms–1,4 s); o DNS da operadora resolve os dois hosts aqui. Ponta a ponta (BB 2x3, El Camino): 2 e 3 streams, ~4,3 s.
 - 🔶 **Só simulado:** o reset (servidor HTTPS local com RST de verdade: o undici não repete sozinho, agora repete), o timeout dos metadados e a recuperação DoH dos metadados. **A causa do `ECONNRESET` do log do usuário não foi reproduzida** (pode ser intermitente da operadora ou do Cloudflare); a correção é defesa, não diagnóstico.
 
+## TheRARBG — frente D (13/11/2026)
+- **Fonte** `src/sources/therarbg.ts` (internacional, todos os tipos): duas buscas em paralelo (termo e termo + "dublado": o site não filtra, mas sobe os posts PT-BR para a 1ª página) → até 4 detalhes em paralelo (obra/episódio certos e marca PT > multi-audio > multi > dual; multi-subs só anime) → magnet do detalhe. ✅ `:` no termo quebra a busca (é filtro na URL): removido.
+- **MediaInfo/Verifile** do detalhe: POR/Portuguese na seção Audio = áudio PT; nas legendas = legenda PT; espanhol latino não conta. É **indício** (`Release.hints`, `page-label`): o rank soma ao nome e o stream mostra "🇧🇷 Áudio PT (MediaInfo)".
+- **Anime pelo Kitsu:** título "Kusuriya no Hitorigoto 3rd Season" agora casa com "Kusuriya no Hitorigoto … S03E01" (`titleMatches`: nome base + mesma temporada).
+- ✅ **Rede real, só a fonte TheRARBG** (sem as outras, sem TorBox; tempo da fonte, metadados à parte):
+
+  | Título | PT após rank | Detalhes | Tempo |
+  |---|---|---|---|
+  | Breaking Bad S02E03 | 0 (nenhum post PT/multi do episódio) | 0 | 0,6 s |
+  | Apothecary S03E01, anime (kitsu:50021) | **2** áudio PT (MediaInfo), inclui o caso real `95c9aa` | 4 | 1,0 s |
+  | Apothecary S03E01, série (tt26743760) | **2** áudio PT (MediaInfo), inclui `95c9aa` | 4 | 0,9 s |
+  | The Dark Knight | 0 (2 multi abertos, trilhas sem POR) | 2 | 0,9 s |
+  | Captain America: Brave New World | **3** "Dublado PT-BR" (nome) | 4 | 0,9 s |
+  | Wednesday S02E01 | 0 (2 MULTi sem indício) | 2 | 0,9 s |
+  | Squid Game S03E01 | **1** áudio PT (MediaInfo); 1 DUAL só com legenda PT, escondido na série | 2 | 1,0 s |
+- 🔶 Só fixture: formatos de MediaInfo "Audio #2 / Language : Portuguese" e "Text #n"; aborto pelo `signal`. Sem 403/Cloudflare nas medições. ⛔ Não tocado em player.
+
 ## Ponto de parada (13/11/2026, recuperação do SSD)
 Frentes A, B e C feitas. A frente A (rede) estava só no worktree do subagente (branch `recuperado/worktree-agent-a20ed3104b0530fe6`) e foi juntada ao `main` depois da troca de SSD. ✅ `npm run check` verde depois da junção (Node 22.23.5 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`), 134 testes. **Próximo:** D (TheRARBG; pedido completo em `PENDENTES.md`, nada de código feito), E (validação HTTP e deixar rodando na 7100).
 
