@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { AddressInfo } from 'node:net';
 import { toStream } from '../src/format.js';
+import { createApp } from '../src/server.js';
+import { createSearch } from '../src/search.js';
+import { TorBox } from '../src/torbox.js';
+import { createTokens } from '../src/tokens.js';
 import type { Candidate } from '../src/types.js';
+import { FAKE_KEY, PACK, fakeTorbox, newState } from './fake-torbox.js';
 
 /**
  * Contrato com os clientes (estudo em docs/ESTUDO-NUVIO.md). O addon tem DOIS modos:
@@ -9,6 +15,9 @@ import type { Candidate } from '../src/types.js';
  *    diverge entre clientes. Por isso o addon NÃO chuta filename nem fileIdx.
  * 2) COM TORBOX_API_KEY: o addon resolve o episódio e o stream é uma `url` http do próprio addon
  *    (/play/<token>). Sem infoHash: todos os clientes tratam `url` como vídeo direto.
+ *
+ * Nos dois modos o cliente instala `http://<host>:7100/<chave>/manifest.json` (frente H) e tudo vem
+ * debaixo da chave; o /play leva o prefixo: `http://<host>:7100/<chave>/play/<token>`.
  */
 const HASH = 'a'.repeat(40);
 const base: Candidate = {
@@ -38,7 +47,7 @@ describe('contrato — modo torrent (sem TORBOX_API_KEY)', () => {
 });
 
 describe('contrato — modo TorBox (com TORBOX_API_KEY)', () => {
-  const url = 'http://192.168.0.10:7100/play/abc.def';
+  const url = `http://192.168.0.10:7100/${'k'.repeat(43)}/play/abc.def`;
   const s = () => toStream(base, { url }) as Record<string, any>;
 
   it('url http do addon; sem infoHash, sources, fileIdx nem filename', () => {
@@ -63,4 +72,44 @@ describe('contrato — modo TorBox (com TORBOX_API_KEY)', () => {
   it('a chave nunca aparece no stream', () => {
     expect(JSON.stringify(s())).not.toMatch(/api[_-]?key|token=|Bearer/i);
   });
+});
+
+describe('contrato por HTTP, debaixo da chave de acesso', () => {
+  const KEY = 'Z'.repeat(43);
+  const closers: (() => void)[] = [];
+  afterEach(() => { closers.splice(0).forEach(c => c()); });
+  const boot = async (torbox: boolean) => {
+    const state = newState();
+    state.cached.set(HASH, PACK);
+    const app = createApp({
+      search: createSearch({ sources: [{ id: 't', search: async () => [{ title: base.title, hash: HASH, magnet: base.magnet, source: 't' }] }] }),
+      resolve: async () => ({ type: 'series', id: 'tt0903747', title: 'Breaking Bad', season: 2, episode: 3 }), accessKey: KEY,
+      ...(torbox ? { torbox: { client: new TorBox(FAKE_KEY, fakeTorbox(state).api), tokens: createTokens('c'.repeat(64)) } } : {}),
+    });
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    closers.push(() => { app.closeAllConnections(); app.close(); });
+    const origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    const get = async (p: string) => fetch(origin + p);
+    return { origin, get };
+  };
+
+  for (const torbox of [false, true]) {
+    it(`${torbox ? 'modo TorBox' : 'modo torrent'}: manifest e stream só com a chave, e o stream cumpre o contrato do modo`, async () => {
+      const t = await boot(torbox);
+      expect((await t.get('/manifest.json')).status).toBe(404);
+      expect((await t.get('/stream/series/tt0903747:2:3.json')).status).toBe(404);
+      expect((await t.get(`/${KEY}/manifest.json`)).status).toBe(200);
+      const { streams } = await (await t.get(`/${KEY}/stream/series/tt0903747:2:3.json`)).json() as { streams: Record<string, any>[] };
+      const s = streams[0]!;
+      if (torbox) {
+        expect(s.url).toMatch(new RegExp(`^${t.origin}/${KEY}/play/[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$`));
+        expect(s.infoHash).toBeUndefined();
+      } else {
+        expect(s.infoHash).toMatch(/^[a-f0-9]{40}$/);
+        expect(s.url).toBeUndefined();
+        expect(s.fileIdx).toBeUndefined();
+        expect(s.behaviorHints?.filename).toBeUndefined();
+      }
+    });
+  }
 });

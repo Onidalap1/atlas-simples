@@ -10,6 +10,7 @@ import { setSourceLog } from './sources/http.js';
 import { setMetaLog, setTmdb } from './meta.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
+import { loadAccessKey } from './access.js';
 
 const port = Number(process.env.PORT ?? 7100);
 const sources = [comando, redetorrents, therarbg, knaben, apibay, nyaa];
@@ -24,15 +25,17 @@ const torbox = key
 // Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
 const tmdbKey = process.env.TMDB_API_KEY?.trim();
 if (tmdbKey) setTmdb({ key: tmdbKey });
+// Chave de acesso no caminho (👤 13/11: gerada sozinha, arquivo local fora do Git). Nunca vai para o log.
+const accessKey = loadAccessKey(process.env.ATLAS_ACCESS_FILE ?? 'atlas-acesso.local.json');
 const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
 
 const log = (line: string) => console.log(new Date().toISOString().slice(11, 19), line);
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (só Cinemeta e Kitsu)
 
-createApp({ search, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
+createApp({ search, accessKey, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen(port, () => {
-    console.log(`Atlas Simples em http://127.0.0.1:${port}/manifest.json`);
+    console.log(`Atlas Simples na porta ${port}: http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
     console.log(torbox
       ? `Modo TorBox: ligado (/play resolve o episódio${prepare ? '; ATLAS_PREPARE=1: pode baixar o que não está em cache' : '; só o que já está em cache'})`
       : 'Modo TorBox: desligado (sem TORBOX_API_KEY; streams de torrent puro)');

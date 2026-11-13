@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { handleStream, runStream, type Deps } from './handler.js';
 import { createPlay, createPlayCheck } from './play.js';
 import { describeFailure } from './failure.js';
+import { stripAccessKey } from './access.js';
 
 const manifest = {
   id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas Simples',
@@ -33,7 +34,17 @@ export function createApp(deps: Deps): Server {
       res.end(JSON.stringify(body));
     };
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
-    const path = new URL(req.url ?? '/', 'http://x').pathname;
+    let path = new URL(req.url ?? '/', 'http://x').pathname;
+    // 👤 /health fica aberto (só diz que está de pé e a versão). Todo o resto exige /<chave>/… quando há chave.
+    if (path === '/health') return send(200, { ok: true, version: manifest.version });
+    let prefix = '';
+    if (deps.accessKey) {
+      const rest = stripAccessKey(path, deps.accessKey);
+      if (rest === undefined) return send(404, { error: 'não encontrado' }); // genérico: não diz o motivo
+      path = rest; prefix = `/${deps.accessKey}`;
+    }
+    /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
+    const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host); return o && o + prefix; };
     try {
       if (path === '/manifest.json') return send(200, manifest);
       if (path === '/health') return send(200, { ok: true, version: manifest.version });
@@ -43,7 +54,7 @@ export function createApp(deps: Deps): Server {
         if (path === '/painel') { res.writeHead(200, PAINEL_HEADERS); return res.end(painel()); }
         if (path === '/painel/api/info') return send(200, { torbox: !!deps.torbox, prepare: !!deps.torbox?.prepare, version: manifest.version });
         const ps = /^\/painel\/api\/stream\/([a-z]+)\/([^/]+)$/.exec(path);
-        if (ps) return send(200, await runStream(ps[1]!, decodeURIComponent(ps[2]!), deps, deps.publicUrl ?? originOf(req.headers.host)));
+        if (ps) return send(200, await runStream(ps[1]!, decodeURIComponent(ps[2]!), deps, base()));
         const pc = check && /^\/painel\/api\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(path);
         if (pc) return send(200, await check!(pc[1]!));
         return send(404, { error: 'não encontrado' });
@@ -69,7 +80,7 @@ export function createApp(deps: Deps): Server {
       }
       const m = /^\/stream\/([a-z]+)\/(.+)\.json$/.exec(path);
       if (m) {
-        return send(200, await handleStream(m[1]!, m[2]!, deps, deps.publicUrl ?? originOf(req.headers.host)));
+        return send(200, await handleStream(m[1]!, m[2]!, deps, base()));
       }
       send(404, { error: 'não encontrado' });
     } catch (error) {

@@ -133,7 +133,8 @@
   let torbox = false;
   const history = [];
 
-  fetch('/painel/api/info').then(r => r.json()).then(info => {
+  // Caminhos relativos: o painel mora em /<chave>/painel e as chamadas ficam debaixo da mesma chave.
+  fetch('painel/api/info').then(r => r.json()).then(info => {
     torbox = !!info.torbox;
     const m = $('mode');
     m.textContent = torbox ? (info.prepare ? 'modo TorBox (ATLAS_PREPARE=1)' : 'modo TorBox') : 'modo torrent (sem TorBox)';
@@ -153,7 +154,7 @@
     const t0 = performance.now();
     let data, failure;
     try {
-      const res = await fetch(`/painel/api/stream/${encodeURIComponent(type)}/${encodeURIComponent(id)}`);
+      const res = await fetch(`painel/api/stream/${encodeURIComponent(type)}/${encodeURIComponent(id)}`);
       data = await res.json();
       if (!res.ok) failure = `HTTP ${res.status}`;
     } catch (e) { failure = 'sem resposta do addon (conexão)'; }
@@ -236,7 +237,7 @@
     out.classList.remove('hidden'); out.replaceChildren();
     const t0 = performance.now();
     try {
-      const c = await (await fetch('/painel/api/play/' + encodeURIComponent(token))).json();
+      const c = await (await fetch('painel/api/play/' + encodeURIComponent(token))).json();
       const kind = c.error ? 'bad' : c.wouldStatus === 302 ? 'ok' : 'warn';
       const dl = el('dl');
       const add = (k, v) => { if (v !== undefined && v !== null && v !== '') dl.append(el('dt', null, k), el('dd', null, v)); };

@@ -49,7 +49,7 @@ describe('GET /painel', () => {
     expect(res.headers.get('content-security-policy')).toContain("connect-src 'self'");
     const html = await res.text();
     expect(html).toMatch(/<form/);
-    expect(html).toContain('/painel/api/stream/');
+    expect(html).toContain('painel/api/stream/'); // relativo: vale debaixo de /<chave>/
     expect(html).not.toMatch(/(?:src|href)=["']https?:/i); // nada de fora
     expect(html).not.toMatch(/127\.0\.0\.1|192\.168\./); // funciona por qualquer endereço
     for (const id of ['tt0903747:2:3', 'tt0944947:1:2', 'tt9243946', 'kitsu:50021:1', 'tt26743760:3:1']) expect(html).toContain(id);
