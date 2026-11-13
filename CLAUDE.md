@@ -39,7 +39,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `/painel` (teste, só leitura): página `painel.html` + `server.ts`; relatório por `runStream` (`handler.ts`), checagem do `/play` por `createPlayCheck` (`play.ts`)
 - Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
 - Chave de acesso: `access.ts` (`/<chave>/…`, arquivo `atlas-acesso.local.json`; links por `npm run endereco`). Só `/health` fica aberto.
-- `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`.
+- `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`. Anime: `nyaa.ts` (nome) e `aniraws.ts` (API JSON com as trilhas do arquivo); apelidos do Kitsu em `Query.aliases`.
 
 - `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.
 
@@ -61,4 +61,6 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - O `getaddrinfo` da operadora às vezes leva ~3 s só para dizer `ENOTFOUND`: nas fontes ele tem limite de 1 s antes do DoH (`systemLookup` em `http.ts`), o host recuperado fica lembrado 30 min e o Comando é aquecido na partida (`Source.warm`).
 - O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.
 - RedeTorrents: a busca é `index.php?busca=` (o `?s=` devolve a home) e é ruim com termo curto: busque também a frase entre aspas, em paralelo ("El Camino" só aparece assim; "Breaking Bad" entre aspas volta vazio).
+- Aniraws: o filtro de idioma é obrigatório (`audio=PT-BR`, `audio=POR`, `subtitles=…`: um por consulta, repetido dá 400); sem ele as 100 primeiras quase nunca têm PT. Nomes alternativos vão em `q=(a|b)`. AnimeTosho: o feed JSON/RSS dá 403 "Feed disabled" e a busca não mostra áudio (não vale fonte).
+- Anime: "2nd Season" no nome não garante temporada; marca SxxEyy de outra temporada no mesmo nome é especial ou erro: fica de fora.
 - BluDV (`bludvfilmes2.xyz`) devolve desafio JS do Cloudflare em toda página, até `robots.txt` (13/11/2026): sem navegador não há fonte; não gaste outra frente nisso sem antes conferir um GET na home.

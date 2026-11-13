@@ -84,8 +84,11 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 13/11: `/health` fica **aberto** (só `ok` e versão).
 - ✅ 13/11: no `main`, 7100 reiniciada e conferida pela mestre. Falta só o usuário reinstalar no Nuvio do Windows com o link "Outros aparelhos" (`npm run endereco`).
 
-## Etapa 4 — Anime
-- AnimeTosho/Aniraws; legenda PT para anime.
+## Etapa 4 — Anime — frente I ✅ código e teste real (13/11, branch `claude/frente-anime-ad9a24`; ver `ESTADO.md` "Anime — frente I")
+- 👤 13/11: **legenda PT de anime entra** nesta frente ("áudio + legenda PT"; a recomendação era só áudio). O Aniraws faz também as consultas de legenda POR/PT-BR do episódio.
+- ✅ Fonte escolhida pelos números: **Aniraws** (API JSON, trilhas do arquivo, ~0,5 s, sem Cloudflare). AnimeTosho fica fora (sem idioma na busca, feed 403 "Feed disabled").
+- ✅ Medido: áudio PT no episódio certo 4 → 13 releases em 6 animes; animes com áudio PT 2 → 5.
+- Falta: tocar um anime dublado no Nuvio (usuário). 🔶 Animes antigos/longos (One Piece) quase não estão no Aniraws.
 
 ## Etapa 5 — Legendas
 - Rota `/subtitles` (o Nuvio consulta e normaliza por/pt/ptbr). 🔶 Extras enviados pelo cliente não verificados.
