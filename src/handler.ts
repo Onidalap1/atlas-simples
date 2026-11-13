@@ -66,7 +66,7 @@ export interface ReportItem {
 /** O que a linha do log sabe, em JSON (painel). Só rótulos e números: nunca URL, mensagem de erro nem chave. */
 export interface StreamReport {
   id: string;
-  query?: Pick<Query, 'type' | 'title' | 'year' | 'season' | 'episode'>;
+  query?: Pick<Query, 'type' | 'title' | 'altTitles' | 'year' | 'season' | 'episode'>;
   meta: { ms: number; error?: string };
   sources: SourceReport[];
   releases: number; candidates: number; complete: boolean; fromCache: boolean;
@@ -145,7 +145,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     streams,
     report: {
       id: label,
-      query: { type: query.type, title: query.title, ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
+      query: { type: query.type, title: query.title, ...(query.altTitles?.length ? { altTitles: query.altTitles } : {}), ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
       meta: { ms: metaMs }, sources: result.reports, releases: result.releases.length, candidates: candidates.length,
       complete: result.complete, fromCache: result.fromCache, ...(result.pending?.length ? { pending: result.pending } : {}),
       ...(useTorbox ? { torbox: { ms: marks.ms, cached: cachedCount, ...(marks.error ? { error: marks.error } : {}) } } : {}),
