@@ -12,6 +12,7 @@ import { setMetaLog, setTmdb } from './meta.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 import { loadAccessKey } from './access.js';
+import { createSubtitles } from './subtitles.js';
 
 const port = Number(process.env.PORT ?? 7100);
 const sources = [comando, redetorrents, therarbg, knaben, apibay, nyaa, aniraws];
@@ -34,7 +35,7 @@ const log = (line: string) => console.log(new Date().toISOString().slice(11, 19)
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (só Cinemeta e Kitsu)
 
-createApp({ search, accessKey, ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
+createApp({ search, accessKey, subtitles: createSubtitles({ onLog: log }), ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen(port, () => {
     console.log(`Atlas Simples na porta ${port}: http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
     console.log(torbox

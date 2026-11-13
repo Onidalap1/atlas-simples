@@ -8,7 +8,7 @@ import { stripAccessKey } from './access.js';
 const manifest = {
   id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas Simples',
   description: 'Episódio certo, português primeiro.',
-  resources: ['stream'], types: ['movie', 'series', 'anime'], idPrefixes: ['tt', 'kitsu'], catalogs: [],
+  resources: ['stream', 'subtitles'], types: ['movie', 'series', 'anime'], idPrefixes: ['tt', 'kitsu'], catalogs: [],
 };
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
 /** Painel de teste: uma página só, sem nada de fora. A CSP só deixa falar com o próprio addon. */
@@ -77,6 +77,12 @@ export function createApp(deps: Deps): Server {
         }
         res.writeHead(out.status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...(out.retryAfterS ? { 'Retry-After': String(out.retryAfterS) } : {}) });
         return res.end(out.message);
+      }
+      // Legendas PT (frente J): /subtitles/<tipo>/<id>.json ou /subtitles/<tipo>/<id>/<extras>.json (videoHash, videoSize, filename).
+      const sub = /^\/subtitles\/([a-z]+)\/([^/]+?)(?:\/([^/]+))?\.json$/.exec(path);
+      if (sub) {
+        if (!deps.subtitles) return send(200, { subtitles: [] });
+        return send(200, await deps.subtitles(sub[1]!, decodeURIComponent(sub[2]!), sub[3]));
       }
       const m = /^\/stream\/([a-z]+)\/(.+)\.json$/.exec(path);
       if (m) {

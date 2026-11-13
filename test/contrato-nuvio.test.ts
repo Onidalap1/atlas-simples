@@ -113,3 +113,47 @@ describe('contrato por HTTP, debaixo da chave de acesso', () => {
     });
   }
 });
+
+describe('contrato — /subtitles (frente J), debaixo da chave de acesso', () => {
+  const KEY = 'Y'.repeat(43);
+  const closers: (() => void)[] = [];
+  afterEach(() => { closers.splice(0).forEach(c => c()); });
+
+  it('manifest declara subtitles nos mesmos tipos e prefixos; a rota só responde com a chave e devolve { id, url, lang }', async () => {
+    const seen: { type: string; id: string; extras?: string }[] = [];
+    const app = createApp({
+      search: createSearch({ sources: [] }), accessKey: KEY,
+      subtitles: async (type, id, extras) => {
+        seen.push({ type, id, ...(extras ? { extras } : {}) });
+        return { subtitles: [{ id: 'atlas-1', url: 'https://subs5.strem.io/x.srt', lang: 'pob' }] };
+      },
+    });
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    closers.push(() => { app.closeAllConnections(); app.close(); });
+    const origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    const m = await (await fetch(`${origin}/${KEY}/manifest.json`)).json() as Record<string, any>;
+    expect(m.resources).toEqual(['stream', 'subtitles']);
+    expect(m.types).toEqual(['movie', 'series', 'anime']);
+    expect(m.idPrefixes).toEqual(['tt', 'kitsu']);
+
+    expect((await fetch(`${origin}/subtitles/series/tt0903747:2:3.json`)).status).toBe(404);
+    const r = await fetch(`${origin}/${KEY}/subtitles/series/tt0903747%3A2%3A3.json`);
+    expect(r.headers.get('access-control-allow-origin')).toBe('*');
+    const body = await r.json() as { subtitles: Record<string, unknown>[] };
+    expect(body.subtitles[0]).toEqual({ id: 'atlas-1', url: 'https://subs5.strem.io/x.srt', lang: 'pob' });
+    // extras como o Nuvio Android manda: no caminho, filename codificado
+    await fetch(`${origin}/${KEY}/subtitles/movie/tt0468569/videoHash=8e245d9679d31e12&videoSize=1&filename=The%20Dark%20Knight.mkv.json`);
+    expect(seen).toEqual([
+      { type: 'series', id: 'tt0903747:2:3' },
+      { type: 'movie', id: 'tt0468569', extras: 'videoHash=8e245d9679d31e12&videoSize=1&filename=The%20Dark%20Knight.mkv' },
+    ]);
+  });
+
+  it('sem provedor ligado: lista vazia, nunca erro', async () => {
+    const app = createApp({ search: createSearch({ sources: [] }), accessKey: KEY });
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    closers.push(() => { app.closeAllConnections(); app.close(); });
+    const origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    expect(await (await fetch(`${origin}/${KEY}/subtitles/movie/tt0468569.json`)).json()).toEqual({ subtitles: [] });
+  });
+});
