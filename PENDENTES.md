@@ -82,7 +82,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 13/11: chave **gerada sozinha** na 1ª partida, num arquivo local fora do Git (`atlas-acesso.local.json`), não no Chaveiro.
 - 👤 13/11: endereço sem chave **cortado já**, sem transição. O usuário reinstala no Nuvio uma vez.
 - 👤 13/11: `/health` fica **aberto** (só `ok` e versão).
-- Falta: depois do merge, a mestre reinicia a 7100 (gera a chave no `main`) e o usuário roda `npm run endereco` no próprio terminal e reinstala no Nuvio do Windows com o link "Outros aparelhos".
+- ✅ 13/11: no `main`, 7100 reiniciada e conferida pela mestre. Falta só o usuário reinstalar no Nuvio do Windows com o link "Outros aparelhos" (`npm run endereco`).
 
 ## Etapa 4 — Anime
 - AnimeTosho/Aniraws; legenda PT para anime.
