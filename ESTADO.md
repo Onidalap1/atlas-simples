@@ -74,6 +74,24 @@
 - ✅ **BB 2x3, 1ª consulta em processo novo (porta 7102, sem TorBox):** sem a correção 9/9 com 2 streams PT, 2,6–6,1 s (a de 6,1 s teve `getaddrinfo` de 3 078 ms; os 0 streams em 7,8 s da frente E não se repetiram hoje). Com aquecimento + janela: 7/7, 2,8–4,8 s. Com tudo: **8/8, 2,4–5,1 s**, inclusive pedindo logo após o `listen`.
 - 🔶 **Só simulado:** o limite de 1 s (o `getaddrinfo` lento não apareceu nas 8 partidas finais), a janela de 30 min e o recuo quando o DoH falha. A página de busca do Comando sozinha pode passar de 2,5 s: isso não tem aquecimento que resolva.
 
+## RedeTorrents — frente F1 (13/11/2026)
+- **Fonte** `src/sources/redetorrents.ts` (brasileira, filmes e séries, `warm`). ✅ Domínio atual `redestorrents.com` (`redetorrent.com` → 301; `REDETORRENTS_URL` troca). Atrás do Cloudflare, mas **sem 403 nem desafio** em ~30 requisições; DNS da operadora não resolve (recuperado via Google, como o Comando).
+- ✅ **Como o site é:** busca em `index.php?busca=` (o `?s=` devolve a home), 20 cards por página com título em português (às vezes "PT / Original"), tipo, selo de áudio; ano no JSON-LD. Magnet **só no post**, uma linha por arquivo com rótulo ("2ª TEMPORADA … DUBLADA DUAL ÁUDIO … 720P / 4.30 GB"). **Post de "2ª Temporada" traz magnets da 1ª à 5ª**: rótulo + `dn` vão no `detail` e o rank descarta as outras. Idioma do rótulo manda sobre o título do post.
+- ✅ **Busca dupla em paralelo** (termo e frase entre aspas): "El Camino" solto não traz o filme na 1ª página, entre aspas traz; "Breaking Bad" entre aspas volta vazio. "&" vira "e" ("Deadpool e Wolverine"). Até 5 posts, episódio antes de pacote, card só legendado não é aberto.
+- ✅ **Rede real, só a fonte** (aquecida, sem TorBox; PT após o rank · posts abertos · tempo da fonte):
+
+  | Título | PT | Posts | Tempo |
+  |---|---|---|---|
+  | Breaking Bad S02E03 | **2** pacotes 2ª temp. 720p | 2 | 2,0 s |
+  | Game of Thrones S01E02 | **2** pacotes (1ª temp. `3222958d`, 1ª–8ª) | 2 | 1,9 s |
+  | The Dark Knight | 0 — no site é "Batman - O Cavaleiro das Trevas" (sem título original no card) | 0 | 0,8 s |
+  | El Camino | **3** (1080p, 720p ×2) | 2 | 1,8 s |
+  | Oppenheimer | **3** (2160p, 1080p ×2) | 3 | 1,8 s |
+  | Deadpool & Wolverine | **4** (2160p, 1080p ×3) | 2 | 1,8 s |
+  | Stranger Things S04E01 | **4** pacotes 4ª temp. (Parte 1 e Parte 2) | 2 | 1,9 s |
+- ✅ **Ponta a ponta** (porta 7103, sem chave, depois parada): BB 2x3 2 streams (os 2 da RedeTorrents; mesmo hash do Comando) 4,3 s · El Camino 5 (3 RedeTorrents) 3,6 s · Deadpool 12 (4) 3,7 s. `infoHash` 40 hex, sem `url`. Log `aquecimento: redetorrents 527ms`.
+- 🔶 Só fixture: rótulo "Legendado" num post "Dual Áudio", selo do card contra o título, aborto pelo `signal`, 403 → `BLOQUEADO`. ⚠️ "Parte 2 4ª Temporada" aparece como pacote para o E01 (não dá para saber os episódios da parte pelo nome). ⛔ Não tocado em player.
+
 ## Ponto de parada (13/11/2026, sessão mestre)
 Frentes A–E e aquecimento da 1ª busca no `main`, ✅ `npm run check` verde (166 testes; Node 22 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` (reiniciado com o aquecimento: `aquecimento: comando 1189ms`, 1ª busca BB 2x3 com 2 ⚡ em 4,8 s). **Próximo:** F (fontes brasileiras uma por vez: RedeTorrents, BluDV; título PT pelo TMDB precisa de decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
 
