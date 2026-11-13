@@ -42,7 +42,8 @@ Feito (13/11, 66 testes verdes, tudo com `fetch` simulado): `src/torbox.ts` (cli
 - ❓ Se aparecer `comando:BLOQUEADO` (403 da Cloudflare), não há o que fazer no addon: não contornamos.
 - ❓ Conferir no log depois de reiniciar: `dns: comando1.com recuperado via Google` e `comando:<número>`.
 
-## Frente D — fonte TheRARBG (https://therarbg.com) — não começada
+## Frente D — fonte TheRARBG (https://therarbg.com) — ✅ feita 13/11 (medição em `ESTADO.md`)
+- Lacunas: 🔶 formatos "Audio #2 / Language : Portuguese" só em fixture; ⛔ não tocado em player.
 Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou após ~1 min, sem código; a troca de SSD apagou a pasta de trabalho dele).
 - 👤 **Fatos medidos pelo usuário:**
   - Busca: `GET https://therarbg.com/get-posts/keywords:<termo codificado>/` → 200 (~137 KB) com links `/post-detail/<id>/<slug>/`. A busca **não** traz magnet: é preciso abrir o detalhe (`href="magnet:?xt=urn:btih:..."`).

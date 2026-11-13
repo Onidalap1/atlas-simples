@@ -62,8 +62,8 @@
   | Squid Game S03E01 | **1** áudio PT (MediaInfo); 1 DUAL só com legenda PT, escondido na série | 2 | 1,0 s |
 - 🔶 Só fixture: formatos de MediaInfo "Audio #2 / Language : Portuguese" e "Text #n"; aborto pelo `signal`. Sem 403/Cloudflare nas medições. ⛔ Não tocado em player.
 
-## Ponto de parada (13/11/2026, recuperação do SSD)
-Frentes A, B e C feitas. A frente A (rede) estava só no worktree do subagente (branch `recuperado/worktree-agent-a20ed3104b0530fe6`) e foi juntada ao `main` depois da troca de SSD. ✅ `npm run check` verde depois da junção (Node 22.23.5 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`), 134 testes. **Próximo:** D (TheRARBG; pedido completo em `PENDENTES.md`, nada de código feito), E (validação HTTP e deixar rodando na 7100).
+## Ponto de parada (13/11/2026, sessão mestre)
+Frentes A, B, C e **D (TheRARBG)** no `main`, ✅ `npm run check` verde (154 testes; Node 22 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`). **Próximo:** E (validação HTTP e addon na 7100; o usuário inicia com a chave do TorBox no próprio terminal, ver `PENDENTES.md`), depois F.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
