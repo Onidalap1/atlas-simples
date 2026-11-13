@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parsePost, parseSearch, pickPosts, redetorrents, searchUrl } from '../src/sources/redetorrents.js';
+import { parsePost, parseSearch, pickPosts, redetorrents, searchUrls } from '../src/sources/redetorrents.js';
 import { rank } from '../src/rank.js';
 import { toStream } from '../src/format.js';
 import type { Query } from '../src/types.js';
@@ -32,8 +32,15 @@ describe('RedeTorrents: busca', () => {
     const again = parseSearch(dup, ORIGIN);
     expect(again.map(l => l.url)).toEqual(links.map(l => l.url));
   });
-  it('a URL de busca usa index.php?busca= sem os dois-pontos do título', () => {
-    expect(searchUrl(ORIGIN, camino)).toBe(`${ORIGIN}/index.php?busca=El%20Camino%20A%20Breaking%20Bad%20Movie`);
+  it('busca em index.php?busca=: termo simples e, com 2+ palavras, também entre aspas (frase)', () => {
+    // medido: "El Camino" solto não traz o filme na 1ª página; entre aspas traz. "Breaking Bad" entre aspas: 0 cards.
+    expect(searchUrls(ORIGIN, camino)).toEqual([
+      `${ORIGIN}/index.php?busca=El%20Camino%20A%20Breaking%20Bad%20Movie`,
+      `${ORIGIN}/index.php?busca=%22El%20Camino%20A%20Breaking%20Bad%20Movie%22`,
+    ]);
+    expect(searchUrls(ORIGIN, { type: 'movie', id: 'x', title: 'Oppenheimer' })).toEqual([`${ORIGIN}/index.php?busca=Oppenheimer`]);
+    // o site escreve "Deadpool e Wolverine"
+    expect(searchUrls(ORIGIN, { type: 'movie', id: 'x', title: 'Deadpool & Wolverine' })[1]).toBe(`${ORIGIN}/index.php?busca=%22Deadpool%20e%20Wolverine%22`);
   });
 });
 
@@ -55,6 +62,12 @@ describe('RedeTorrents: escolha dos posts', () => {
     expect(pickPosts(links, { ...camino, year: 2005 })).toEqual([]);
     // "Breaking Bad" como filme: os posts de temporada e a série não entram.
     expect(pickPosts(links, { type: 'movie', id: 'x', title: 'Breaking Bad' }).every(l => l.tipo === 'Filmes')).toBe(true);
+  });
+  it('o selo de áudio do card manda: "- Legendado" no título com selo Dual Áudio é aberto; selo Legendada não', () => {
+    const card = (slug: string, title: string, audio: string) => `<a class="cover-link" href="${ORIGIN}/${slug}/"><article class="custom-card" data-title="${title}" data-tipo="Filmes"><span class="badge-audio">${audio}</span></article></a>`;
+    const html = card('a', 'Deadpool Wolverine - Legendado', 'Dual Áudio') + card('b', 'Deadpool e Wolverine - Legendado', 'Legendado') + card('c', 'Deadpool e Wolverine', 'Dual Áudio');
+    const q: Query = { type: 'movie', id: 'tt6263850', title: 'Deadpool & Wolverine', year: 2024 };
+    expect(pickPosts(parseSearch(html, ORIGIN), q).map(l => l.url)).toEqual([`${ORIGIN}/a/`, `${ORIGIN}/c/`]);
   });
   it('episódio exato antes de pacote e no máximo 5 posts', () => {
     const card = (slug: string, title: string) => `<a class="cover-link" href="${ORIGIN}/${slug}/"><article class="custom-card" data-title="${title}" data-tipo="Séries"><span class="badge-audio">Dublado</span></article></a>`;
@@ -159,8 +172,20 @@ describe('RedeTorrents: busca completa (fetch simulado)', () => {
     }) as typeof fetch;
     const out = await redetorrents.searchWith(bb23, AbortSignal.timeout(2000), fake);
     expect(asked[0]).toBe('https://redetorrents.example/index.php?busca=Breaking%20Bad');
-    expect(asked.length).toBeLessThanOrEqual(1 + 5);
+    // duas buscas (a entre aspas dá 404 aqui: uma busca falhar não derruba a outra) + no máximo 5 posts
+    expect(asked.filter(u => u.includes('busca=')).length).toBe(2);
+    expect(asked.length).toBeLessThanOrEqual(2 + 5);
     expect(rank(out, bb23)).toHaveLength(2);
+  });
+
+  it('"&" no título: acha "Deadpool e Wolverine" e o release passa no rank com o título pedido', async () => {
+    const q: Query = { type: 'movie', id: 'tt6263850', title: 'Deadpool & Wolverine', year: 2024 };
+    const card = `<a class="cover-link" href="${ORIGIN}/deadpool-e-wolverine/"><article class="custom-card" data-title="Deadpool e Wolverine" data-tipo="Filmes"><span class="badge-audio">Dual Áudio</span></article></a>`;
+    const post = `<h1 class="movie-title">Deadpool e Wolverine Torrent (2024) Dual Áudio Download</h1><div class="download-row"><div class="download-name">DUAL ÁUDIO 1080P</div><a href="magnet:?xt=urn:btih:${'f'.repeat(40)}&amp;dn=Deadpool.e.Wolverine.2024.1080p">x</a></div>`;
+    const fake = (async (url: string | URL) => new Response(String(url).includes('busca=') ? card : post)) as typeof fetch;
+    const out = rank(await redetorrents.searchWith(q, AbortSignal.timeout(2000), fake), q);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.title).toContain('Deadpool e Wolverine');
   });
 
   it('signal abortado: não abre posts', async () => {
@@ -173,7 +198,7 @@ describe('RedeTorrents: busca completa (fetch simulado)', () => {
       return new Response(buscaBB);
     }) as typeof fetch;
     await expect(redetorrents.searchWith(bb23, ctrl.signal, fake)).rejects.toThrow();
-    expect(asked).toHaveLength(1);
+    expect(asked.every(u => u.includes('busca='))).toBe(true);
   });
 
   it('403 vira BLOQUEADO (não contorna)', async () => {

@@ -24,10 +24,19 @@ export interface PostLink {
   year?: number;
 }
 
-/** A busca do site é `index.php?busca=` (o `?s=` do WordPress devolve a página inicial). ":" vira espaço. */
-export function searchUrl(origin: string, q: Query): string {
-  const term = q.title.replace(/[:]/g, ' ').replace(/\s+/g, ' ').trim();
-  return `${origin}/index.php?busca=${encodeURIComponent(term)}`;
+/** O site escreve "Deadpool e Wolverine" onde o Cinemeta tem "Deadpool & Wolverine". */
+const siteTitle = (title: string) => title.replace(/\s*&\s*/g, ' e ');
+
+/**
+ * A busca do site é `index.php?busca=` (o `?s=` do WordPress devolve a página inicial). ":" vira espaço.
+ * Com 2+ palavras, busca também a frase entre aspas: medido em 13/11/2026, "El Camino" solto não traz
+ * o filme na 1ª página e entre aspas traz; já "Breaking Bad" entre aspas volta vazio. Por isso as duas.
+ */
+export function searchUrls(origin: string, q: Query): string[] {
+  const term = siteTitle(q.title).replace(/[:]/g, ' ').replace(/\s+/g, ' ').trim();
+  const urls = [`${origin}/index.php?busca=${encodeURIComponent(term)}`];
+  if (term.includes(' ')) urls.push(`${origin}/index.php?busca=${encodeURIComponent(`"${term}"`)}`);
+  return urls;
 }
 
 /** Página de busca: um card por post (link, título, tipo, selo de áudio); o ano vem do JSON-LD. */
@@ -67,15 +76,19 @@ export function parseSearch(html: string, origin: string): PostLink[] {
 const SERIES_TYPES = new Set(['Séries', 'Desenhos', 'Animes']);
 const MOVIE_TYPES = new Set(['Filmes', 'Desenhos']);
 const onlySubs = (s = '') => /legendad/i.test(s) && !/dublad|dual|nacional/i.test(s);
+/** O pedido casa com o card/post? Também na grafia do site ("&" → "e"). */
+const sameWork = (text: string, q: Query) => titleMatches(text, q.title) || titleMatches(text, siteTitle(q.title));
 
 /**
  * Poucos posts: obra certa, temporada/filme certo, tipo certo, e nada só legendado (não traz áudio PT).
+ * A ordem do site é mantida (a busca simples antes da frase).
  * Episódio exato antes de pacote. Filme: ano do card a no máximo 1 do pedido (estreia no Brasil atrasa).
  */
 export function pickPosts(links: PostLink[], q: Query): PostLink[] {
   const ok = links.flatMap(l => {
-    if (!titleMatches(l.title, q.title)) return [];
-    if (onlySubs(l.audio) || onlySubs(l.title)) return [];
+    if (!sameWork(l.title, q)) return [];
+    // O selo de áudio do card manda ("Deadpool Wolverine - Legendado" tem selo Dual Áudio); sem selo, o título.
+    if (onlySubs(l.audio ?? l.title)) return [];
     if (l.tipo && !(q.type === 'movie' ? MOVIE_TYPES : SERIES_TYPES).has(l.tipo)) return [];
     const fit = episodeFit(l.title, q);
     if (fit !== 'exact' && fit !== 'pack') return [];
@@ -130,14 +143,23 @@ export function parsePost(html: string, post: Pick<PostLink, 'url' | 'title'>): 
   return out;
 }
 
-/** Busca → escolhe até 5 posts → abre em paralelo (mesmo `signal`, prazo total da busca). */
+/**
+ * Duas buscas em paralelo (termo e frase) → junta (a simples primeiro) → até 5 posts em paralelo,
+ * tudo com o mesmo `signal` (prazo total da busca). Uma busca falhar não derruba a outra; as duas, sim.
+ * Título com "&": o release achado pela grafia do site leva o título pedido na frente, para o rank casar.
+ */
 async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
   const origin = base();
-  const html = await getText(searchUrl(origin, q), signal, 'text/html', undefined, f);
-  const posts = pickPosts(parseSearch(html, origin), q);
+  const pages = await Promise.allSettled(searchUrls(origin, q).map(u => getText(u, signal, 'text/html', undefined, f)));
+  const ok = pages.flatMap(p => (p.status === 'fulfilled' ? [p.value] : []));
+  if (!ok.length) throw (pages[0] as PromiseRejectedResult).reason;
+  const seen = new Set<string>();
+  const links = ok.flatMap(html => parseSearch(html, origin)).filter(l => !seen.has(l.url) && !!seen.add(l.url));
+  const posts = pickPosts(links, q);
   signal.throwIfAborted();
-  const pages = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)));
-  return pages.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+  const opened = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)));
+  return opened.flatMap(r => (r.status === 'fulfilled' ? r.value : []))
+    .map(r => (titleMatches(r.title, q.title) || !sameWork(r.title, q) ? r : { ...r, title: `${q.title} – ${r.title}` }));
 }
 
 export const redetorrents: Source & { searchWith: typeof searchWith } = {
