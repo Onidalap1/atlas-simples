@@ -2,9 +2,10 @@ import type { Query, Release, Source } from './types.js';
 import { describeFailure } from './failure.js';
 
 export interface SourceReport { id: string; ok: boolean; count: number; ms: number; error?: string }
-export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean }
+/** `pending`: fontes que ainda não tinham respondido no prazo (seguem em segundo plano). */
+export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean; pending?: string[] }
 interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: number; ttlMs?: number; now?: () => number }
-interface Job { releases: Release[]; reports: SourceReport[]; done: Promise<void>; finished: boolean }
+interface Job { ids: string[]; releases: Release[]; reports: SourceReport[]; done: Promise<void>; finished: boolean }
 
 /**
  * Na partida (sem bloquear o listen): cada fonte que sabe se aquecer prepara DNS/conexão.
@@ -41,8 +42,9 @@ export function createSearch(options: Options) {
   const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}`;
 
   function start(q: Query, key: string): Job {
-    const job: Job = { releases: [], reports: [], finished: false, done: Promise.resolve() };
-    job.done = Promise.all(sources.filter(s => !s.types || s.types.includes(q.type)).map(async source => {
+    const chosen = sources.filter(s => !s.types || s.types.includes(q.type));
+    const job: Job = { ids: chosen.map(s => s.id), releases: [], reports: [], finished: false, done: Promise.resolve() };
+    job.done = Promise.all(chosen.map(async source => {
       const t0 = now();
       try {
         const found = await source.search(q, AbortSignal.timeout(sourceTimeoutMs));
@@ -76,6 +78,7 @@ export function createSearch(options: Options) {
     const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, wait); });
     await Promise.race([job.done, deadline]);
     clearTimeout(timer);
-    return { releases: [...job.releases], reports: [...job.reports], complete: job.finished, fromCache: false };
+    const pending = job.finished ? [] : job.ids.filter(id => !job.reports.some(r => r.id === id));
+    return { releases: [...job.releases], reports: [...job.reports], complete: job.finished, fromCache: false, ...(pending.length ? { pending } : {}) };
   };
 }

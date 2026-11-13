@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
-import { handleStream, type Deps } from './handler.js';
-import { createPlay } from './play.js';
+import { readFileSync } from 'node:fs';
+import { handleStream, runStream, type Deps } from './handler.js';
+import { createPlay, createPlayCheck } from './play.js';
 import { describeFailure } from './failure.js';
 
 const manifest = {
@@ -9,13 +10,23 @@ const manifest = {
   resources: ['stream'], types: ['movie', 'series', 'anime'], idPrefixes: ['tt', 'kitsu'], catalogs: [],
 };
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+/** Painel de teste: uma página só, sem nada de fora. A CSP só deixa falar com o próprio addon. */
+const PAINEL_HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+};
+let painelHtml: string | undefined;
+const painel = () => (painelHtml ??= readFileSync(new URL('./painel.html', import.meta.url), 'utf8'));
 const HOST = /^[a-z0-9.\-]+(?::\d{1,5})?$|^\[[0-9a-f:]+\](?::\d{1,5})?$/i;
+
+const originOf = (host?: string) => (host && HOST.test(host) ? `http://${host}` : undefined);
 
 export function createApp(deps: Deps): Server {
   const play = deps.torbox && createPlay({
     torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}),
     ...(deps.onLog ? { onLog: deps.onLog } : {}),
   });
+  const check = deps.torbox && createPlayCheck({ torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}) });
   return createServer(async (req, res) => {
     const send = (code: number, body: unknown) => {
       res.writeHead(code, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -26,6 +37,17 @@ export function createApp(deps: Deps): Server {
     try {
       if (path === '/manifest.json') return send(200, manifest);
       if (path === '/health') return send(200, { ok: true, version: manifest.version });
+      if (path === '/painel' || path.startsWith('/painel/')) {
+        // Só leitura: nada aqui muda o servidor nem a conta do TorBox.
+        if (req.method !== 'GET') { res.writeHead(405, { Allow: 'GET' }); return res.end(); }
+        if (path === '/painel') { res.writeHead(200, PAINEL_HEADERS); return res.end(painel()); }
+        if (path === '/painel/api/info') return send(200, { torbox: !!deps.torbox, prepare: !!deps.torbox?.prepare, version: manifest.version });
+        const ps = /^\/painel\/api\/stream\/([a-z]+)\/([^/]+)$/.exec(path);
+        if (ps) return send(200, await runStream(ps[1]!, decodeURIComponent(ps[2]!), deps, deps.publicUrl ?? originOf(req.headers.host)));
+        const pc = check && /^\/painel\/api\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(path);
+        if (pc) return send(200, await check!(pc[1]!));
+        return send(404, { error: 'não encontrado' });
+      }
       const p = play && /^\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(path);
       if (p) {
         if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
@@ -47,8 +69,7 @@ export function createApp(deps: Deps): Server {
       }
       const m = /^\/stream\/([a-z]+)\/(.+)\.json$/.exec(path);
       if (m) {
-        const host = req.headers.host && HOST.test(req.headers.host) ? req.headers.host : undefined;
-        return send(200, await handleStream(m[1]!, m[2]!, deps, deps.publicUrl ?? (host ? `http://${host}` : undefined)));
+        return send(200, await handleStream(m[1]!, m[2]!, deps, deps.publicUrl ?? originOf(req.headers.host)));
       }
       send(404, { error: 'não encontrado' });
     } catch (error) {

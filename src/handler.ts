@@ -7,7 +7,7 @@ import { describeFailure } from './failure.js';
 import { TorBoxError, type TorBox } from './torbox.js';
 import type { PlayClaim, Tokens } from './tokens.js';
 import type { Candidate, Query } from './types.js';
-import type { SearchResult } from './search.js';
+import type { SearchResult, SourceReport } from './search.js';
 
 export interface TorBoxDeps {
   client: TorBox;
@@ -58,24 +58,59 @@ async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, bud
 const claimOf = (c: Candidate, q: Query): PlayClaim =>
   ({ h: c.hash, k: q.type, ...(q.season !== undefined ? { s: q.season } : {}), ...(q.episode !== undefined ? { e: q.episode } : {}), ...(c.pack ? {} : { x: true }) });
 
+/** Item do relatório do painel: o que o rank decidiu sobre cada stream (mesma ordem de `streams`). */
+export interface ReportItem {
+  hash: string; source: string; title: string; detail?: string; resolution?: string; sizeBytes?: number; seeders?: number;
+  audioPt: boolean; subPt: boolean; ptFromPage: boolean; pack: boolean; cache?: CacheMark;
+}
+/** O que a linha do log sabe, em JSON (painel). Só rótulos e números: nunca URL, mensagem de erro nem chave. */
+export interface StreamReport {
+  id: string;
+  query?: Pick<Query, 'type' | 'title' | 'year' | 'season' | 'episode'>;
+  meta: { ms: number; error?: string };
+  sources: SourceReport[];
+  releases: number; candidates: number; complete: boolean; fromCache: boolean;
+  /** Fontes que não responderam no prazo (continuam e completam o cache). */
+  pending?: string[];
+  torbox?: { ms: number; cached: number; error?: string };
+  /** Por que veio vazio (só quando não há stream). */
+  empty?: string;
+  totalMs: number;
+  /** A linha que foi para o log do servidor (vazia quando o id é inválido). */
+  log: string;
+  items: ReportItem[];
+}
+type Stream = ReturnType<typeof toStream>;
+
 /** id do Stremio -> lista de streams. `origin` é o endereço pelo qual o cliente chegou (para montar o /play). */
 export async function handleStream(type: string, rawId: string, deps: Deps, origin = deps.publicUrl) {
+  return { streams: (await runStream(type, rawId, deps, origin)).streams };
+}
+
+/** O fluxo do /stream, devolvendo também o relatório que vira a linha do log (o painel mostra os dois). */
+export async function runStream(type: string, rawId: string, deps: Deps, origin = deps.publicUrl): Promise<{ streams: Stream[]; report: StreamReport }> {
   const t0 = Date.now();
   const elapsed = () => Date.now() - t0;
   const id = parseId(rawId);
-  if (!id) return { streams: [] };
+  const base = { sources: [], releases: 0, candidates: 0, complete: true, fromCache: false, items: [] };
+  if (!id) return { streams: [], report: { id: rawId, meta: { ms: 0 }, ...base, empty: 'id inválido (use tt…, tt…:temporada:episódio ou kitsu:…:episódio)', totalMs: elapsed(), log: '' } };
   const label = `${id.kind === 'kitsu' ? 'kitsu:' : ''}${id.id}${'season' in id && id.season !== undefined ? `:${id.season}` : ''}${id.episode !== undefined ? `:${id.episode}` : ''}`;
+  const stop = (meta: StreamReport['meta'], empty: string, log: string) => {
+    deps.onLog?.(log);
+    return { streams: [], report: { id: label, meta, ...base, empty, totalMs: elapsed(), log } };
+  };
 
   let query: Query | undefined;
   try {
     query = await (deps.resolve ?? resolveQuery)(type, id, AbortSignal.timeout(META_MS));
   } catch (error) {
-    deps.onLog?.(`${label} -> 0 streams: metadados:${describeFailure(error)} ${elapsed()}ms (sem título, nada buscado)`);
-    return { streams: [] };
+    const why = describeFailure(error);
+    return stop({ ms: elapsed(), error: why }, `metadados falharam (${why}): sem título, nada buscado`,
+      `${label} -> 0 streams: metadados:${why} ${elapsed()}ms (sem título, nada buscado)`);
   }
   if (!query) {
-    deps.onLog?.(`${label} -> 0 streams: metadados:SEM_TITULO ${elapsed()}ms (sem título, nada buscado)`);
-    return { streams: [] };
+    return stop({ ms: elapsed(), error: 'SEM_TITULO' }, 'metadados sem título para este id: nada buscado',
+      `${label} -> 0 streams: metadados:SEM_TITULO ${elapsed()}ms (sem título, nada buscado)`);
   }
   const metaMs = elapsed();
 
@@ -90,17 +125,37 @@ export async function handleStream(type: string, rawId: string, deps: Deps, orig
   const marks: Marks = useTorbox
     ? await cacheMarks(deps.torbox!.client, candidates, query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)))
     : { marks: new Map(), ms: 0 };
+  const cachedCount = [...marks.marks.values()].filter(m => m === 'cached').length;
   const torboxLog = !useTorbox ? ''
     : marks.error ? ` torbox:${marks.error} ${marks.ms}ms`
-    : ` torbox:⚡${[...marks.marks.values()].filter(m => m === 'cached').length} ${marks.ms}ms`;
-  deps.onLog?.(`${query.title} ${query.season ?? ''}${query.episode !== undefined ? 'x' + query.episode : ''} -> ` +
+    : ` torbox:⚡${cachedCount} ${marks.ms}ms`;
+  const log = `${query.title} ${query.season ?? ''}${query.episode !== undefined ? 'x' + query.episode : ''} -> ` +
     `${candidates.length}/${result.releases.length} ${result.complete ? 'completo' : 'parcial'}${result.fromCache ? ' (cache)' : ''} ` +
-    `[metadados:${metaMs}ms ${where}]${why}${torboxLog} total ${elapsed()}ms`);
-  if (!useTorbox) return { streams: candidates.map(c => toStream(c)) };
+    `[metadados:${metaMs}ms ${where}]${why}${torboxLog} total ${elapsed()}ms`;
+  deps.onLog?.(log);
+  const streams = !useTorbox ? candidates.map(c => toStream(c)) : candidates.map(c => {
+    const cache = marks.marks.get(c.hash);
+    return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}) });
+  });
+  const empty = candidates.length ? undefined
+    : why ? why.trim()
+    : !result.releases.length ? `nenhuma fonte achou release${result.complete ? '' : ' no prazo (o resto completa o cache em segundo plano)'}`
+    : `${result.releases.length} releases, nenhum da obra/episódio certo com português`;
   return {
-    streams: candidates.map(c => {
-      const cache = marks.marks.get(c.hash);
-      return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}) });
-    }),
+    streams,
+    report: {
+      id: label,
+      query: { type: query.type, title: query.title, ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
+      meta: { ms: metaMs }, sources: result.reports, releases: result.releases.length, candidates: candidates.length,
+      complete: result.complete, fromCache: result.fromCache, ...(result.pending?.length ? { pending: result.pending } : {}),
+      ...(useTorbox ? { torbox: { ms: marks.ms, cached: cachedCount, ...(marks.error ? { error: marks.error } : {}) } } : {}),
+      ...(empty ? { empty } : {}), totalMs: elapsed(), log,
+      items: candidates.map(c => ({
+        hash: c.hash, source: c.source, title: c.title, ...(c.detail ? { detail: c.detail } : {}),
+        ...(c.resolution ? { resolution: c.resolution } : {}), ...(c.sizeBytes !== undefined ? { sizeBytes: c.sizeBytes } : {}),
+        ...(c.seeders !== undefined ? { seeders: c.seeders } : {}), audioPt: c.audioPt, subPt: c.subPt, ptFromPage: !!c.ptFromPage, pack: c.pack,
+        ...(marks.marks.get(c.hash) ? { cache: marks.marks.get(c.hash)! } : {}),
+      })),
+    },
   };
 }
