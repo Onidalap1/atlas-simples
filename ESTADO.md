@@ -92,6 +92,11 @@
 - ✅ **Ponta a ponta** (porta 7103, sem chave, depois parada): BB 2x3 2 streams (os 2 da RedeTorrents; mesmo hash do Comando) 4,3 s · El Camino 5 (3 RedeTorrents) 3,6 s · Deadpool 12 (4) 3,7 s. `infoHash` 40 hex, sem `url`. Log `aquecimento: redetorrents 527ms`.
 - 🔶 Só fixture: rótulo "Legendado" num post "Dual Áudio", selo do card contra o título, aborto pelo `signal`, 403 → `BLOQUEADO`. ⚠️ "Parte 2 4ª Temporada" aparece como pacote para o E01 (não dá para saber os episódios da parte pelo nome). ⛔ Não tocado em player.
 
+## BluDV — frente F2 (13/11/2026): ⛔ bloqueado, sem fonte
+- ✅ **Rede real, ~15 requisições, sem navegador, UA do addon:** domínio atual `bludvfilmes2.xyz` (`bludvfilmes.xyz` → 301 para ele; é o mesmo do projeto antigo). **Toda página dá 403 com desafio JS do Cloudflare** ("Just a moment...", `challenge-platform`): home, busca `/?s=breaking+bad` e até `robots.txt`; igual 20 s depois. DNS e TLS ok (~250–600 ms), então não é a operadora.
+- ✅ Outros nomes não servem: `bludvfilmes1.xyz` mesmo desafio; `bludv.tv`, `bludvfilmes.tv`, `bludv.com`, `bludvfilmes4k.net` certificado vencido; `bludv.xyz`, `bludv.in`, `bludvfilmes3.xyz`, `bludvfilmes.com` sem DNS; `bludv.net` ECONNRESET. `bludvplay1.xyz` → `bludvplay2.xyz` é outro site (BluDVPlay), fora desta frente.
+- Por isso **não há `src/sources/bludv.ts`** nem medição dos 6 títulos: passar do desafio exige navegador (o projeto antigo usava Patchright), e isso não vale aqui. Não deu para ver a busca, o post nem onde fica o magnet. 🔶 Se um dia o desafio sair, o antigo indica WordPress (`/?s=`, `link rel=alternate` para `/wp-json/wp/v2/posts/<id>`) — conferir de novo antes de portar.
+
 ## Ponto de parada (13/11/2026, sessão mestre)
 Frentes A–E, aquecimento e **F1 RedeTorrents** no `main`, ✅ `npm run check` verde (190 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 6 fontes (El Camino: 5 streams, 3 da RedeTorrents, 2 ⚡, 4,5 s). **Próximo:** BluDV (fonte brasileira; especificação em `referencia-antiga/src/providers/bludv-*`), depois título PT pelo TMDB (decisão do usuário sobre a chave); falta o usuário tocar no Nuvio.
 
