@@ -90,5 +90,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Medido: áudio PT no episódio certo 4 → 13 releases em 6 animes; animes com áudio PT 2 → 5.
 - Falta: tocar um anime dublado no Nuvio (usuário). 🔶 Animes antigos/longos (One Piece) quase não estão no Aniraws.
 
-## Etapa 5 — Legendas
-- Rota `/subtitles` (o Nuvio consulta e normaliza por/pt/ptbr). 🔶 Extras enviados pelo cliente não verificados.
+## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
+- 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
+- 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
+- ✅ `url` direta do provedor, sem proxy (CORS `*`, `.srt` já em UTF-8).
+- Falta: a mestre juntar e reiniciar a 7100; o usuário reinstalar no Nuvio do Windows e ver a legenda PT num episódio. 🔶 Extras (`videoHash`/`filename`) do Nuvio para Windows não verificados; a ordem por hash só foi vista em teste simulado.
