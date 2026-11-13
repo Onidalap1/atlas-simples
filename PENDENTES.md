@@ -68,7 +68,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - **Pronto quando:** a mestre usa o painel no navegador do app para conferir uma frente e o usuário acompanha.
 
 ## Etapa 2 — Título em português
-- ❓ Chave gratuita do TMDB (pt-BR) para casar filmes que os sites publicam com nome em português.
+- 👤 13/11: título PT pelo **TMDB**, chave gratuita da conta do usuário guardada no **Chaveiro do macOS** (serviço `atlas-simples-tmdb`), lida pelo `scripts/iniciar.sh` direto para o ambiente (`TMDB_API_KEY`), como a do TorBox; nunca em arquivo, log nem Git. Sem chave: busca só com o título original (como hoje). Wikidata descartado (cobertura pt-BR pior).
 - **Pronto quando:** "O Poderoso Chefão" (ou outro filme só com nome PT) é achado no Comando.
 
 ## Etapa 3 — Mais fontes brasileiras
