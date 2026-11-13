@@ -75,7 +75,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Etapa 3 — Mais fontes brasileiras
 - ✅ 13/11: RedeTorrents (`redestorrents.com`, `REDETORRENTS_URL`), PT real em 6 de 7 títulos medidos (`ESTADO.md`). ⚠️ Filme com título só em PT no site ("Batman - O Cavaleiro das Trevas") não casa: depende da Etapa 2 (TMDB).
 - ⛔ 13/11: BluDV (`bludvfilmes2.xyz`) dá desafio JS do Cloudflare em toda página; sem navegador não há fonte (`ESTADO.md` "BluDV — frente F2"). Antes de tentar de novo: um GET na home.
-- ❓ Próxima fonte brasileira: a escolher (ex.: as do `referencia-antiga/src/providers/sites.ts`), sempre conferindo antes se não há desafio.
+- ✅ 13/11 (frente K, branch `claude/frente-fonte-br-843e5d`): medidas HDRTorrents, Torrent dos Filmes e Baixe Torrent (outras fora: Starck encurtador, Vaqueiro sem magnet, Apache sem resultado, BluDVPlay desafio; tabela em `ESTADO.md` "Baixe Torrent — frente K").
+- 👤 13/11: entra o **Baixe Torrent** (`www.baixetorrent.org`, `BAIXETORRENT_URL`). A recomendação era nenhuma (só ele traz hash novo, 6 em 7 títulos: BB 2x3 +1, GoT +5 pacotes completos); o usuário escolheu ele.
+- HDRTorrents (gêmea da RedeTorrents) e Torrent dos Filmes (0 hash novo) ficam como reserva se Comando/RedeTorrents caírem; não perguntar de novo sem medição nova.
 - RedeTorrents, BluDV... uma por vez, com teste de fixture e teste real.
 
 ## Frente H — chave de acesso no endereço ✅ código e teste real (13/11, branch `claude/frente-acesso-a8d7f9`; ver `ESTADO.md`)

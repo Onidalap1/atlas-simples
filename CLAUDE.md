@@ -39,6 +39,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `/painel` (teste, só leitura): página `painel.html` + `server.ts`; relatório por `runStream` (`handler.ts`), checagem do `/play` por `createPlayCheck` (`play.ts`)
 - Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
 - Chave de acesso: `access.ts` (`/<chave>/…`, arquivo `atlas-acesso.local.json`; links por `npm run endereco`). Só `/health` fica aberto.
+- Brasileiras: `comando.ts`, `redetorrents.ts`, `baixetorrent.ts` (buscam também por `q.altTitles`).
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`. Anime: `nyaa.ts` (nome) e `aniraws.ts` (API JSON com as trilhas do arquivo); apelidos do Kitsu em `Query.aliases`.
 
 - Legendas PT: `subtitles.ts` (rota `/subtitles`, OpenSubtitles v3 público sem chave; anime pelo IMDb que o Kitsu dá).
@@ -66,3 +67,4 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Aniraws: o filtro de idioma é obrigatório (`audio=PT-BR`, `audio=POR`, `subtitles=…`: um por consulta, repetido dá 400); sem ele as 100 primeiras quase nunca têm PT. Nomes alternativos vão em `q=(a|b)`. AnimeTosho: o feed JSON/RSS dá 403 "Feed disabled" e a busca não mostra áudio (não vale fonte).
 - Anime: "2nd Season" no nome não garante temporada; marca SxxEyy de outra temporada no mesmo nome é especial ou erro: fica de fora.
 - BluDV (`bludvfilmes2.xyz`) devolve desafio JS do Cloudflare em toda página, até `robots.txt` (13/11/2026): sem navegador não há fonte; não gaste outra frente nisso sem antes conferir um GET na home.
+- Baixe Torrent: o ano no endereço do post é o da **publicação** (use o selo do card / `h1`); "S01/S08" no rótulo é intervalo (vira `S01-S08`, senão o rank lê só a 1ª temporada); hash pode vir em base32 (`normalizeHash`).
