@@ -1,5 +1,5 @@
 import { pickFile, type Want } from './episode-file.js';
-import { TorBox, TorBoxError, findInAccount } from './torbox.js';
+import { TorBox, TorBoxError, findInAccount, type AccountFile, type AccountTorrent, type CachedEntry } from './torbox.js';
 import type { PlayClaim, Tokens } from './tokens.js';
 
 export interface PlayRedirect { status: 302; location: string }
@@ -18,6 +18,29 @@ interface Options {
 const LINK_TTL_MS = 5 * 60_000;
 const fail = (status: number, message: string, retryAfterS?: number): PlayFailure => ({ status, message, ...(retryAfterS ? { retryAfterS } : {}) });
 
+const wantOf = (c: PlayClaim): Want =>
+  ({ type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x });
+
+/** O que o TorBox já tem para este token. SÓ LEITURA (mylist + checkcached): o /play e a checagem do painel partem daqui. */
+type Look =
+  | { step: 'account'; item: AccountTorrent; file?: AccountFile }
+  | { step: 'cache'; files: CachedEntry['files']; file?: CachedEntry['files'][number]; expired: boolean }
+  | { step: 'none'; expired: boolean };
+
+async function look(torbox: TorBox, c: PlayClaim, want: Want): Promise<Look> {
+  const found = findInAccount(await torbox.account(), c.h);
+  // Expirado (arquivos já saíram do servidor): trata como ausente e adiciona de novo do cache.
+  const expired = !!found && !found.ready && found.state === 'expired';
+  if (found && !expired) {
+    const file = found.ready ? pickFile(found.files, want) : undefined;
+    return { step: 'account', item: found, ...(file ? { file } : {}) };
+  }
+  const hit = (await torbox.cached([c.h], { fresh: true })).get(c.h);
+  if (!hit) return { step: 'none', expired };
+  const file = pickFile(hit.files, want);
+  return { step: 'cache', files: hit.files, ...(file ? { file } : {}), expired };
+}
+
 /**
  * Quem age é o /play (a busca só lê). Fluxo:
  * token válido → na conta e pronto? → senão checa o cache e a lista de arquivos → confirma o episódio
@@ -29,18 +52,16 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
   const running = new Map<string, Promise<PlayOutcome>>();
 
   async function resolve(c: PlayClaim): Promise<PlayOutcome> {
-    const want: Want = { type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x };
+    const want = wantOf(c);
     const episodeName = c.e !== undefined ? `${c.s !== undefined ? 'S' + String(c.s).padStart(2, '0') : ''}E${String(c.e).padStart(2, '0')}` : 'filme';
     const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`);
     const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.');
     const preparing = fail(503, 'O TorBox ainda está preparando este torrent. Tente de novo em alguns minutos.', 60);
 
-    let item = findInAccount(await o.torbox.account(), c.h);
-    // Expirado (arquivos já saíram do servidor): trata como ausente e adiciona de novo do cache.
-    if (item && !item.ready && item.state === 'expired') item = undefined;
+    const seen = await look(o.torbox, c, want);
+    let item = seen.step === 'account' ? seen.item : undefined;
     if (!item) {
-      const hit = (await o.torbox.cached([c.h], { fresh: true })).get(c.h);
-      if (hit) { if (!pickFile(hit.files, want)) { log(c, 'sem episódio'); return missing; } }
+      if (seen.step === 'cache') { if (!seen.file) { log(c, 'sem episódio'); return missing; } }
       else if (!o.prepare) { log(c, 'sem cache'); return notCached; }
       let added: { torrentId?: number };
       try { added = await o.torbox.add(c.h, !o.prepare); }
@@ -105,5 +126,62 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
       .finally(() => running.delete(key));
     running.set(key, job);
     return job;
+  };
+}
+
+/** Resultado da checagem do painel: o que o GET /play faria, sem fazer. Só nomes, tamanhos e rótulos. */
+export interface PlayCheck {
+  token: 'ok' | 'invalid' | 'expired';
+  claim?: { hash: string; type: PlayClaim['k']; season?: number; episode?: number; exactRelease: boolean };
+  /** absent = fora da conta (ou expirado nela); preparing = na conta, ainda sem os arquivos; ready = pronto. */
+  account?: 'absent' | 'expired' | 'preparing' | 'ready';
+  /** Só consultado quando o item não está na conta (como no /play). */
+  cached?: boolean;
+  /** O arquivo do episódio dentro do torrent: só o nome e o tamanho. */
+  file?: { name: string; size?: number };
+  /** O status que o GET responderia agora (302 = tocaria). */
+  wouldStatus?: number;
+  says: string;
+  /** Rótulo do erro do TorBox (rate-limited, access-denied…), nunca a mensagem. */
+  error?: string;
+}
+
+/**
+ * Checagem do /play para o painel: SÓ LEITURA. Confere o token e usa o mesmo `look` do /play
+ * (mylist + checkcached), mas nunca chama createtorrent nem requestdl e nunca devolve link.
+ */
+export function createPlayCheck(o: Pick<Options, 'torbox' | 'tokens' | 'prepare'>): (token: string) => Promise<PlayCheck> {
+  return async function check(token) {
+    const v = o.tokens.verify(token);
+    if (!v.ok) return v.reason === 'expired'
+      ? { token: 'expired', wouldStatus: 410, says: 'Token vencido (vale 6 h): busque de novo.' }
+      : { token: 'invalid', wouldStatus: 403, says: 'Token inválido (não foi assinado por este addon).' };
+    const c = v.claim;
+    const out: PlayCheck = {
+      token: 'ok', says: '',
+      claim: { hash: c.h, type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x },
+    };
+    const fileOf = (f?: { name: string; size?: number }) => (f ? { file: { name: f.name, ...(f.size !== undefined ? { size: f.size } : {}) } } : {});
+    try {
+      const seen = await look(o.torbox, c, wantOf(c));
+      if (seen.step === 'account') {
+        if (!seen.item.ready) return { ...out, account: 'preparing', wouldStatus: 503, says: 'Na conta, mas o TorBox ainda está preparando: o GET responderia 503.' };
+        return seen.file
+          ? { ...out, account: 'ready', ...fileOf(seen.file), wouldStatus: 302, says: 'Já na conta e pronto: o GET tocaria este arquivo (302).' }
+          : { ...out, account: 'ready', wouldStatus: 404, says: 'Na conta, mas o episódio não está nos arquivos: o GET responderia 404.' };
+      }
+      const account = seen.expired ? 'expired' : 'absent';
+      if (seen.step === 'none') {
+        return o.prepare
+          ? { ...out, account, cached: false, says: 'Fora do cache: com ATLAS_PREPARE=1 o GET mandaria baixar na conta (e responderia 503 até ficar pronto).', wouldStatus: 503 }
+          : { ...out, account, cached: false, wouldStatus: 503, says: 'Fora do cache do TorBox: o GET responderia 503 e não baixaria nada.' };
+      }
+      return seen.file
+        ? { ...out, account, cached: true, ...fileOf(seen.file), wouldStatus: 302, says: 'Em cache, fora da conta: o GET adicionaria do cache e tocaria este arquivo.' }
+        : { ...out, account, cached: true, wouldStatus: 404, says: 'Em cache, mas o episódio não está neste pacote: o GET responderia 404 sem adicionar.' };
+    } catch (error) {
+      const reason = error instanceof TorBoxError ? error.reason : 'erro-interno';
+      return { ...out, error: reason, says: `O TorBox falhou na checagem (${reason}).` };
+    }
   };
 }

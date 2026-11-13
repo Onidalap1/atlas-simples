@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Atlas Simples — painel</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #16181d; --muted: #5d6470; --line: #e2e5ea;
+    --accent: #2457d6; --ok: #127a3e; --okbg: #e3f5ea; --bad: #b42318; --badbg: #fdecea;
+    --warn: #8a5a00; --warnbg: #fff4d6; --chip: #eef1f5; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #171a21; --ink: #e8eaee; --muted: #9aa3b2; --line: #2a2f39;
+      --accent: #7aa2ff; --ok: #5fd08a; --okbg: #12301f; --bad: #ff8a80; --badbg: #3a1714;
+      --warn: #ffcf66; --warnbg: #352a0d; --chip: #222733;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  form { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px; }
+  @media (max-width: 560px) { form { grid-template-columns: 1fr; } }
+  select, input, button { font: inherit; color: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); padding: 9px 10px; min-width: 0; }
+  input { font-family: var(--mono); }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; padding: 9px 18px; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #0f1115; } }
+  button:disabled { opacity: .6; cursor: progress; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .examples button, .history button { font-size: 13px; padding: 5px 10px; background: var(--chip); border-color: transparent; }
+  .chip { display: inline-block; font-size: 12.5px; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--ink); white-space: nowrap; }
+  .chip.ok { background: var(--okbg); color: var(--ok); }
+  .chip.bad { background: var(--badbg); color: var(--bad); }
+  .chip.warn { background: var(--warnbg); color: var(--warn); }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); font-size: 13px; }
+  .summary { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-bottom: 10px; }
+  .summary strong { font-size: 17px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 12.5px; border-top: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 6px; border-radius: 3px; background: var(--accent); opacity: .7; min-width: 2px; }
+  .barcell { width: 32%; }
+  .tablewrap { overflow-x: auto; }
+  @media (max-width: 560px) { .barcell { display: none; } td, th { padding: 6px 4px; } }
+  .log { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; white-space: pre; margin-top: 10px; }
+  .empty { padding: 10px 12px; border-radius: 8px; background: var(--warnbg); color: var(--warn); margin-top: 10px; }
+  .error { padding: 10px 12px; border-radius: 8px; background: var(--badbg); color: var(--bad); }
+  .stream { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; display: grid; grid-template-columns: 92px 1fr; gap: 10px; }
+  @media (max-width: 560px) { .stream { grid-template-columns: 1fr; } }
+  .sname { font-weight: 700; white-space: pre-line; font-size: 14px; }
+  .stitle { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .deliver { margin-top: 8px; font-size: 13px; word-break: break-all; }
+  .check { margin-top: 8px; font-size: 13.5px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+  .check dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0 0; }
+  .check dt { color: var(--muted); }
+  .check dd { margin: 0; word-break: break-word; }
+  .history { display: flex; flex-direction: column; gap: 6px; }
+  .history button { text-align: left; display: flex; justify-content: space-between; gap: 10px; width: 100%; }
+  .hidden { display: none !important; }
+  footer { font-size: 12.5px; color: var(--muted); text-align: center; margin: 18px 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Atlas Simples · painel de teste</h1>
+    <span id="mode" class="chip">…</span>
+  </header>
+
+  <section class="card">
+    <form id="form">
+      <select id="type" aria-label="Tipo">
+        <option value="series">Série</option>
+        <option value="movie">Filme</option>
+        <option value="anime">Anime</option>
+      </select>
+      <input id="id" aria-label="Id" placeholder="tt0903747:2:3" value="tt0903747:2:3" autocomplete="off" spellcheck="false" required>
+      <button id="go" class="primary" type="submit">Buscar</button>
+    </form>
+    <div class="examples" id="examples">
+      <button type="button" data-type="series" data-id="tt0903747:2:3">Breaking Bad 2x3</button>
+      <button type="button" data-type="series" data-id="tt0944947:1:2">Game of Thrones 1x2</button>
+      <button type="button" data-type="movie" data-id="tt9243946">El Camino</button>
+      <button type="button" data-type="anime" data-id="kitsu:50021:1">Apothecary S03E01 (anime)</button>
+      <button type="button" data-type="series" data-id="tt26743760:3:1">Apothecary S03E01 (série)</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="diag">
+    <h2>Diagnóstico da busca</h2>
+    <div id="diagBody"></div>
+  </section>
+
+  <section class="card hidden" id="results">
+    <h2 id="resultsTitle">Streams</h2>
+    <div id="streams"></div>
+  </section>
+
+  <section class="card hidden" id="historyCard">
+    <h2>Últimas buscas (só nesta aba)</h2>
+    <div class="history" id="history"></div>
+  </section>
+
+  <footer>Só leitura: o painel chama o mesmo fluxo do <span class="mono">/stream</span>; não adiciona nada à conta nem mostra chave ou link.</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  /** Cria elemento só com texto (nunca innerHTML com dado de fora). */
+  function el(tag, opts, ...kids) {
+    const n = document.createElement(tag);
+    if (typeof opts === 'string') n.className = opts;
+    else if (opts) for (const [k, v] of Object.entries(opts)) { if (k === 'text') n.textContent = v; else if (k === 'class') n.className = v; else n.setAttribute(k, v); }
+    for (const k of kids) if (k != null && k !== false) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  const chip = (text, kind) => el('span', 'chip' + (kind ? ' ' + kind : ''), text);
+  const gb = b => b ? (b / 1024 ** 3).toFixed(1) + ' GB' : '';
+  const ms = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' s' : n + ' ms';
+  const ep = q => q && q.episode !== undefined ? (q.season !== undefined ? ` ${q.season}x${String(q.episode).padStart(2, '0')}` : ` ep. ${q.episode}`) : '';
+
+  let torbox = false;
+  const history = [];
+
+  fetch('/painel/api/info').then(r => r.json()).then(info => {
+    torbox = !!info.torbox;
+    const m = $('mode');
+    m.textContent = torbox ? (info.prepare ? 'modo TorBox (ATLAS_PREPARE=1)' : 'modo TorBox') : 'modo torrent (sem TorBox)';
+    m.className = 'chip ' + (torbox ? 'ok' : '');
+  }).catch(() => { $('mode').textContent = 'addon fora do ar?'; $('mode').className = 'chip bad'; });
+
+  $('examples').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('type').value = b.dataset.type; $('id').value = b.dataset.id; search();
+  });
+  $('form').addEventListener('submit', e => { e.preventDefault(); search(); });
+
+  async function search(type = $('type').value, id = $('id').value.trim()) {
+    if (!id) return;
+    $('type').value = type; $('id').value = id;
+    const go = $('go'); go.disabled = true; go.textContent = 'Buscando…';
+    const t0 = performance.now();
+    let data, failure;
+    try {
+      const res = await fetch(`/painel/api/stream/${encodeURIComponent(type)}/${encodeURIComponent(id)}`);
+      data = await res.json();
+      if (!res.ok) failure = `HTTP ${res.status}`;
+    } catch (e) { failure = 'sem resposta do addon (conexão)'; }
+    const clientMs = Math.round(performance.now() - t0);
+    go.disabled = false; go.textContent = 'Buscar';
+    render(data, failure, clientMs);
+    remember(type, id, data, clientMs);
+  }
+
+  function render(data, failure, clientMs) {
+    $('diag').classList.remove('hidden'); $('results').classList.remove('hidden');
+    const body = $('diagBody'); body.replaceChildren();
+    const list = $('streams'); list.replaceChildren();
+    if (failure || !data || !data.report) {
+      body.append(el('div', 'error', failure || 'O addon respondeu sem relatório (erro interno; veja o log do servidor).'));
+      $('resultsTitle').textContent = 'Streams';
+      return;
+    }
+    const r = data.report, q = r.query;
+    const sum = el('div', 'summary',
+      el('strong', null, q ? `${q.title}${q.year ? ' (' + q.year + ')' : ''}${ep(q)}` : r.id),
+      chip(`${data.streams.length} stream${data.streams.length === 1 ? '' : 's'}`, data.streams.length ? 'ok' : 'warn'),
+      chip(`resposta ${ms(clientMs)}`), chip(`addon ${ms(r.totalMs)}`),
+      r.fromCache ? chip('veio do cache', 'ok') : null,
+      q ? chip(r.complete ? 'completo' : 'parcial (o resto completa o cache)', r.complete ? '' : 'warn') : null,
+      q ? chip(`${r.candidates}/${r.releases} releases aproveitados`) : null,
+      q ? el('span', 'muted mono', `${q.type} · ${r.id}`) : null);
+    body.append(sum);
+
+    const max = Math.max(1, r.meta.ms, ...r.sources.map(s => s.ms));
+    const n = c => `${c} release${c === 1 ? '' : 's'}`;
+    const rows = [['metadados', r.meta.error ? chip(r.meta.error, 'bad') : chip('título ok', 'ok'), r.meta.ms]];
+    for (const s of [...r.sources].sort((a, b) => a.id.localeCompare(b.id)))
+      rows.push([s.id, s.ok ? chip(n(s.count), s.count ? 'ok' : '') : chip(s.error || 'erro', 'bad'), s.ms]);
+    for (const id of r.pending || []) rows.push([id, chip('passou do prazo (segue em 2º plano)', 'warn'), r.totalMs]);
+    if (r.torbox) rows.push(['torbox', r.torbox.error ? chip(r.torbox.error, 'bad') : chip(`⚡${r.torbox.cached} em cache`, 'ok'), r.torbox.ms]);
+    const table = el('table', null, el('thead', null, el('tr', null, el('th', null, 'etapa'), el('th', null, 'resultado'), el('th', 'num', 'tempo'), el('th', 'barcell', ''))));
+    const tb = el('tbody');
+    for (const [name, res, t] of rows) {
+      const bar = el('div', 'bar'); bar.style.width = (t / max * 100).toFixed(1) + '%';
+      tb.append(el('tr', null, el('td', 'mono', name), el('td', null, res), el('td', 'num', r.fromCache && name !== 'metadados' && name !== 'torbox' ? ms(t) + ' *' : ms(t)), el('td', 'barcell', bar)));
+    }
+    table.append(tb);
+    if (q || r.meta.error) body.append(el('div', 'tablewrap', table));
+    if (r.fromCache) body.append(el('div', 'muted', '* tempos das fontes da busca original (esta resposta saiu do cache).'));
+    if (!q && !r.meta.error) body.append(el('div', 'muted', 'Nada buscado.'));
+    if (r.empty) body.append(el('div', 'empty', 'Vazio: ' + r.empty));
+    if (r.log) body.append(el('div', 'log', r.log));
+
+    $('resultsTitle').textContent = `Streams como o Nuvio recebe (${data.streams.length})`;
+    data.streams.forEach((s, i) => list.append(streamCard(s, r.items[i] || {}, i)));
+  }
+
+  function streamCard(s, it, i) {
+    const lang = it.audioPt ? chip('🇧🇷 áudio PT' + (it.ptFromPage ? ' (MediaInfo)' : ''), 'ok') : chip('💬 legenda PT' + (it.ptFromPage ? ' (MediaInfo)' : ''), 'warn');
+    const cache = it.cache === 'cached' ? chip('⚡ em cache', 'ok') : it.cache === 'uncached' ? chip('⏳ fora do cache', 'warn') : it.cache === 'missing-episode' ? chip('⚠️ sem o episódio', 'bad') : null;
+    const badges = el('div', 'badges', lang, cache, it.pack ? chip('📦 pacote') : null, it.resolution ? chip(it.resolution) : null,
+      it.sizeBytes ? chip(gb(it.sizeBytes)) : null, it.seeders !== undefined ? chip('👥 ' + it.seeders) : null, it.source ? chip('fonte: ' + it.source) : null);
+    let deliver;
+    if (s.url) {
+      const u = new URL(s.url, location.href);
+      deliver = el('div', 'deliver muted', 'url ', el('span', 'mono', u.origin + '/play/…'), ' (token assinado, vale 6 h)');
+    } else {
+      deliver = el('div', 'deliver muted', 'infoHash ', el('span', 'mono', s.infoHash || '—'), ' (o cliente acha o arquivo no debrid dele)');
+    }
+    const right = el('div', null, el('div', 'stitle', s.title || ''), badges, deliver);
+    if (torbox && s.url) {
+      const out = el('div', 'check hidden');
+      const btn = el('button', { type: 'button', text: 'Conferir /play (só leitura)' });
+      btn.style.marginTop = '8px';
+      btn.addEventListener('click', () => checkPlay(s.url, btn, out));
+      right.append(btn, out);
+    }
+    return el('div', 'stream', el('div', 'sname', `#${i + 1}\n${s.name || ''}`), right);
+  }
+
+  async function checkPlay(url, btn, out) {
+    const token = new URL(url, location.href).pathname.split('/play/')[1];
+    btn.disabled = true; btn.textContent = 'Conferindo…';
+    out.classList.remove('hidden'); out.replaceChildren();
+    const t0 = performance.now();
+    try {
+      const c = await (await fetch('/painel/api/play/' + encodeURIComponent(token))).json();
+      const kind = c.error ? 'bad' : c.wouldStatus === 302 ? 'ok' : 'warn';
+      const dl = el('dl');
+      const add = (k, v) => { if (v !== undefined && v !== null && v !== '') dl.append(el('dt', null, k), el('dd', null, v)); };
+      add('token', c.token === 'ok' ? 'ok' : c.token === 'expired' ? 'vencido' : 'inválido');
+      add('na conta', { ready: 'sim, pronto', preparing: 'sim, preparando', absent: 'não', expired: 'expirado (seria adicionado de novo)' }[c.account]);
+      add('em cache', c.cached === undefined ? undefined : c.cached ? 'sim' : 'não');
+      add('arquivo', c.file ? c.file.name : undefined);
+      add('tamanho', c.file && c.file.size ? gb(c.file.size) : undefined);
+      add('GET faria', c.wouldStatus ? String(c.wouldStatus) : undefined);
+      add('erro', c.error);
+      out.append(chip(c.says || '—', kind), dl, el('div', 'muted', `checagem em ${ms(Math.round(performance.now() - t0))}; nada foi adicionado nem pedido`));
+    } catch { out.append(el('div', 'error', 'Sem resposta do addon.')); }
+    btn.disabled = false; btn.textContent = 'Conferir /play (só leitura)';
+  }
+
+  function remember(type, id, data, clientMs) {
+    const r = data && data.report;
+    history.unshift({ type, id, label: r && r.query ? `${r.query.title}${ep(r.query)}` : id, n: data && data.streams ? data.streams.length : 0, ms: clientMs, at: new Date().toLocaleTimeString('pt-BR') });
+    history.splice(12);
+    const box = $('history'); box.replaceChildren();
+    for (const h of history) {
+      const b = el('button', { type: 'button' }, el('span', null, `${h.label} `, el('span', 'muted mono', `${h.type} ${h.id}`)), el('span', 'muted', `${h.n} · ${ms(h.ms)} · ${h.at}`));
+      b.addEventListener('click', () => search(h.type, h.id));
+      box.append(b);
+    }
+    $('historyCard').classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>
