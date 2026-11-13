@@ -14,7 +14,7 @@ const MARKS: Record<CacheMark, string> = {
  * Com `play`: url http do próprio addon (/play/<token>), sem infoHash, e o addon resolve o episódio.
  */
 export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark }) {
-  const idioma = c.audioPt ? '🇧🇷 Áudio PT' : '💬 Legenda PT';
+  const idioma = (c.audioPt ? '🇧🇷 Áudio PT' : '💬 Legenda PT') + (c.ptFromPage ? ' (MediaInfo)' : '');
   const pacote = c.pack ? '📦 Pacote da temporada' : '';
   const detalhes = [c.resolution, size(c.sizeBytes), c.seeders !== undefined ? `👥 ${c.seeders}` : '', c.source].filter(Boolean).join(' · ');
   return {

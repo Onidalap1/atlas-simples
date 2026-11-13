@@ -24,6 +24,11 @@ export interface Release {
   seeders?: number;
   /** Origem da fonte; quem preenche é a busca (a partir de `Source.origin`) ou o próprio parser. */
   origin?: Origin;
+  /**
+   * Indício lido da página da fonte (ex.: trilhas do MediaInfo), não do nome do release.
+   * Não é confirmação: o rank combina (áudio PT = nome || indício) e a saída diz de onde veio.
+   */
+  hints?: { audioPt?: boolean; subPt?: boolean; source: 'page-label' };
 }
 
 export interface Source {
@@ -42,4 +47,6 @@ export interface Candidate extends Release {
   resolution?: string;
   /** Pacote de temporada: o episódio precisa ser escolhido dentro do torrent. */
   pack: boolean;
+  /** O idioma mostrado (áudio ou legenda PT) veio só do indício da página, não do nome. */
+  ptFromPage?: boolean;
 }

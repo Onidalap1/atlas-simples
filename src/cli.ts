@@ -4,13 +4,14 @@ import { knaben } from './sources/knaben.js';
 import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
 import { comando } from './sources/comando.js';
+import { therarbg } from './sources/therarbg.js';
 import { setSourceLog } from './sources/http.js';
 import { setMetaLog } from './meta.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 
 const port = Number(process.env.PORT ?? 7100);
-const search = createSearch({ sources: [comando, knaben, apibay, nyaa] });
+const search = createSearch({ sources: [comando, therarbg, knaben, apibay, nyaa] });
 
 // A chave só existe aqui, vinda do ambiente. Nunca é impressa nem gravada.
 const key = process.env.TORBOX_API_KEY?.trim();

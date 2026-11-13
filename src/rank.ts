@@ -21,10 +21,14 @@ export function rank(releases: Release[], q: Query): Candidate[] {
     if (fit !== 'exact' && fit !== 'pack') continue;
     // Um post pode reunir vários arquivos (uma temporada por magnet): o nome do arquivo manda.
     if (r.detail && episodeFit(r.detail, q) === 'wrong') continue;
-    const { audioPt, subPt } = detectLanguage(`${r.title} ${r.detail ?? ''}`, r.origin);
+    // Nome do release primeiro; o indício da página (MediaInfo) só soma, nunca tira.
+    const byName = detectLanguage(`${r.title} ${r.detail ?? ''}`, r.origin);
+    const audioPt = byName.audioPt || !!r.hints?.audioPt;
+    const subPt = byName.subPt || !!r.hints?.subPt;
     if (!(audioPt || (q.type === 'anime' && subPt))) continue;
     seen.add(r.hash);
-    out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title) });
+    const ptFromPage = audioPt ? !byName.audioPt : !byName.subPt;
+    out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title), ...(ptFromPage ? { ptFromPage } : {}) });
   }
   return out
     .sort((a, b) =>
