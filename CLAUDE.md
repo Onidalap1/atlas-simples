@@ -35,6 +35,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 ## Mapa
 - `src/cli.ts` liga tudo · `server.ts` HTTP · `handler.ts` fluxo · `meta.ts` título/ano · `search.ts` busca paralela + cache
 - `rank.ts` filtra/ordena · `match.ts` obra/episódio · `language.ts` idioma · `format.ts` saída Stremio
+- `/painel` (teste, só leitura): página `painel.html` + `server.ts`; relatório por `runStream` (`handler.ts`), checagem do `/play` por `createPlayCheck` (`play.ts`)
 - Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`.
 
