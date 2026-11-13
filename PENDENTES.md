@@ -62,7 +62,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - **Evolução futura:** a mesma leitura de MediaInfo para Nyaa/anime quando o detalhe tiver esse bloco.
 - **Pronto quando:** o caso real aparece como áudio PT, `npm run check` verde e a medição dos 5 títulos está no `ESTADO.md`.
 
-## Frente E — validação HTTP e addon rodando na 7100 — não começada
+## Frente E — validação HTTP e addon rodando na 7100 — parte sem chave ✅ (13/11, ver `ESTADO.md`)
+- 🔶 **Corrigir:** 1ª busca após iniciar perde o Comando (7,5 s na 1ª conexão com DNS recuperado). Ideia: aquecer na partida (resolver o domínio do Comando por DoH e abrir conexão) sem bloquear o `listen`. Teste vermelho antes. Frente pequena para sessão de trabalho.
 - Validar por HTTP local (manifest, `/stream`, `/play`) e deixar `npm start` rodando na porta 7100 para o usuário testar no Nuvio. Neste Mac (pós-SSD) nada está rodando na 7100.
 - 👤 13/11: a chave atual do TorBox é temporária e **não será trocada agora** (o usuário troca quando quiser). Ela continua fora do agente: o usuário inicia o addon com `TORBOX_API_KEY=… npm start` no próprio terminal, e o agente valida por HTTP local e pelo log (regra do `CLAUDE.md`: agente não lê nem copia chave).
 

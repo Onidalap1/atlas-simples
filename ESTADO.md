@@ -62,6 +62,11 @@
   | Squid Game S03E01 | **1** áudio PT (MediaInfo); 1 DUAL só com legenda PT, escondido na série | 2 | 1,0 s |
 - 🔶 Só fixture: formatos de MediaInfo "Audio #2 / Language : Portuguese" e "Text #n"; aborto pelo `signal`. Sem 403/Cloudflare nas medições. ⛔ Não tocado em player.
 
+## Frente E — validação HTTP (13/11/2026, parte sem chave)
+- ✅ **HTTP local, sem TorBox** (porta 7101 temporária, depois parada): manifest ok (`Atlas Simples`, tipos movie/series/anime). Breaking Bad 2x3: **1ª consulta 0 streams em 7,8 s** (log `parcial`: Comando levou 7,5 s na 1ª conexão, com DNS recuperado via Google), **2ª consulta 2 streams PT em 1 ms** (cache). Com o DNS já quente: BB 2x4 2 streams 3,5 s · BB 3x1 2 streams 2,5 s · GoT 1x2 5 streams 3,5 s. Apothecary S03E01 como série (3,1 s) e como anime `kitsu:50021:1` (1,2 s): 2 streams cada, um deles "🇧🇷 Áudio PT (MediaInfo)" (caso `95c9aa`). Dark Knight: 0 de 162 (nenhum PT). Id inexistente: 0 streams com `metadados:SEM_TITULO` no log (vazio nunca esconde motivo).
+- ⚠️ **Lacuna nova:** a 1ª busca depois de iniciar perde o Comando (DNS recuperado + conexão fria > prazo). Ver `PENDENTES.md`.
+- ⏳ Falta: modo TorBox (⚡ no `/stream`, `/play`) com o addon iniciado pelo usuário com a chave, e deixar rodando na 7100.
+
 ## Ponto de parada (13/11/2026, sessão mestre)
 Frentes A, B, C e **D (TheRARBG)** no `main`, ✅ `npm run check` verde (154 testes; Node 22 do Homebrew, keg-only: `/opt/homebrew/opt/node@22/bin`). **Próximo:** E (validação HTTP e addon na 7100; o usuário inicia com a chave do TorBox no próprio terminal, ver `PENDENTES.md`), depois F.
 
