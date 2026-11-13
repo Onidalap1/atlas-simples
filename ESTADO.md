@@ -116,7 +116,7 @@
 - ❓ **Não testado:** a chamada real ao TMDB (sem chave aqui). Falta o usuário guardar a chave (`security add-generic-password -a "$USER" -s atlas-simples-tmdb -w`), reiniciar e ver tt0468569 no painel.
 
 ## Ponto de parada (13/11/2026, sessão mestre)
-Frentes A–E, aquecimento, **F1 RedeTorrents** e **F3 painel** no `main`, ✅ `npm run check` verde (205 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 6 fontes; painel em `/painel`. BluDV ⛔ bloqueado (desafio JS do Cloudflare; sem fonte). **Frente G (título PT pelo TMDB) pronta na branch `claude/frente-tmdb-35ea0c`** (219 testes; falta a mestre juntar e o usuário guardar a chave do TMDB no Chaveiro para o teste real). Falta o usuário tocar no Nuvio.
+Frentes A–E, aquecimento, **F1 RedeTorrents**, **F3 painel** e **G título PT (TMDB)** no `main`, ✅ `npm run check` verde (219 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 6 fontes; painel em `/painel`. TMDB **desligado até o usuário guardar a chave** (`atlas-simples-tmdb` no Chaveiro); depois a mestre reinicia a 7100 e confere tt0468569 com a chamada real. BluDV ⛔. **Próximo:** conferir TMDB real; depois escolher (anime, `/subtitles`, nova fonte BR, chave de acesso na URL); falta o usuário tocar no Nuvio.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
