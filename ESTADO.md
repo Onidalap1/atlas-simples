@@ -4,6 +4,7 @@
 
 **Fontes:**
 - Comando (filmes e séries, português) — HTML do WordPress, magnet direto no post. Domínio configurável: `COMANDO_URL`.
+- RedeTorrents (`REDETORRENTS_URL`) e **Baixe Torrent** (`BAIXETORRENT_URL`, frente K) — brasileiras, filmes e séries.
 - Knaben e ApiBay (filmes/séries), Nyaa e **Aniraws** (anime; Aniraws também série) — internacionais; só aparece o que tiver indicação de português (no Aniraws, as trilhas lidas do arquivo).
 
 ## Dois modos (contrato em `test/contrato-nuvio.test.ts`)
@@ -164,10 +165,40 @@
 
 - ✅ **Mestre, 7100 (rede do trabalho, 13/11):** manifest com `stream` + `subtitles`; sem chave 404. BB 2x3 13 legendas (5 pt-BR) 352 ms · Batman 12 (6 pt-BR) 96 ms, `.srt` aberto em UTF-8 com acentos certos · Apothecary `kitsu:50021:1` 0 (o provedor não tem PT). Streams sem mudança (BB 2 PT). Chave fora do log.
 
+## Baixe Torrent — frente K (13/11/2026, branch `claude/frente-fonte-br-843e5d`)
+- 👤 **Escolha do usuário** (13/11): Baixe Torrent, entre as candidatas medidas (recomendação era nenhuma; ver `PENDENTES.md`).
+- **Levantamento** (GET simples pelo caminho das fontes, DoH quando o DNS da operadora falha; sem navegador):
+  | Site | Acesso | Por que entra/sai |
+  |---|---|---|
+  | HDRTorrents `hdrtorrents.net` | ✅ 200 | mesmo molde e mesmos hashes da RedeTorrents: 18 PT, **0 novos** |
+  | Torrent dos Filmes `torrentdosfilmes-v2.xyz` | ✅ 200 (só o beacon `challenge-platform`, sem desafio) | 21 PT, **0 novos**, ~3 s |
+  | **Baixe Torrent** `www.baixetorrent.org` | ✅ 200 | **6 novos** (abaixo); `torrentsfilmehds.org` é espelho (mesmos posts/hashes) |
+  | Starck `starckfilmes-v30.com` | ✅ 200 | magnet do post atrás do encurtador `filmedl.com` (só a home tem magnet): fora |
+  | Vaqueiro `vaqueirofilmes.com` | ✅ 200 | post sem magnet no HTML: fora |
+  | Apache `apachetorrents.com` | ✅ 200 | busca `?s=` não lista resultado no HTML: fora |
+  | BluDVPlay `bludvplay2.xyz` | ⛔ 403 desafio JS | fora |
+  | lapumia, ondebaixa, torrentfilmes.vip, wolverdon, comandotorrents.org | ⛔ sem rota/DNS/certificado | fora |
+- **Como o site é:** WordPress com tema próprio; ~700 KB por página (CSS embutido; `<noscript>` "JavaScript necessário" é só aviso, o HTML vem completo). Busca `?s=` → `article.movie-card` (título PT + ano real no selo; **o ano no endereço é o da publicação**). Post: `h1` (nome PT + ano), "Título original: X", magnets com rótulo no `h3` anterior ou no próprio botão ("🧲 S01/S08.1080p | 74.6 GB | Dual Áudio"); hash às vezes em base32; `dn` vazio. Parágrafo de SEO escondido (`font-size: 0`) ignorado.
+- **Fonte** `src/sources/baixetorrent.ts` (brasileira, filmes e séries, `warm`, `BAIXETORRENT_URL`): busca pelo título e por cada título PT em paralelo; até 4 posts; "S01/S08" vira "S01-S08" (senão o rank leria só a 1ª temporada); título do release com o original na frente quando o nome PT difere (casa sem o TMDB); post cujo "Título original" tem palavra a mais (derivado "Stranger Things: Tales from ’85") fica de fora.
+- ✅ **Rede real, só a fonte** (PT após o rank · hashes novos em relação a Comando + RedeTorrents · tempo):
+  | Título | PT | Novos | Tempo |
+  |---|---|---|---|
+  | Breaking Bad S02E03 | 2 pacotes 2ª temp. 1080p | **1** (MKV 9 GB) | 1,7 s |
+  | Game of Thrones S01E02 | 6 pacotes 1ª–8ª 1080p (35–109 GB) | **5** | 1,6 s |
+  | The Dark Knight (com o título PT) | 0 — o site não tem | 0 | 1,1 s |
+  | El Camino | 1 (1080p) | 0 | 1,6 s |
+  | Oppenheimer | 0 — o site não tem | 0 | 1,1 s |
+  | Deadpool & Wolverine | 3 (2160p, 1080p ×2) | 0 | 2,1 s |
+  | Stranger Things S04E01 | 2 pacotes (Parte 1 e 2) | 0 | 2,3 s |
+- ✅ **Ponta a ponta** (`PORT=7110 ./scripts/iniciar.sh`, TorBox e TMDB ligados, depois parado; 7100 intocada): log `aquecimento: baixetorrent 615ms`. BB 2x3 3 streams (1 Baixe Torrent) 4,7 s · GoT 1x2 10 (5 Baixe Torrent, ⚡ em cache) 4,2 s · Deadpool 12 (3) 5,1 s · El Camino 5 (0: o hash dele já vem da RedeTorrents) 5,5 s · Batman 2 5,0 s. Todos `url` `/play`, sem `infoHash`. Nenhum `/play` chamado.
+- 🔶 **Só fixture** (`test/baixetorrent.test.ts`, 20 testes): rótulo "Legendado", card de outro domínio, uma busca falhar, aborto pelo `signal`, 403 → `BLOQUEADO`, derivado fora. ⛔ Não tocado em player. ⚠️ Pacotes de série completa são enormes (até 109 GB); com TorBox e cache, o `/play` escolhe o episódio.
+
 ## Ponto de parada (13/11/2026 ~13h, sessão mestre — Mac desligado para ir ao trabalho)
 ## Ponto de parada (13/11/2026 ~21h, sessão mestre)
 Frentes A–J (sem BluDV ⛔) no `main`: RedeTorrents, painel, TMDB (ligado), chave de acesso, anime (Aniraws) e **legendas PT (`/subtitles`, OpenSubtitles v3)**. ✅ `npm run check` verde (266 testes). Addon rodando na 7100 por `scripts/iniciar.sh`; tudo exige `/<chave>/…`; links por `npm run endereco`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado, legenda PT). **Próximo:** escolher (nova fonte BR, ou outra).
 Frentes A–I (sem BluDV ⛔) no `main`: RedeTorrents, painel, título PT (TMDB, ligado), chave de acesso e **anime (Aniraws: áudio + legenda PT)**. ✅ `npm run check` verde (251 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 7 fontes; tudo exige `/<chave>/…` (só `/health` aberto); links por `npm run endereco` no terminal do usuário. **Falta o usuário reinstalar no Nuvio do Windows** e tocar um episódio (série e anime dublado). **Próximo:** escolher (`/subtitles`, nova fonte BR).
+
+**Frente K (Baixe Torrent, 13/11):** pronta na branch `claude/frente-fonte-br-843e5d` (check verde, 286 testes; real na 7110: BB 2x3 +1, GoT +5 streams). Falta a mestre juntar e reiniciar a 7100.
 
 **Frente J (legendas PT, 13/11):** pronta na branch `claude/frente-legendas-791482` (check verde, 266 testes; real na 7109: BB 2x3 13 e Batman 12 legendas PT). Falta a mestre juntar e reiniciar a 7100; depois o usuário reinstala no Nuvio do Windows para ver as legendas.
 
@@ -186,7 +217,7 @@ Frentes A–I (sem BluDV ⛔) no `main`: RedeTorrents, painel, título PT (TMDB,
 
 ## Próximos passos (em ordem)
 1. Usuário toca um episódio no Nuvio (modo TorBox).
-2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV ⛔ (Cloudflare).
+2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV ⛔ (Cloudflare), Baixe Torrent ✅ (frente K).
 3. Título em português (TMDB pt-BR) para casar filmes brasileiros — precisa de decisão sobre a chave.
 4. ✅ Acesso fechado com chave na URL (frente H). Fora de casa ainda falta HTTPS.
 5. Anime: ✅ Aniraws (frente I, áudio + legenda PT); AnimeTosho sem ganho. 6. Legendas (`/subtitles`).
