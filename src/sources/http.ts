@@ -1,3 +1,4 @@
+import { lookup } from 'node:dns/promises';
 import { createSourceNetwork } from './network.js';
 
 /** Falha de uma fonte com rótulo seguro para o log: BLOQUEADO (403), HTTP_503, RESPOSTA_GRANDE... */
@@ -14,6 +15,9 @@ export function setSourceLog(fn: ((line: string) => void) | undefined) { log = f
 const network = createSourceNetwork({
   onRecover: (host, provider) => log?.(`dns: ${host} recuperado via ${provider}`),
   onReset: (host, step) => log?.(`rede: ${host} ECONNRESET, tentando ${step}`),
+  // getaddrinfo com limite: se a operadora demorar mais de 1 s (medido: ~3 s para dizer ENOTFOUND), vai ao DoH.
+  systemLookup: host => lookup(host),
+  onSlowDns: (host, ms) => log?.(`dns: ${host} lento (>${ms}ms), recuperando via DoH`),
 });
 export const sourceFetch: typeof fetch = network.fetch;
 
