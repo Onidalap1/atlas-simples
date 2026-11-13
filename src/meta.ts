@@ -2,10 +2,10 @@ import type { Query } from './types.js';
 import type { ParsedId } from './ids.js';
 import { createSourceNetwork } from './sources/network.js';
 import { describeFailure } from './failure.js';
-import { usableAltTitle } from './match.js';
+import { normalize, usableAltTitle } from './match.js';
 
 type Fetcher = typeof fetch;
-const cache = new Map<string, { title: string; year?: number; at: number }>();
+const cache = new Map<string, { title: string; year?: number; aliases?: string[]; at: number }>();
 const DAY = 24 * 60 * 60 * 1000;
 /** 1ª tentativa e a nova tentativa (mais curta). O handler ainda limita tudo pelo prazo dele. */
 const ATTEMPTS_MS = [2500, 1500];
@@ -29,7 +29,7 @@ export class MetaError extends Error {
   constructor(readonly code: string) { super(code); this.name = 'MetaError'; }
 }
 
-type Meta = { name?: string; year?: string; releaseInfo?: string };
+type Meta = { name?: string; year?: string; releaseInfo?: string; aliases?: unknown };
 
 /** Uma busca do JSON com nova tentativa curta para prazo/rede/5xx. 4xx e "sem título" não repetem. */
 async function fetchMeta(url: string, signal: AbortSignal, f: Fetcher, attemptsMs: number[]): Promise<Meta> {
@@ -47,6 +47,25 @@ async function fetchMeta(url: string, signal: AbortSignal, f: Fetcher, attemptsM
     return meta;
   }
   throw last;
+}
+
+/**
+ * Outros nomes do anime no Kitsu ("The Apothecary Diaries Season 3"): só escrita latina, específicos
+ * (`usableAltTitle`: 2+ palavras, 8+ letras), sem repetir o título, no máximo 3. Releases de grupos como
+ * ToonsHub só trazem o nome em inglês.
+ */
+function kitsuAliases(meta: Meta, title: string): string[] {
+  if (!Array.isArray(meta.aliases)) return [];
+  const seen = new Set([normalize(title)]), out: string[] = [];
+  for (const a of meta.aliases) {
+    if (typeof a !== 'string' || /[^\u0000-\u024f\u2000-\u206f×]/.test(a)) continue; // fora do latim (ex.: 俺だけ…, 나 혼자만…)
+    const n = normalize(a);
+    if (seen.has(n) || !usableAltTitle(a, title)) continue;
+    seen.add(n);
+    out.push(a.replace(/\s+/g, ' ').trim());
+    if (out.length === 3) break;
+  }
+  return out;
 }
 
 /** TMDB (título pt-BR). A chave vem só do cli (TMDB_API_KEY); nunca vai para log, erro nem URL logada. */
@@ -120,13 +139,13 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
       : `https://anime-kitsu.strem.fun/meta/anime/kitsu:${id.id}.json`;
     const meta = await fetchMeta(url, signal, f, attemptsMs);
     const year = Number(/\d{4}/.exec(meta.year ?? meta.releaseInfo ?? '')?.[0]) || undefined;
-    hit = { title: meta.name!, year, at: Date.now() };
+    hit = { title: meta.name!, year, ...(id.kind === 'kitsu' ? { aliases: kitsuAliases(meta, meta.name!) } : {}), at: Date.now() };
     cache.set(key, hit);
   }
   const title = hit.title;
   const altTitles = (await pt).filter(t => usableAltTitle(t, title));
   const alt = altTitles.length ? { altTitles } : {};
-  if (id.kind === 'kitsu') return { type: 'anime', id: key, title, year: hit.year, episode: id.episode ?? 1 };
+  if (id.kind === 'kitsu') return { type: 'anime', id: key, title, ...(hit.aliases?.length ? { aliases: hit.aliases } : {}), year: hit.year, episode: id.episode ?? 1 };
   if (id.season !== undefined) return { type: 'series', id: id.id, title, ...alt, year: hit.year, season: id.season, episode: id.episode };
   return { type: 'movie', id: id.id, title, ...alt, year: hit.year };
 }

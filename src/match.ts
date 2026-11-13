@@ -1,25 +1,38 @@
 import type { Query } from './types.js';
 
+// "×" (SPY×FAMILY) vira " x ", como os releases escrevem ("SPY x FAMILY"); apóstrofo some ("Journey's" = "Journeys").
 export const normalize = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  s.replace(/×/g, ' x ').replace(/['’]/g, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const contains = (r: string, w: string) => !!w && (r.startsWith(w + ' ') || r === w || r.includes(' ' + w + ' '));
 
-// Kitsu tem um id por temporada e põe a temporada no título: "Kusuriya no Hitorigoto 3rd Season".
-const WANTED_SEASON = /^(.+?)\s+(?:(\d{1,2})(?:st|nd|rd|th)\s+season|season\s+(\d{1,2}))$/;
+// Kitsu tem um id por temporada e põe a temporada no título: "Kusuriya no Hitorigoto 3rd Season",
+// às vezes com subtítulo depois: "Ore dake Level Up na Ken: Season 2 - Arise from the Shadow".
+const WANTED_SEASON = /^(.+?)\s+(?:(\d{1,2})(?:st|nd|rd|th)\s+season|season\s+(\d{1,2}))(?:\s.*)?$/;
 const RELEASE_SEASON = /\bs(\d{1,2})(?:\s?e\d{1,3}|\b)|\b(\d{1,2})(?:st|nd|rd|th) season\b|\bseason (\d{1,2})\b/g;
+
+/** Nome base e temporada de um título com temporada ("X 3rd Season" → X, 3). Já normalizado. */
+export function splitSeason(title: string): { base: string; season?: number } {
+  const w = normalize(title), m = WANTED_SEASON.exec(w);
+  return m ? { base: m[1]!, season: +(m[2] ?? m[3]!) } : { base: w };
+}
 
 /**
  * O release fala da obra pedida? Compara o título normalizado no início do nome.
  * Título com temporada ("X 3rd Season", "X Season 3") também casa com "X" quando o release
- * marca essa mesma temporada (S03E01, Season 3, 3rd Season); sem marca de temporada, não casa.
+ * marca essa mesma temporada (S03E01, Season 3, 3rd Season); sem marca de temporada, não casa;
+ * marca SxxEyy de OUTRA temporada no nome tira o release.
  */
 export function titleMatches(release: string, wanted: string): boolean {
   const r = normalize(release), w = normalize(wanted);
+  const { base, season } = splitSeason(wanted);
+  // "Kaiju No 8 S04E01 … (Kaijuu 8-gou 2nd Season)": marca SxxEyy de outra temporada contradiz o nome (era um especial).
+  if (season !== undefined) {
+    const marks = [...r.matchAll(/\bs(\d{1,2}) ?e\d{1,3}\b/g)].map(x => +x[1]!);
+    if (marks.length && !marks.includes(season)) return false;
+  }
   if (contains(r, w)) return true;
-  const m = WANTED_SEASON.exec(w);
-  if (!m || !contains(r, m[1]!)) return false;
-  const season = +(m[2] ?? m[3]!);
+  if (season === undefined || !contains(r, base)) return false;
   return [...r.matchAll(RELEASE_SEASON)].some(x => +(x[1] ?? x[2] ?? x[3]!) === season);
 }
 
@@ -41,6 +54,8 @@ const YEAR = /\b(?:19|20)\d{2}\b/g;
  */
 export function matchesWork(release: string, q: Query): boolean {
   if (titleMatches(release, q.title)) return true;
+  // Apelidos do Kitsu (anime): mesma regra do título, já filtrados por `usableAltTitle` no meta.ts.
+  if (q.aliases?.some(a => titleMatches(release, a))) return true;
   if (!q.altTitles?.length) return false;
   const r = normalize(release);
   const byAlt = q.altTitles.some(alt => {

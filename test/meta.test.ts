@@ -87,3 +87,16 @@ describe('DNS sobre HTTPS dos metadados: só os dois hosts, TorBox nunca', () =>
     expect(r.resolve).not.toHaveBeenCalled();
   });
 });
+
+describe('metadados: apelidos do anime (Kitsu)', () => {
+  it('guarda até 3 apelidos latinos e específicos; IMDb não ganha apelidos', async () => {
+    const meta = { name: 'Ore dake Level Up na Ken: Season 2 - Arise from the Shadow', year: '2025', aliases: [
+      'Solo Leveling Season 2 -Arise from the Shadow-', 'Ore dake Level Up na Ken: Season 2 - Arise from the Shadow',
+      'Na Honjaman Level Up 2', '나 혼자만 레벨업 2', '俺だけレベルアップな件 第2期', 'Solo', 42, 'Solo Leveling 2', 'Mais Um Nome Longo'] };
+    const f = vi.fn(async () => Response.json({ meta }));
+    const q = await resolveQuery('anime', { kind: 'kitsu', id: '48671', episode: 1 }, AbortSignal.timeout(2000), f as typeof fetch);
+    expect(q).toMatchObject({ type: 'anime', episode: 1, aliases: ['Solo Leveling Season 2 -Arise from the Shadow-', 'Na Honjaman Level Up 2', 'Solo Leveling 2'] });
+    const s = await resolveQuery('series', { kind: 'imdb', id: 'tt21209876', season: 2, episode: 1 }, AbortSignal.timeout(2000), f as typeof fetch);
+    expect(s.aliases).toBeUndefined();
+  });
+});
