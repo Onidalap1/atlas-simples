@@ -26,6 +26,11 @@ interface Options {
 /** TorBox nunca passa por aqui, nem se alguém o puser em `hosts`. */
 const NEVER = /(^|\.)torbox\.app$/i;
 const RESET_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+/**
+ * Host que já precisou de DoH fica lembrado por 30 min desde o último uso (não só pelo TTL do DNS):
+ * medido na rede do usuário, o getaddrinfo às vezes leva ~3 s só para dizer ENOTFOUND.
+ */
+const KNOWN_MS = 30 * 60_000;
 
 /** A conexão caiu antes da resposta (reset, socket fechado do outro lado)? Olha dentro de `cause` e de `errors`. */
 export function connectionReset(error: unknown, depth = 0): boolean {
@@ -152,9 +157,17 @@ export function createSourceNetwork(options: Options = {}) {
       catch (error) { if (!dnsFailure(error, url.hostname)) throw error; } // só DNS; 403, certificado e recusa passam direto
     }
     init?.signal?.throwIfAborted();
-    const answer = await withAbort(resolve(url.hostname), init?.signal);
+    let answer: DnsAnswer;
+    try { answer = await withAbort(resolve(url.hostname), init?.signal); }
+    catch (error) {
+      // DoH fora do ar numa janela "conhecida": a rede pode ter voltado, tenta o DNS normal.
+      if (!known || init?.signal?.aborted) throw error;
+      recoveredUntil.delete(url.hostname);
+      return request(input, init);
+    }
+    recoveredUntil.delete(url.hostname); // reinsere no fim: o limite de 256 descarta o menos usado
     if (recoveredUntil.size >= 256) recoveredUntil.delete(recoveredUntil.keys().next().value!);
-    recoveredUntil.set(url.hostname, now() + answer.ttl * 1000);
+    recoveredUntil.set(url.hostname, now() + Math.max(answer.ttl * 1000, KNOWN_MS));
     const send = (dispatcher: Agent) => request(input, { ...init, dispatcher } as RequestInit);
     try { return await send(agent); }
     catch (error) {

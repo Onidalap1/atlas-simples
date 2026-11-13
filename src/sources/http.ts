@@ -17,6 +17,16 @@ const network = createSourceNetwork({
 });
 export const sourceFetch: typeof fetch = network.fetch;
 
+/**
+ * Aquecimento: um HEAD na origem pelo mesmo caminho das fontes. Se o DNS da rede falhar, já recupera por DoH
+ * e deixa o host lembrado (network.ts), então a 1ª busca não paga o getaddrinfo lento. Só leitura; 403 vira BLOQUEADO.
+ */
+export async function warmOrigin(origin: string, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<void> {
+  const res = await f(new URL('/', origin), { method: 'HEAD', signal, headers: { 'User-Agent': 'AtlasSimples/0.1' } });
+  await res.body?.cancel();
+  if (res.status === 403) throw new SourceError('BLOQUEADO');
+}
+
 /** GET com prazo próprio e limite de tamanho. Nada de navegador nem de contornar bloqueio (403 vira BLOQUEADO). */
 export async function getText(url: string, signal: AbortSignal, accept = '*/*', maxBytes = 3_000_000, f: typeof fetch = sourceFetch): Promise<string> {
   const res = await f(url, { signal, headers: { Accept: accept, 'User-Agent': 'AtlasSimples/0.1' } });

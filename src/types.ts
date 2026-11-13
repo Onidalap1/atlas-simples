@@ -38,6 +38,8 @@ export interface Source {
   /** Brasileira ou internacional; sem isso, internacional (regra mais estrita). */
   origin?: Origin;
   search(query: Query, signal: AbortSignal): Promise<Release[]>;
+  /** Opcional: preparar DNS/conexão na partida (só leitura, GET/HEAD). Falha não derruba nada. */
+  warm?(signal: AbortSignal): Promise<void>;
 }
 
 /** Um resultado já avaliado, pronto para mostrar. */
