@@ -63,6 +63,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 
 ## Frente E — validação HTTP e addon rodando na 7100 — não começada
 - Validar por HTTP local (manifest, `/stream`, `/play`) e deixar `npm start` rodando na porta 7100 para o usuário testar no Nuvio. Neste Mac (pós-SSD) nada está rodando na 7100.
+- 👤 13/11: a chave atual do TorBox é temporária e **não será trocada agora** (o usuário troca quando quiser). Ela continua fora do agente: o usuário inicia o addon com `TORBOX_API_KEY=… npm start` no próprio terminal, e o agente valida por HTTP local e pelo log (regra do `CLAUDE.md`: agente não lê nem copia chave).
 
 ## Etapa 2 — Título em português
 - ❓ Chave gratuita do TMDB (pt-BR) para casar filmes que os sites publicam com nome em português.
