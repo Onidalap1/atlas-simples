@@ -10,6 +10,7 @@
   "scripts": {
     "start": "tsx src/cli.ts",
     "endereco": "tsx scripts/endereco.ts",
+    "teste-nuvio": "tsx src/teste-nuvio.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test"

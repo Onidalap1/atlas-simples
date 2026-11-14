@@ -5,7 +5,7 @@ import { createPlay, createPlayCheck } from './play.js';
 import { describeFailure } from './failure.js';
 import { stripAccessKey } from './access.js';
 
-const manifest = {
+export const manifest = {
   id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas Simples',
   description: 'Episódio certo, português primeiro.',
   resources: ['stream', 'subtitles'], types: ['movie', 'series', 'anime'], idPrefixes: ['tt', 'kitsu'], catalogs: [],

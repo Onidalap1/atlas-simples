@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env
 *.local.json
+.teste-nuvio/
+teste-nuvio.log
