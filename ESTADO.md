@@ -5,7 +5,6 @@
 **Fontes:**
 - **Brasileiras** (filmes, séries; anime só pela `asImdb`): Comando (API REST do WordPress; `COMANDO_URL`), RedeTorrents (`REDETORRENTS_URL`), Baixe Torrent (`BAIXETORRENT_URL`).
 - **Internacionais:** TheRARBG, Knaben e ApiBay (filmes/séries), Nyaa e Aniraws (anime; Aniraws também série). Só aparece o que tiver indicação de português (Aniraws: trilhas lidas do arquivo; Nyaa: nome + `Audio:/Subtitles:` da página).
-- Knaben e ApiBay (filmes/séries), Nyaa e **Aniraws** (anime; Aniraws também série) — internacionais; só aparece o que tiver indicação de português (no Aniraws, as trilhas lidas do arquivo).
 
 ## Dois modos (contrato em `test/contrato-nuvio.test.ts`)
 | | Sem `TORBOX_API_KEY` | Com `TORBOX_API_KEY` |
