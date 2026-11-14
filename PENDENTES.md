@@ -171,6 +171,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 14/11: no dia a dia abre mais **séries e filmes** (anime também pesa muito): bateria e fontes BR/internacionais de filme/série seguem prioridade junto com anime.
 - 👤 14/11: o que mais irritou = **versões repetidas** (várias da mesma fonte/resolução, ex. "6 versões em 1080 da mesma fonte"). Próxima frente candidata: agrupar variantes.
 - 👤 14/11: o que não toca (⏳ fora do cache, ⚠️ sem o episódio) **fica na lista, marcado e no fim**; ⚡ primeiro. Hoje o rank corta em 12 antes do `cacheMarks` (`handler.ts:159/164`): a frente tem de reordenar depois da marca e não perder ⚡ no corte.
+- 👤 14/11: **filme e série (não anime) também mostram legenda PT, abaixo do dublado** (hoje só anime: `acceptsSubPt` em `match.ts`). Só marca explícita de legenda PT conta; nunca rotular como áudio PT.
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
