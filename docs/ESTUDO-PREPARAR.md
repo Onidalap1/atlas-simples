@@ -29,6 +29,12 @@ Pedido 👤 14/11: clicar num "⏳ fora do cache" faz o TorBox baixar. Até o us
 7. 🔶 **O que baixar**: só o que o usuário clicou (nunca pré-baixar o próximo episódio). Pacote de temporada baixa inteiro (o TorBox não baixa um arquivo só): o aviso pode dizer o tamanho.
 8. 🔶 **Trackers no magnet**: o token não leva trackers; acrescentar uma lista pública fixa melhora torrent pouco semeado. Frente pequena se a medição mostrar "metaDL" parado.
 
-## 4. Testes reais pendentes (cada um com OK 👤, um por vez)
+## 4. Teste real 1 (14/11, 13:59, OK 👤, porta 7122, nunca a 7100)
+- Alvo: Ruptura S01E03 720p legendado (RedeTorrents, ⏳). Os ⏳ achados em títulos populares tinham 0–2 seeders (TPB); as fontes BR não informam seeders.
+- Resultado: o GET respondeu **503 "Já há 2 downloads…" com `Retry-After: 300`** e **não adicionou nada** (sem `createtorrent`, registro vazio).
+- Por quê: a conta tem **7 itens `incomplete` (present=false, finished=false)**, que a regra conta como ativos. Não se sabe se o TorBox conta esses como slot ocupado 🔶. Ninguém mexeu neles (proibido).
+- Não medido ainda: progresso/eta reais, tempo até pronto, o que o Nuvio mostra com o 503.
+
+## 5. Testes reais pendentes (cada um com OK 👤, um por vez)
 1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
 2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).

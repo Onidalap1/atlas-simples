@@ -92,8 +92,15 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
         // Fora do cache com ATLAS_PREPARE: um add por hash (lembrado 6 h) e no máximo `limit` ativos na conta.
         const at = asked.get(c.h);
         if (at !== undefined && now() - at < ASKED_TTL_MS) { log(c, 'preparando (já pedido)'); return preparingMessage(); }
-        const busy = (await o.torbox.account()).filter(active).length;
-        if (busy >= limit) { log(c, `fila cheia (${busy})`); return full; }
+        const list = (await o.torbox.account()).filter(active);
+        const busy = list.length;
+        if (busy >= limit) {
+          // Só rótulos seguros (estado/flags), nunca nome: para ver o que a conta tem "ativo".
+          const kinds = new Map<string, number>();
+          for (const t of list) { const k = `${t.state ?? '?'}/p=${t.present ?? '?'}/f=${t.finished ?? '?'}`; kinds.set(k, (kinds.get(k) ?? 0) + 1); }
+          log(c, `fila cheia (${busy}: ${[...kinds].map(([k, n]) => `${k}×${n}`).join(', ')})`);
+          return full;
+        }
       }
       let added: { torrentId?: number; queued?: boolean };
       try { added = await o.torbox.add(c.h, !o.prepare); }
