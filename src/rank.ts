@@ -1,5 +1,5 @@
 import type { Candidate, Query, Release } from './types.js';
-import { detectLanguage, detectResolution } from './language.js';
+import { detectLanguage, detectResolution, fileDeniesPt } from './language.js';
 import { episodeFit, matchesWork, numberedByImdb } from './match.js';
 
 const RES_SCORE: Record<string, number> = { '2160p': 4, '1080p': 3, '720p': 2, '480p': 1 };
@@ -27,8 +27,12 @@ export function rank(releases: Release[], q: Query): Candidate[] {
     const fit = byTitle === 'unknown' && rq.type !== 'movie' ? byDetail : byTitle;
     if (fit !== 'exact' && fit !== 'pack') continue;
     // Nome do release primeiro; o indício da página (MediaInfo) só soma, nunca tira.
-    const byName = detectLanguage(`${r.title} ${r.detail ?? ''}`, r.origin);
-    const audioPt = byName.audioPt || !!r.hints?.audioPt;
+    const name = `${r.title} ${r.detail ?? ''}`;
+    // Fonte brasileira: o "Dual Áudio" do post vale para o post todo, mas o nome do arquivo (dn/rótulo do
+    // magnet) manda quando diz outra coisa (Thunderbolts* do Comando: YTS e ENG.LATINO num post "Dual").
+    const fileSaysNoPt = r.origin === 'brasileira' && [r.detail, r.file].some(f => !!f && fileDeniesPt(f, name));
+    const byName = fileSaysNoPt ? { ...detectLanguage(name, r.origin), audioPt: false } : detectLanguage(name, r.origin);
+    const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
     if (!(audioPt || (q.type === 'anime' && subPt))) continue;
     seen.add(r.hash);

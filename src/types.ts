@@ -33,6 +33,11 @@ export interface Release {
   title: string;
   /** Rótulo do arquivo/magnet quando difere do título (ex.: "[1080p]"). */
   detail?: string;
+  /**
+   * Nome do arquivo (dn do magnet) quando a fonte o tem e ele não está em `detail`. Só para o idioma:
+   * idiomas sem PT ou YTS no arquivo negam o "Dual Áudio" do post (`fileDeniesPt`, frente R).
+   */
+  file?: string;
   hash: string; // infoHash em minúsculas
   magnet: string;
   source: string;

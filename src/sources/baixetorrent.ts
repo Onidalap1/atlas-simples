@@ -102,7 +102,9 @@ export function parsePost(html: string, post: Pick<PostLink, 'title'>): Post {
     if (!hash || seen.has(hash)) return;
     seen.add(hash);
     const label = cleanLabel($(el).text()) || heading;
-    releases.push({ title, ...(label ? { detail: label } : {}), hash, magnet, source: 'BaixeTorrent', origin: 'brasileira' });
+    let file: string | undefined;
+    try { file = new URL(magnet).searchParams.get('dn')?.trim() || undefined; } catch { /* sem dn */ }
+    releases.push({ title, ...(label ? { detail: label } : {}), ...(file ? { file } : {}), hash, magnet, source: 'BaixeTorrent', origin: 'brasileira' });
   });
   return { ...(original ? { original } : {}), releases };
 }
