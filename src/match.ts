@@ -54,14 +54,24 @@ export function titleMatches(release: string, wanted: string): boolean {
 
 /**
  * Título alternativo (pt-BR) bom para buscar e casar: diferente do original e específico.
- * Uma palavra só ("Ela", "Nós", "Corra!") casaria com qualquer coisa: fica de fora.
+ * Uma palavra curta ("Ela", "Nós", "Corra!") casaria com qualquer coisa: fica de fora. Uma palavra com 6+ letras
+ * ("Interestelar", "Pecadores", "Wandinha": frente Q) entra, mas só casa com guarda (`matchesWork`).
  */
 export function usableAltTitle(alt: string, original: string): boolean {
   const a = normalize(alt);
-  return a !== normalize(original) && a.split(' ').length >= 2 && a.length >= 8;
+  if (a === normalize(original)) return false;
+  return a.includes(' ') ? a.length >= 8 : a.length >= 6;
 }
 
 const YEAR = /\b(?:19|20)\d{2}\b/g;
+
+/**
+ * Anos aceitos para o filme: o do Cinemeta e o do TMDB quando diferem (frente Q: Cidade de Deus é 2004 no Cinemeta,
+ * estreia nos EUA, e 2002 no TMDB e nos releases).
+ */
+export const yearsOf = (q: Query): number[] => (q.year === undefined ? [] : [q.year, ...(q.altYears ?? [])]);
+/** Ano escrito no release perto (±tol) de um dos anos do filme. */
+export const nearYear = (y: number, q: Query, tol = 1) => yearsOf(q).some(w => Math.abs(y - w) <= tol);
 
 /**
  * Outra obra que leva o nome da pedida (medido em 13/11, frente L): "ONE PIECE: A Série" e "One Piece - Live Action"
@@ -79,9 +89,10 @@ function derivedWork(release: string, q: Query): boolean {
   if (DERIVED.some(extra)) return true;
   // Anime (frente M): arco com nome próprio é outra entrada do Kitsu ("Kimetsu no Yaiba - Katanakaji no Sato-hen - 01",
   // "One Piece - Gyojin Tou-hen - 01") e casava com o ep 1 da obra principal pelo número solto.
-  if (q.type === 'anime' && extra('hen')) return true;
+  // "The Final Season - 01" para a 1ª temporada (kitsu:7442:1, bateria 0204): é outra entrada do Kitsu (frente Q).
+  if (q.type === 'anime' && (extra('hen') || extra('final season'))) return true;
   const years = [...release.matchAll(YEAR)].map(m => +m[0]);
-  return !!q.year && years.length > 0 && years.every(y => y > q.year! + 3) && ADAPTATION.some(extra);
+  return !!q.year && years.length > 0 && years.every(y => y > Math.min(...yearsOf(q)) + 3) && ADAPTATION.some(extra);
 }
 
 /**
@@ -95,15 +106,27 @@ export function matchesWork(release: string, q: Query): boolean {
   // Apelidos do Kitsu (anime): mesma regra do título, já filtrados por `usableAltTitle` no meta.ts.
   if (q.aliases?.some(a => titleMatches(release, a))) return true;
   if (!q.altTitles?.length) return false;
-  const r = normalize(release);
+  let single = false;
+  // "Wednesday – Wandinha 2ª Temporada" (Baixe Torrent): original seguido do título PT vale como o título PT.
+  const o = normalize(q.title);
+  const r = (() => { const n = normalize(release); return n.startsWith(o + ' ') ? n.slice(o.length + 1) : n; })();
   const byAlt = q.altTitles.some(alt => {
     const a = normalize(alt);
-    return usableAltTitle(alt, q.title) && (r === a || r.startsWith(a + ' '));
+    if (!usableAltTitle(alt, q.title) || !(r === a || r.startsWith(a + ' '))) return false;
+    if (a.includes(' ')) return true;
+    // Uma palavra ("Pecadores"): logo depois só marca de release, nunca outra palavra do nome ("Pecadores - Baby Boy").
+    const words = r.split(' ');
+    let j = 1;
+    while (j < words.length && FILLER.has(words[j]!)) j++;
+    if (j < words.length && !RELEASE_TAG.test(words[j]!)) return false;
+    return (single = true);
   });
   if (!byAlt) return false;
   if (q.type !== 'movie' || !q.year) return true;
   const years = [...release.matchAll(YEAR)].map(m => +m[0]);
-  return !years.length || years.some(y => Math.abs(y - q.year!) <= 1);
+  // Filme por uma palavra só: o ano escrito é obrigatório ("Pecadores (2023)" é outra obra que a de 2025).
+  if (!years.length) return !single;
+  return years.some(y => nearYear(y, q));
 }
 
 export type EpisodeFit = 'exact' | 'pack' | 'wrong' | 'unknown';

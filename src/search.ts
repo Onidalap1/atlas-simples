@@ -39,7 +39,10 @@ export function createSearch(options: Options) {
   const cache = new Map<string, { until: number; releases: Release[]; reports: SourceReport[] }>();
   const running = new Map<string, Job>();
 
-  const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}`;
+  // O título PT entra na chave: o vazio buscado só pelo inglês (TMDB lento) não responde pela consulta com ele.
+  const pt = (q?: Query) => (q?.altTitles ?? []).join('|');
+  const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}:${pt(q)}:${pt(q.asImdb)}`;
+  const ptMissing = (q: Query) => !!(q.ptMissing || q.asImdb?.ptMissing);
 
   function start(q: Query, key: string): Job {
     const chosen = sources.flatMap(s => {
@@ -64,7 +67,7 @@ export function createSearch(options: Options) {
       if (job.reports.some(r => r.ok)) {
         if (cache.size >= 200) cache.delete(cache.keys().next().value!);
         const anything = job.releases.length > 0;
-        cache.set(key, { until: now() + (anything ? ttlMs : 30_000), releases: job.releases, reports: job.reports });
+        cache.set(key, { until: now() + (anything && !ptMissing(q) ? ttlMs : 30_000), releases: job.releases, reports: job.reports });
       }
       running.delete(key);
     });

@@ -1,5 +1,5 @@
 import { parseId, type ParsedId } from './ids.js';
-import { resolveQuery } from './meta.js';
+import { ptReady, resolveQuery } from './meta.js';
 import { rank } from './rank.js';
 import { toStream, type CacheMark } from './format.js';
 import { pickFile, type Want } from './episode-file.js';
@@ -26,6 +26,8 @@ export interface Deps {
   publicUrl?: string;
   /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */
   accessKey?: string;
+  /** Espera o título PT que o TMDB ainda vai entregar (frente Q). Padrão: `ptReady` do meta.ts. */
+  ptReady?: (q: Query) => Promise<void>;
   /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */
   subtitles?: (type: string, rawId: string, rawExtras?: string) => Promise<{ subtitles: { id: string; url: string; lang: string }[] }>;
 }
@@ -87,7 +89,8 @@ export interface ReportItem {
 /** O que a linha do log sabe, em JSON (painel). Só rótulos e números: nunca URL, mensagem de erro nem chave. */
 export interface StreamReport {
   id: string;
-  query?: Pick<Query, 'type' | 'title' | 'altTitles' | 'year' | 'season' | 'episode'>;
+  /** `altTitles`: os títulos PT que as fontes brasileiras usaram (no anime, os da `asImdb`; `semImdb` quando não há). */
+  query?: Pick<Query, 'type' | 'title' | 'altTitles' | 'year' | 'season' | 'episode' | 'ptMissing'> & { semImdb?: true };
   meta: { ms: number; error?: string };
   sources: SourceReport[];
   releases: number; candidates: number; complete: boolean; fromCache: boolean;
@@ -102,6 +105,20 @@ export interface StreamReport {
   items: ReportItem[];
 }
 type Stream = ReturnType<typeof toStream>;
+
+/**
+ * TMDB lento (frente Q): quando o título PT chega depois, refaz a busca com ele em segundo plano. O resultado vai
+ * para o cache (a chave da busca inclui o título PT), e a próxima abertura já sai completa. Nunca lança.
+ */
+function completeWithPt(type: string, id: ParsedId, label: string, query: Query, deps: Deps) {
+  void (async () => {
+    await (deps.ptReady ?? ptReady)(query);
+    const q = await (deps.resolve ?? resolveQuery)(type, id, AbortSignal.timeout(META_MS));
+    if (!q || (!q.altTitles?.length && !q.asImdb?.altTitles?.length)) return;
+    const r = await deps.search(q);
+    deps.onLog?.(`${label} título PT chegou depois: busca refeita em segundo plano (${r.releases.length} releases${r.complete ? '' : ', completa o cache'})`);
+  })().catch(() => undefined);
+}
 
 /** id do Stremio -> lista de streams. `origin` é o endereço pelo qual o cliente chegou (para montar o /play). */
 export async function handleStream(type: string, rawId: string, deps: Deps, origin = deps.publicUrl) {
@@ -134,6 +151,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
       `${label} -> 0 streams: metadados:SEM_TITULO ${elapsed()}ms (sem título, nada buscado)`);
   }
   const metaMs = elapsed();
+  if (query.ptMissing || query.asImdb?.ptMissing) completeWithPt(type, id, label, query, deps);
 
   const useTorbox = deps.torbox && origin;
   const searchBudget = TOTAL_MS - metaMs - MARGIN_MS - (useTorbox ? CHECK_RESERVE_MS : 0);
@@ -158,6 +176,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     const cache = marks.marks.get(c.hash);
     return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}) });
   });
+  const ptUsed = query.type === 'anime' ? query.asImdb?.altTitles : query.altTitles;
   const empty = candidates.length ? undefined
     : why ? why.trim()
     : !result.releases.length ? `nenhuma fonte achou release${result.complete ? '' : ' no prazo (o resto completa o cache em segundo plano)'}`
@@ -166,7 +185,8 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     streams,
     report: {
       id: label,
-      query: { type: query.type, title: query.title, ...(query.altTitles?.length ? { altTitles: query.altTitles } : {}), ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
+      query: { type: query.type, title: query.title, ...(ptUsed?.length ? { altTitles: ptUsed } : {}),
+        ...(query.ptMissing || query.asImdb?.ptMissing ? { ptMissing: true as const } : {}), ...(query.type === 'anime' && !query.asImdb ? { semImdb: true as const } : {}), ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
       meta: { ms: metaMs }, sources: result.reports, releases: result.releases.length, candidates: candidates.length,
       complete: result.complete, fromCache: result.fromCache, ...(result.pending?.length ? { pending: result.pending } : {}),
       ...(useTorbox ? { torbox: { ms: marks.ms, cached: cachedCount, ...(marks.error ? { error: marks.error } : {}) } } : {}),
