@@ -7,7 +7,7 @@ import { normalize, usableAltTitle } from './match.js';
 type Fetcher = typeof fetch;
 /** Anime: o IMDb que o Kitsu informa (filme, ou série com temporada/episódio do IMDb por episódio do Kitsu). */
 type KitsuImdb = { id: string; kind: 'movie' } | { id: string; kind: 'series'; eps: Record<number, [number, number]> };
-const cache = new Map<string, { title: string; year?: number; aliases?: string[]; imdb?: KitsuImdb; at: number }>();
+const cache = new Map<string, { title: string; year?: number; aliases?: string[]; imdb?: KitsuImdb; anime?: true; at: number }>();
 const DAY = 24 * 60 * 60 * 1000;
 /** 1ª tentativa e a nova tentativa (mais curta). O handler ainda limita tudo pelo prazo dele. */
 const ATTEMPTS_MS = [2500, 1500];
@@ -31,7 +31,17 @@ export class MetaError extends Error {
   constructor(readonly code: string) { super(code); this.name = 'MetaError'; }
 }
 
-type Meta = { name?: string; year?: string; releaseInfo?: string; aliases?: unknown; type?: unknown; imdb_id?: unknown; videos?: unknown };
+type Meta = { name?: string; year?: string; releaseInfo?: string; aliases?: unknown; type?: unknown; imdb_id?: unknown; videos?: unknown; genres?: unknown; country?: unknown };
+
+/**
+ * Anime japonês no Cinemeta (frente T): gênero "Animation" e "Japan" entre os países. Medido em 14/11: Apotecária,
+ * One Piece e Attack on Titan sim; South Park (EUA) e Arcane (EUA, França) não.
+ */
+function japaneseAnimation(meta: Meta): boolean {
+  const genres = Array.isArray(meta.genres) ? meta.genres : [];
+  const countries = typeof meta.country === 'string' ? meta.country.split(',').map(c => c.trim().toLowerCase()) : [];
+  return genres.some(g => typeof g === 'string' && g.toLowerCase() === 'animation') && countries.includes('japan');
+}
 
 /** Uma busca do JSON com nova tentativa curta para prazo/rede/5xx. 4xx e "sem título" não repetem. */
 async function fetchMeta(url: string, signal: AbortSignal, f: Fetcher, attemptsMs: number[]): Promise<Meta> {
@@ -255,7 +265,7 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     const meta = await fetchMeta(url, signal, f, attemptsMs);
     const year = Number(/\d{4}/.exec(meta.year ?? meta.releaseInfo ?? '')?.[0]) || undefined;
     const imdb = id.kind === 'kitsu' ? kitsuImdb(meta) : undefined;
-    hit = { title: meta.name!, year, ...(id.kind === 'kitsu' ? { aliases: kitsuAliases(meta, meta.name!) } : {}), ...(imdb ? { imdb } : {}), at: Date.now() };
+    hit = { title: meta.name!, year, ...(id.kind === 'kitsu' ? { aliases: kitsuAliases(meta, meta.name!) } : {}), ...(imdb ? { imdb } : {}), ...(id.kind === 'imdb' && japaneseAnimation(meta) ? { anime: true as const } : {}), at: Date.now() };
     cache.set(key, hit);
   }
   const title = hit.title;
@@ -270,7 +280,7 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     if (alts) altTitles = alts.filter(t => usableAltTitle(t, title));
     else { missing = true; log?.(`tmdb:LENTO alternativos ${id.id} (segue sem o título PT; completa em segundo plano)`); }
   }
-  const alt = { ...(altTitles.length ? { altTitles } : {}), ...(missing ? { ptMissing: true as const } : {}) };
+  const alt = { ...(altTitles.length ? { altTitles } : {}), ...(missing ? { ptMissing: true as const } : {}), ...(hit.anime ? { anime: true as const } : {}) };
   if (id.kind === 'kitsu') {
     const episode = id.episode ?? 1;
     const asImdb = await animeAsImdb(hit, episode, signal, f, attemptsMs, tmdb);

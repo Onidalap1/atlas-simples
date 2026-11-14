@@ -32,6 +32,11 @@ export interface Query {
    * `animeViaImdb` buscam e são julgadas por ela: os sites brasileiros publicam por temporada.
    */
   asImdb?: Query;
+  /**
+   * Série/filme do IMDb que é anime japonês (Cinemeta: gênero Animation e país Japan). Como o anime do Kitsu,
+   * aceita legenda PT depois do áudio PT (👤 14/11, frente T: Apotecária 3x5 pelo IMDb sem nenhum dublado).
+   */
+  anime?: true;
 }
 
 /** Fonte brasileira (Comando...) ou internacional. Muda só como "dual áudio" é lido. */

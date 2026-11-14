@@ -1,6 +1,6 @@
 import type { Query, Release, Source } from '../types.js';
 import { buildMagnet, normalizeHash } from '../magnet.js';
-import { splitSeason } from '../match.js';
+import { acceptsSubPt, splitSeason } from '../match.js';
 import { getText, sourceFetch, SourceError } from './http.js';
 
 /**
@@ -73,7 +73,8 @@ export function feedUrls(q: Query): string[] {
   const term = names.length > 1 ? `(${names.join('|')})` : names[0]!;
   const url = (extra: Record<string, string>) => `${API}?${new URLSearchParams({ q: term, limit: String(LIMIT), ...extra })}`;
   const urls = [url({ audio: 'PT-BR' }), url({ audio: 'POR' })];
-  if (q.type === 'anime' && q.episode !== undefined) {
+  // Anime japonês pelo IMDb (frente T): o `episode_number` do Aniraws é o da temporada (S03E05 = 5), como o do Kitsu.
+  if (acceptsSubPt(q) && q.episode !== undefined) {
     const ep = String(q.episode);
     urls.push(url({ subtitles: 'POR', episode_number: ep }), url({ subtitles: 'PT-BR', episode_number: ep }));
   }

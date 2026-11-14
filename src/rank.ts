@@ -1,13 +1,13 @@
 import type { Candidate, Query, Release } from './types.js';
 import { detectLanguage, detectResolution, fileDeniesPt } from './language.js';
-import { episodeFit, matchesWork, numberedByImdb } from './match.js';
+import { acceptsSubPt, episodeFit, matchesWork, numberedByImdb } from './match.js';
 
 const RES_SCORE: Record<string, number> = { '2160p': 4, '1080p': 3, '720p': 2, '480p': 1 };
 export const MAX_RESULTS = 12;
 
 /**
  * Regras (herdadas do projeto antigo):
- * - só mostra o que indica português; anime também aceita legenda portuguesa;
+ * - só mostra o que indica português; anime (Kitsu, ou japonês pelo IMDb) também aceita legenda portuguesa;
  * - episódio errado ou incerto some;
  * - pacote da temporada certa aparece, rotulado e depois dos episódios avulsos.
  */
@@ -34,7 +34,7 @@ export function rank(releases: Release[], q: Query): Candidate[] {
     const byName = fileSaysNoPt ? { ...detectLanguage(name, r.origin), audioPt: false } : detectLanguage(name, r.origin);
     const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
-    if (!(audioPt || (q.type === 'anime' && subPt))) continue;
+    if (!(audioPt || (acceptsSubPt(q) && subPt))) continue;
     seen.add(r.hash);
     const ptFromPage = audioPt ? !byName.audioPt : !byName.subPt;
     // Anime (fonte internacional) numerado pelo IMDb ("S02E13" para o ep 1 do Kitsu): o /play usa a asImdb, como na brasileira.
