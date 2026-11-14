@@ -47,6 +47,7 @@ export function createApp(deps: Deps): Server {
   const play = deps.torbox && createPlay({
     torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}),
     ...(deps.torbox.prepareLimit ? { prepareLimit: deps.torbox.prepareLimit } : {}), ...(deps.torbox.onPrepared ? { onPrepared: deps.torbox.onPrepared } : {}),
+    ...(deps.torbox.onAccount ? { onAccount: deps.torbox.onAccount } : {}),
     ...(deps.onLog ? { onLog: deps.onLog } : {}),
   });
   const check = deps.torbox && createPlayCheck({ torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}) });

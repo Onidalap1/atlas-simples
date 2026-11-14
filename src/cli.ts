@@ -11,7 +11,8 @@ import { baixetorrent } from './sources/baixetorrent.js';
 import { aniraws } from './sources/aniraws.js';
 import { setSourceLog } from './sources/http.js';
 import { setMetaLog, setTmdb, warmTmdb } from './meta.js';
-import { TorBox } from './torbox.js';
+import { TorBox, type AccountTorrent } from './torbox.js';
+import { createCleanup } from './cleanup.js';
 import { createTokens, loadSecret } from './tokens.js';
 import { loadAccessKey } from './access.js';
 import { createSubtitles } from './subtitles.js';
@@ -32,8 +33,17 @@ const onPrepared = (e: { hash: string; torrentId?: number; at: number }) => {
     writeFileSync(preparedFile, JSON.stringify([...(Array.isArray(list) ? list : []), { ...e, at: new Date(e.at).toISOString() }].slice(-500), null, 1));
   } catch { /* anotação é ajuda, não pode derrubar o /play */ }
 };
-const torbox = key
-  ? { client: new TorBox(key), tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare, prepareLimit, onPrepared }
+const client = key ? new TorBox(key) : undefined;
+// 👤 14/11 (frente AA): com ATLAS_PREPARE, apaga sozinho SÓ o que está no registro e parado sem seeders há 24 h.
+const cleanup = client && prepare ? createCleanup({
+  torbox: client,
+  read: () => { const l = existsSync(preparedFile) ? JSON.parse(readFileSync(preparedFile, 'utf8')) : []; return Array.isArray(l) ? l : []; },
+  write: entries => writeFileSync(preparedFile, JSON.stringify(entries, null, 1)),
+  onLog: line => log(line),
+}) : undefined;
+const torbox = client
+  ? { client, tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare, prepareLimit, onPrepared,
+      ...(cleanup ? { onAccount: (a: AccountTorrent[]) => { void cleanup(a); } } : {}) }
   : undefined;
 // Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
 const tmdbKey = process.env.TMDB_API_KEY?.trim();
@@ -42,7 +52,7 @@ if (tmdbKey) setTmdb({ key: tmdbKey });
 const accessKey = loadAccessKey(process.env.ATLAS_ACCESS_FILE ?? 'atlas-acesso.local.json');
 const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
 
-const log = (line: string) => console.log(new Date().toISOString().slice(11, 19), line);
+function log(line: string) { console.log(new Date().toISOString().slice(11, 19), line); }
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
