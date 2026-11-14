@@ -56,3 +56,25 @@ export function detectResolution(title: string): string | undefined {
   const m = /\b(2160p|4k|1080p|720p|480p)\b/i.exec(title);
   return m ? m[1]!.toLowerCase().replace('4k', '2160p') : undefined;
 }
+
+// Frente X — rótulos de idioma que a página do post escreve ("Idioma: Português | Inglês  Legenda: Português").
+const STOP = String.raw`(?:Idioma|Idiomas|[ÁA]udio|Legendas?|Language|Subtitles?|Formato|Qualidade|Tamanho|Dura[çc][ãa]o|Servidor|Sinopse|G[êe]nero|IMDb|Lan[çc]amento)`;
+const AUDIO_LABEL = new RegExp(String.raw`(?<![\p{L}])(?<!Dual )(?<!Qualidade d[eo] )(?<!Qualidade )(?:Idiomas?|[ÁA]udio|Language)\s*:\s*(.{1,70}?)(?=\s+${STOP}\s*:|$)`, 'giu');
+const SUB_LABEL = new RegExp(String.raw`(?<![\p{L}])(?:Legendas?|Subtitles?)\s*:\s*(.{1,70}?)(?=\s+${STOP}\s*:|$)`, 'giu');
+const PT_WORD = /portugu[eê]s|portuguese|pt[ -]?br|brasileir/i;
+const OTHER_WORD = /ingl[eê]s|english|japon[eê]s|japanese|espanhol|spanish|latino|coreano|korean|franc[eê]s|french|alem[ãa]o|german|italiano|italian|russo|russian|chin[eê]s|chinese|hindi|tailand[eê]s|turco/i;
+
+/**
+ * Lê só rótulos de idioma do texto da página (já sem etiquetas HTML): `audioPt` se o áudio lista português,
+ * `audioOther` se lista idioma(s) e nenhum é português, `subPt` se a legenda lista português.
+ * Sem rótulo reconhecível → `{}`. Palavra solta na sinopse não conta; "Legenda: S/L" não é legenda.
+ */
+export function pageLanguage(text: string): { audioPt?: boolean; audioOther?: boolean; subPt?: boolean } {
+  const t = text.replace(/\s+/g, ' ');
+  const out: { audioPt?: boolean; audioOther?: boolean; subPt?: boolean } = {};
+  const audio = [...t.matchAll(AUDIO_LABEL)].map(m => m[1]!);
+  if (audio.some(v => PT_WORD.test(v))) out.audioPt = true;
+  else if (audio.some(v => OTHER_WORD.test(v))) out.audioOther = true;
+  if ([...t.matchAll(SUB_LABEL)].some(m => PT_WORD.test(m[1]!))) out.subPt = true;
+  return out;
+}
