@@ -227,3 +227,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente N — instância de TESTE para o simulador do NuvioOS — ✅ código feito 14/11 (`docs/TESTE-NUVIO.md`)
 - ⛔ Falta: o NuvioOS tocar no simulador (`http://127.0.0.1:7120/teste/manifest.json`) e a mestre cruzar o relatório com `teste-nuvio.log`.
 - 🔶 Sobras: sem TMDB nesta instância (de propósito: não lê chave); vídeo sem áudio; ⚡ e arquivos do pacote são falsos (não substituem o teste com TorBox real no Nuvio do Windows).
+
+## Frente AD — Nyaa: ordinal de temporada + medição — ✅ feita 14/11 (`docs/MEDICAO-NYAA.md`)
+- ✅ `(1º/1° Temporada)` reconhecido (`match.ts` `SEASON`, `test/nyaa-ordinal.test.ts`). 2 dublados só do Nyaa em 6 animes; 0 legendas exclusivas.
+- 🔶 Sobra: ordinal com faixa de episódios "(13-22) - (3° Temporada)" não tratado.
