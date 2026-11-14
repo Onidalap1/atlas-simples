@@ -291,9 +291,10 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - 🔶 Testes vermelho → verde: `test/frente-q.test.ts` (TMDB lento simulado, cache por título PT, busca refeita no handler, título de uma palavra, ano do TMDB, alternativos, Final Season). O do "Wednesday – Wandinha" foi escrito junto com a correção (não visto vermelho). 387 testes.
 - Sobra: o 2º pedido ao TMDB pode ir em paralelo se houver forma de pegar o id sem o `/find`; o tempo da 1ª consulta subiu e deve ser a próxima frente se o Comando normal confirmar.
 
-## Ponto de parada (14/11/2026 ~07h30, sessão mestre)
-Frentes A–R no `main` (Q = títulos sem PT: TMDB lento, título PT de uma palavra, ano do TMDB, alternativos do Brasil; R = falso PT pelo arquivo). Bateria `2026-11-14-0208`: PT 53/57 na 1ª (55/57 com cache), ❌ episódio 0. 7100 (real) e 7120 (teste) rodando. Mod do app `atlas-painel` (linha de status + painel, fora do repo, em `~/.claude/dev-mods/…`). **Próximo:** tempo da 1ª consulta (Comando lento/TIMEOUT) ou o que o usuário pedir. Mestre em 35%+: trocar de mestre.
+- ✅ **Mestre (14/11 ~07h40): Q + R juntas no `main`, 7100/7120 reiniciadas.** 7100: Batman 2 · Cidade de Deus 10 (antes 0) · Interestelar 10 (antes 0) · Thunderbolts* 8 (sem YTS/ENG.LATINO); chave 0 no log. Bateria `2026-11-14-0229` (vs 0208): **PT 55/57 na 1ª** (antes 53) · episódio ❌ 0 · mediana 4,8 s (antes 5,7; acima de 6 s: 3, antes 23). Os ⚠️ são contagens menores pelos falsos PT que a R tirou (YTS/ENG.LATINO do Comando). Sem PT só Dark 1x1 e DBZ ep 1: **a fonte não tem**.
 
+## Ponto de parada (14/11/2026 ~07h40, sessão mestre — troca de mestre)
+Frentes A–R no `main`, 391 testes, bateria `2026-11-14-0229` 55/57 PT, ❌ episódio 0. 7100 (real, `scripts/iniciar.sh`) e 7120 (teste, `npm run teste-nuvio` sem chaves) rodando. Mod do app `atlas-painel` em `~/.claude/dev-mods/53df106b-e6c3-4af4-a098-09e3865d3d71/atlas-painel` (linha de status + painel `/atlas`; fora do repo). Nenhuma frente aberta. **Próximo (usuário escolhe):** tempo do Comando (2 atrasos/57) · sobras de anime (arcos em inglês) · uso fora de casa (HTTPS/túnel) · usuário tocar no Nuvio com TorBox real.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
