@@ -32,7 +32,7 @@ Pedido 👤 14/11: clicar num "⏳ fora do cache" faz o TorBox baixar. Até o us
 ## 4. Teste real 1 (14/11, 13:59, OK 👤, porta 7122, nunca a 7100)
 - Alvo: Ruptura S01E03 720p legendado (RedeTorrents, ⏳). Os ⏳ achados em títulos populares tinham 0–2 seeders (TPB); as fontes BR não informam seeders.
 - Resultado: o GET respondeu **503 "Já há 2 downloads…" com `Retry-After: 300`** e **não adicionou nada** (sem `createtorrent`, registro vazio).
-- Por quê: a conta tem **7 itens `incomplete` (present=false, finished=false)**, que a regra conta como ativos. Não se sabe se o TorBox conta esses como slot ocupado 🔶. Ninguém mexeu neles (proibido).
+- Por quê: a conta tem **7 itens `incomplete` (present=false, finished=false)**, que a regra conta como ativos. Não se sabe se o TorBox conta esses como slot ocupado 🔶. Ninguém mexeu neles (proibido). 👤 14/11: não contam no limite; o usuário não os acha no site do TorBox.
 - Não medido ainda: progresso/eta reais, tempo até pronto, o que o Nuvio mostra com o 503.
 
 ## 5. Testes reais pendentes (cada um com OK 👤, um por vez)

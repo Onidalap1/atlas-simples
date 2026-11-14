@@ -25,7 +25,8 @@ const ASKED_TTL_MS = 6 * 3600_000;
 const STALLED = /stalled|no seeds|no peers/i;
 
 /** Item na conta baixando de verdade (não pronto, não expirado): conta para o limite de ativos. */
-const active = (t: AccountTorrent) => !t.ready && t.state !== 'expired' && !(t.finished === true);
+// 👤 14/11: itens `incomplete` (sem arquivos, parados; não aparecem no site do TorBox) não contam.
+const active = (t: AccountTorrent) => !t.ready && t.state !== 'expired' && t.state !== 'incomplete' && !(t.finished === true);
 
 /** Aviso do 503 enquanto baixa: progresso e tempo quando o TorBox informa; Retry-After entre 30 s e 10 min. */
 export function preparingMessage(item?: AccountTorrent, queued = false): PlayFailure {

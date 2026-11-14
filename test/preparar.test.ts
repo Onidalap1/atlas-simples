@@ -48,6 +48,13 @@ describe('ATLAS_PREPARE (frente Y)', () => {
     expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(1);
   });
 
+  it('itens incomplete (parados, invisíveis no site) não contam como ativos (👤 14/11)', async () => {
+    const t = setup({ limit: 2 });
+    t.state.account.push(...[1, 2, 3].map(i => ({ ...busy(i), download_state: 'incomplete' })));
+    await t.play(t.token());
+    expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(1);
+  });
+
   it('TorBox pôs na fila (queued_id): avisa "na fila" e anota sem id', async () => {
     const t = setup();
     t.state.queueUncached = true;

@@ -363,7 +363,7 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 ## Frente Y — estudo do `ATLAS_PREPARE` (14/11/2026, branch `claude/frente-y-preparar-554394`)
 - Estudo: `docs/ESTUDO-PREPARAR.md` (TorBox: 60 adds/h fora do cache ✅, fila com `queued_id` 🔶; Nuvio não repete sozinho o 503 🔶, addons de debrid usam vídeo curto de aviso).
 - Código (só vale com `ATLAS_PREPARE=1`, **desligado na 7100**): um add por hash (lembrado 6 h), limite de ativos `ATLAS_PREPARE_LIMIT` (padrão 2; cheio = 503 sem adicionar), aviso com % e tempo (`preparingMessage`, `Retry-After` = eta 30 s–10 min), "sem seeders", "na fila"; registro `atlas-preparados.local.json` (hash+id, fora do Git). Nada apaga. Campos `progress`/`eta`/`seeds` lidos em `torbox.ts` se vierem válidos.
-- Teste real 1 (OK 👤, porta 7122): 503 de limite cheio, nada adicionado; a conta tem 7 itens `incomplete` contados como ativos (o log da "fila cheia" agora mostra só rótulos de estado).
+- Teste real 1 (OK 👤, porta 7122): 503 de limite cheio, nada adicionado; a conta tem 7 itens `incomplete` contados como ativos (o log da "fila cheia" agora mostra só rótulos de estado). 👤 `incomplete` não conta no limite (não aparecem no site).
 - Teste: `test/preparar.test.ts` (6, simulado). Falta: clique real que chegue a adicionar com OK 👤 (medir campos e se o Nuvio mostra o texto), decidir vídeo de aviso, limpeza e a troca da regra no `CLAUDE.md`.
 
 ## Ponto de parada (14/11/2026, sessão mestre)
