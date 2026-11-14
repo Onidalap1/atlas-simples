@@ -138,11 +138,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente S — tempo do Comando — ✅ 14/11 (branch `claude/frente-s-comando-7f66b4`; ver `ESTADO.md` "Frente S")
 - 👤 14/11 (via mestre): frente "tempo do Comando".
 - ✅ Medido: busca HTML (~2,3 s) + posts (~1,2 s) em série. Agora a API REST do WordPress do site traz a lista e os magnets numa requisição; recuo para o HTML se a API sair do ar. Mesmos releases (A/B de 41 títulos); bateria 0318: mediana 4,8 → 3,1 s, PT 55/57 (=), ❌ 0.
-- Falta: mestre juntar no `main` e reiniciar a 7100/7120.
+- ✅ 14/11: mestre juntou no `main` (397 testes) e reiniciou a 7100.
 - ❓ Ideia não feita (muda o que se vê por alguns minutos, então é do usuário): guardar a busca do Comando por termo uns minutos, para o episódio seguinte da mesma série sair instantâneo nessa fonte.
-
-## Frente S — tempo do Comando — em andamento (sessão de trabalho `frente-s-comando`)
-- 👤 14/11 (pergunta da mestre): próxima frente = **tempo do Comando** (2 atrasos/57 na `2026-11-14-0229`; mediana 4,5 → 5,7 s na 0208; 0218 descartada com o Comando no TIMEOUT).
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
