@@ -1,3 +1,4 @@
+import { lookup as systemDns } from 'node:dns';
 import { isIP, type LookupFunction } from 'node:net';
 import { Agent } from 'undici';
 
@@ -114,7 +115,11 @@ export function createSourceNetwork(options: Options = {}) {
   const recoveredUntil = new Map<string, number>();
   let bootstrap: Agent | undefined;
 
+  // Um redirecionamento seguido por este agente (v3-cinemeta → cinemeta-live, bateria 14/11) chega aqui com OUTRO nome:
+  // fora da lista (e TorBox sempre) vai ao DNS do sistema, nunca ao DoH.
+  const allowed = (hostname: string) => !NEVER.test(hostname) && (!options.hosts || options.hosts.includes(hostname));
   const lookup: LookupFunction = (hostname, settings, callback) => {
+    if (!allowed(hostname)) return systemDns(hostname, settings, callback);
     resolve(hostname).then(answer => {
       if (settings.family === 6) return callback(Object.assign(new Error('Sem IPv6 na recuperação.'), { code: 'ENOTFOUND' }), '');
       if (settings.all) callback(null, answer.addresses.map(address => ({ address, family: 4 })));
@@ -199,7 +204,7 @@ export function createSourceNetwork(options: Options = {}) {
 
   const sourceFetch: Fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
-    if (url.protocol !== 'https:' || isIP(url.hostname) || NEVER.test(url.hostname) || (options.hosts && !options.hosts.includes(url.hostname))) return request(input, init);
+    if (url.protocol !== 'https:' || isIP(url.hostname) || !allowed(url.hostname)) return request(input, init);
     const known = (recoveredUntil.get(url.hostname) ?? 0) > now();
     // O caminho normal só é pulado se o host é conhecido ou o DNS do sistema falhou/está lento.
     const triedNormal = !known && await probeSystem(url.hostname, init?.signal) === 'ok';

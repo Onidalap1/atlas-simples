@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { Agent } from 'undici';
 import { createSourceNetwork } from '../src/sources/network.js';
 
 /**
@@ -140,5 +141,22 @@ describe('DNS do sistema lento para todos os hosts (log do usuário, 14/11)', ()
     for (const file of ['../src/meta.ts', '../src/subtitles.ts']) {
       expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toMatch(/systemLookup/);
     }
+  });
+});
+
+describe('redirecionamento pelo agente do DoH (bateria 14/11: v3-cinemeta → cinemeta-live)', () => {
+  it('o lookup só usa DoH para hosts da lista; fora dela (e TorBox sempre) vai ao DNS do sistema', async () => {
+    const resolve = vi.fn(async (): Promise<Answer> => ({ addresses: ['104.21.76.220'], ttl: 60, provider: 'falso' }));
+    let lookup!: import('node:net').LookupFunction;
+    const net = createSourceNetwork({ resolve, hosts: ['site.test'], agentFactory: l => { lookup = l; return new Agent(); } });
+    const ask = (host: string) => new Promise<{ err: unknown; addr: unknown }>(done => lookup(host, {}, (err, addr) => done({ err, addr })));
+    try {
+      expect((await ask('site.test')).addr).toBe('104.21.76.220');
+      for (const host of ['api.torbox.app', 'localhost']) {
+        await ask(host);
+      }
+      expect(resolve).toHaveBeenCalledTimes(1);
+      expect(resolve).toHaveBeenCalledWith('site.test');
+    } finally { await net.close(); }
   });
 });
