@@ -14,6 +14,7 @@
 # 1 e2-micro por mês em us-west1/us-central1/us-east1, 30 GB de disco padrão, 1 GB/mês de saída.
 # O vídeo NÃO passa pela VM (o /play manda o player direto ao TorBox), então a saída é pequena.
 set -euo pipefail
+trap 'echo; echo "ERRO na linha $LINENO de $(basename "${BASH_SOURCE[0]}"): mande print desta janela. Pode rodar de novo, ele continua."' ERR
 cd "$(dirname "$0")"
 VM_DIR="$(cd ../vm && pwd)"; KEEPALIVE=0  # Google não recolhe VM parada
 REPO_GH="Onidalap1/atlas-simples"
@@ -64,7 +65,7 @@ grava BILLING "$CONTA_FAT"; echo "faturamento ok"
 passo "Projeto"
 P="$(le PROJETO)"
 if vazio "$P"; then
-  P="atlas-$(LC_ALL=C tr -dc a-z0-9 </dev/urandom | head -c 8)"
+  P="atlas-$(openssl rand -hex 4)"  # tr|head morria em silêncio com pipefail (SIGPIPE)
   gcloud projects create "$P" --name="Atlas Simples" --quiet
   grava PROJETO "$P"
 fi

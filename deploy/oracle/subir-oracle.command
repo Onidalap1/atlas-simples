@@ -13,6 +13,7 @@
 # Segredos: a chave do TorBox e a do TMDB vêm do Chaveiro do Mac (as mesmas do iniciar.sh) ou são
 # digitadas sem aparecer; vão para a VM pela entrada do ssh (nunca em argumento, log ou arquivo do Mac).
 set -euo pipefail
+trap 'echo; echo "ERRO na linha $LINENO de $(basename "${BASH_SOURCE[0]}"): mande print desta janela. Pode rodar de novo, ele continua."' ERR
 cd "$(dirname "$0")"
 VM_DIR="$(cd ../vm && pwd)"; KEEPALIVE=1  # Oracle recolhe VM ociosa (👤 14/11: keep-alive)
 REPO_GH="Onidalap1/atlas-simples"
