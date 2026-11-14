@@ -83,3 +83,14 @@ describe('frente W + X: o bloco "Informações" do Comando no rank', () => {
     expect(out.every(c => c.audioPt)).toBe(true);
   });
 });
+
+describe('frente W: mesmo torrent, "Dual Áudio" do post × "LEGENDADO" do arquivo (👤 14/11, ouvido: inglês)', () => {
+  const q: Query = { type: 'series', id: 'tt11198330', title: 'House of the Dragon', season: 1, episode: 1 };
+  const dual: Release = { ...rel(1, 'A Casa do Dragão 1ª Temporada (2022) Dual Áudio / Legendado', 'Comando'), title: 'House of the Dragon 1ª Temporada (2022) Dual Áudio / Legendado', detail: 'House.of.the.Dragon.S01E01.HDR.2160p.WEB.H265-GLHF[rartv]', origin: 'brasileira' };
+  const leg: Release = { ...rel(1, 'x', 'RedeTorrents'), title: 'House of the Dragon - 1ª Temporada (2022)', detail: '01º EPISÓDIO LEGENDADO MKV 2160P · LEGENDADO-.House.of.the.Dragon.S01E01.HDR.2160p.WEB.H265-GLHF[rartv]', origin: 'brasileira' };
+  it('vale o legendado, em qualquer ordem das fontes', () => {
+    for (const rs of [[dual, leg], [leg, dual]]) {
+      expect(rank(rs, q).map(c => [c.source, c.audioPt, c.subPt])).toEqual([['RedeTorrents', false, true]]);
+    }
+  });
+});

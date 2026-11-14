@@ -44,10 +44,13 @@ export function finalize(ordered: Candidate[], marks: ReadonlyMap<string, CacheM
 
 /** Todos os candidatos, ordenados, sem agrupar nem cortar (o handler marca o cache antes do corte). */
 export function rankAll(releases: Release[], q: Query): Candidate[] {
-  const seen = new Set<string>();
+  // Mesmo torrent em duas fontes (Comando e RedeTorrents são espelhos): o 1º fica, salvo se outra o rotula só
+  // legendado. 👤 14/11 (ouvido): "Dual Áudio" do post × "LEGENDADO" do arquivo = legendado, em qualquer ordem.
+  const at = new Map<string, number>();
   const out: Candidate[] = [];
   for (const r of releases) {
-    if (seen.has(r.hash)) continue;
+    const prev = at.get(r.hash);
+    if (prev !== undefined && !out[prev]!.audioPt) continue;
     // Anime achado numa fonte brasileira pela consulta IMDb: obra, temporada e episódio são os do IMDb.
     const rq = r.via === 'imdb' && q.asImdb ? q.asImdb : q;
     if (!matchesWork(r.title, rq)) continue; // título original ou PT (TMDB)
@@ -68,11 +71,13 @@ export function rankAll(releases: Release[], q: Query): Candidate[] {
     const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
     if (!(audioPt || subPt)) continue;
-    seen.add(r.hash);
+    if (prev !== undefined && audioPt) continue;
     const ptFromPage = audioPt ? !byName.audioPt : !byName.subPt;
     // Anime (fonte internacional) numerado pelo IMDb ("S02E13" para o ep 1 do Kitsu): o /play usa a asImdb, como na brasileira.
     const imdbNumbers = rq === q && (fit === byTitle ? numberedByImdb(r.title, q) : numberedByImdb(r.detail ?? '', q));
-    out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title), ...(ptFromPage ? { ptFromPage } : {}), ...(imdbNumbers ? { via: 'imdb' as const } : {}) });
+    const c: Candidate = { ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title), ...(ptFromPage ? { ptFromPage } : {}), ...(imdbNumbers ? { via: 'imdb' as const } : {}) };
+    if (prev !== undefined) out[prev] = c; // a versão legendada substitui a dublada no mesmo lugar
+    else { at.set(r.hash, out.length); out.push(c); }
   }
   return out
     .sort((a, b) =>
