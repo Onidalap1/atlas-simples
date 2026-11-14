@@ -202,6 +202,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Feito: `pageLanguage` (`language.ts`) + hints (`audioPt`, `subPt`, novo `audioOther`) no Comando, RedeTorrents e Nyaa. Dual Áudio do site BR sem prova continua PT (não mudou).
 - ❓ Para a mestre/W (`rank.ts`, fora do meu escopo): usar `hints.audioOther` para NEGAR o PT de fonte BR (como `fileSaysNoPt`), e `hints.subPt` já entra na regra de legenda.
 
+## Fila cheia do ATLAS_PREPARE — ✅ 14/11 (mestre)
+- ❌ Visto pelo usuário (Black Clover 1x1 720p Aniraws): o clique deu "fila cheia" (1080p recém-pedido + dublado do teste da frente Y parado sem seeders), mas a lista dizia "abrir manda o TorBox baixar".
+- 👤 14/11 "Sim, corrige": ✅ a lista diz "⏳ Fila cheia (N baixando no TorBox)" e item parado sem seeders há mais de 30 min (`created_at`) sai do limite (`countsInLimit` em `play.ts`, usado também pelo handler). `test/fila-cheia.test.ts`; 463 testes. Na 7100: o 720p voltou a "abrir manda baixar" (o parado saiu do limite).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).

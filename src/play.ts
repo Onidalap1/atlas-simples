@@ -30,6 +30,13 @@ const STALLED = /stalled|no seeds|no peers/i;
 /** Item na conta baixando de verdade (não pronto, não expirado): conta para o limite de ativos. */
 // 👤 14/11: itens `incomplete` (sem arquivos, parados; não aparecem no site do TorBox) não contam.
 const active = (t: AccountTorrent) => !t.ready && t.state !== 'expired' && t.state !== 'incomplete' && !(t.finished === true);
+/** 👤 14/11: parado sem seeders há mais disto não ocupa lugar no limite (o addon nunca apaga nada da conta). */
+const STALLED_FREE_MS = 30 * 60_000;
+/** Conta para o limite de ativos: ativo e não parado sem seeders há mais de 30 min (sem data: conta, por segurança). */
+export function countsInLimit(t: AccountTorrent, now: number): boolean {
+  if (!active(t)) return false;
+  return !(t.state && STALLED.test(t.state) && t.createdAtMs !== undefined && now - t.createdAtMs > STALLED_FREE_MS);
+}
 
 /** Aviso do 503 enquanto baixa: progresso e tempo quando o TorBox informa; Retry-After entre 30 s e 10 min. */
 /** Medido em 14/11 (Ruptura): "stalled (no seeds)" por ~1 min logo após o pedido e depois baixou a ~4%/min. Antes disso, não é veredito. */
@@ -102,7 +109,7 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
         // Fora do cache com ATLAS_PREPARE: um add por hash (lembrado 6 h) e no máximo `limit` ativos na conta.
         const at = asked.get(c.h);
         if (at !== undefined && now() - at < ASKED_TTL_MS) { log(c, 'preparando (já pedido)'); return preparingMessage(); }
-        const list = (await o.torbox.account()).filter(active);
+        const list = (await o.torbox.account()).filter(t => countsInLimit(t, now()));
         const busy = list.length;
         if (busy >= limit) {
           // Só rótulos seguros (estado/flags), nunca nome: para ver o que a conta tem "ativo".

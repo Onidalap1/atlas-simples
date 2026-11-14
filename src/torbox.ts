@@ -28,6 +28,8 @@ export interface AccountTorrent {
   files: AccountFile[]; state?: string; finished?: boolean; present?: boolean;
   /** Só para o aviso de "baixando" (frente Y): progresso 0–1, segundos que faltam e seeders, quando o TorBox informa. */
   progress?: number; etaS?: number; seeds?: number;
+  /** Quando o item entrou na conta (`created_at`): parado sem seeders há muito tempo sai do limite de ativos. */
+  createdAtMs?: number;
 }
 
 /** Item da conta no formato real (conferido em 12/11/2026). Inválido = undefined. */
@@ -47,6 +49,7 @@ function toAccountTorrent(t: unknown): AccountTorrent | undefined {
     ...(typeof t.progress === 'number' && t.progress >= 0 && t.progress <= 1 ? { progress: t.progress } : {}),
     ...(typeof t.eta === 'number' && t.eta > 0 && t.eta < 30 * 86400 ? { etaS: Math.round(t.eta) } : {}),
     ...(Number.isSafeInteger(t.seeds) && Number(t.seeds) >= 0 ? { seeds: t.seeds as number } : {}),
+    ...(typeof t.created_at === 'string' && Number.isFinite(Date.parse(t.created_at)) ? { createdAtMs: Date.parse(t.created_at) } : {}),
   };
 }
 

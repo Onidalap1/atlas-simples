@@ -14,8 +14,9 @@ const MARKS: Record<CacheMark, string> = {
  * Frente Y (👤 14/11 "aviso na lista"): o ⏳ diz em que pé está o download na conta, porque o Nuvio não mostra o texto
  * de um 503 e um vídeo de aviso marcava o episódio como assistido. Só leitura (mylist). Sem nota = linha padrão do ⏳.
  */
-export function accountNote(item: AccountTorrent | undefined, prepare: boolean): string | undefined {
+export function accountNote(item: AccountTorrent | undefined, prepare: boolean, fullWith?: number): string | undefined {
   if (!item || item.state === 'expired' || item.state === 'incomplete' || item.ready) {
+    if (prepare && fullWith !== undefined) return `⏳ Fila cheia (${fullWith} baixando no TorBox) · espere um terminar ou escolha ⚡`;
     return prepare ? '⏳ Fora do cache · abrir manda o TorBox baixar' : undefined;
   }
   if (item.state && /stalled|no seeds|no peers/i.test(item.state)) return '⏳ TorBox: sem seeders por enquanto (pode não baixar)';
