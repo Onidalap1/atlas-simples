@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parsePost } from '../src/sources/comando.js';
 import { runStream } from '../src/handler.js';
 import { finalize, rank, MAX_RESULTS } from '../src/rank.js';
 import { TorBox } from '../src/torbox.js';
@@ -61,5 +63,23 @@ describe('frente W: o que não toca no fim, marca antes do corte', () => {
     expect(report.items.slice(1).every(i => i.cache === 'uncached')).toBe(true);
     expect(streams[0]!.title).toContain('⚡');
     expect(report.torbox?.cached).toBe(1);
+  });
+});
+
+describe('frente W + X: o bloco "Informações" do Comando no rank', () => {
+  const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
+  it('post "Dual Áudio" cuja página diz Idioma: Inglês → não é áudio PT; com Legenda: Português vira legenda', () => {
+    const post = { url: 'https://comando1.com/coda/', title: 'O Poderoso Chefão: Desfecho Torrent (2021) Dual Áudio WEB-DL 1080p' };
+    const coda: Query = { type: 'movie', id: 'tt0000001', title: 'The Godfather Coda', altTitles: ['O Poderoso Chefão: Desfecho'], year: 2021 };
+    const out = rank(parsePost(fx('comando-post-poderoso-coda-ingles.html'), post), coda);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every(c => !c.audioPt && c.subPt)).toBe(true);
+  });
+  it('post "Dual Áudio" com Idioma: Português | Inglês continua áudio PT', () => {
+    const post = { url: 'https://comando1.com/do-not-open/', title: 'Do Not Open Torrent (2026) Dual Áudio WEB-DL 1080p' };
+    const q: Query = { type: 'movie', id: 'tt0000002', title: 'Do Not Open', year: 2026 };
+    const out = rank(parsePost(fx('comando-post-do-not-open-dual.html'), post), q);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every(c => c.audioPt)).toBe(true);
   });
 });

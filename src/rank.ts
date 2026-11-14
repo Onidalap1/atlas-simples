@@ -62,7 +62,8 @@ export function rankAll(releases: Release[], q: Query): Candidate[] {
     const name = `${r.title} ${r.detail ?? ''}`;
     // Fonte brasileira: o "Dual Áudio" do post vale para o post todo, mas o nome do arquivo (dn/rótulo do
     // magnet) manda quando diz outra coisa (Thunderbolts* do Comando: YTS e ENG.LATINO num post "Dual").
-    const fileSaysNoPt = r.origin === 'brasileira' && [r.detail, r.file].some(f => !!f && fileDeniesPt(f, name));
+    // Frente X: o bloco "Informações" do post diz o áudio; "Idioma: Inglês" (sem português) nega o "Dual Áudio" do título.
+    const fileSaysNoPt = r.origin === 'brasileira' && (!!r.hints?.audioOther || [r.detail, r.file].some(f => !!f && fileDeniesPt(f, name)));
     const byName = fileSaysNoPt ? { ...detectLanguage(name, r.origin), audioPt: false } : detectLanguage(name, r.origin);
     const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
