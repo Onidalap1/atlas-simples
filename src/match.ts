@@ -63,6 +63,9 @@ export function usableAltTitle(alt: string, original: string): boolean {
   return a.includes(' ') ? a.length >= 8 : a.length >= 6;
 }
 
+/** Aceita legenda PT (sem áudio PT): anime do Kitsu ou anime japonês aberto pelo IMDb (frente T). */
+export const acceptsSubPt = (q: Query) => q.type === 'anime' || !!q.anime;
+
 const YEAR = /\b(?:19|20)\d{2}\b/g;
 
 /**

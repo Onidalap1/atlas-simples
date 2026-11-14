@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, normalize, titleMatches, yearsOf } from '../match.js';
+import { acceptsSubPt, episodeFit, normalize, titleMatches, yearsOf } from '../match.js';
 import { searchTerms } from './queries.js';
 import { getText, sourceFetch } from './http.js';
 
@@ -100,7 +100,7 @@ function tierOf(title: string, q: Query): number | undefined {
   const i = TIERS.findIndex(re => re.test(t));
   if (i >= 0) return i;
   // Anime aceita legenda PT: "Multi-Subs" pode trazer POR nas legendas.
-  return q.type === 'anime' && SUBS_ONLY.test(t) ? TIERS.length : undefined;
+  return acceptsSubPt(q) && SUBS_ONLY.test(t) ? TIERS.length : undefined;
 }
 
 /**
