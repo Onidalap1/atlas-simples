@@ -45,4 +45,4 @@ Uma linha em [`bateria/titulos.json`](../bateria/titulos.json): `id` do Stremio 
 4. ❌ **Pacote de série sem o episódio reconhecido**: Os Simpsons ("1ª a 26ª Temporada") e Naruto Shippuden ep 33 ("2ª Temporada" do Comando); A Casa do Dragão tem 9 resultados em cache sem o episódio.
 5. 🐢 **Lento**: o Comando (~5 s) é o gargalo nos 8 títulos acima de 6 s.
 
-**Amostra para o ouvido**: os 10 do fim do boletim (mostrados ao usuário em 14/11; a resposta vai para `PENDENTES.md` → Frente O).
+**Amostra para o ouvido** (👤 14/11, no Nuvio do celular; detalhes em `PENDENTES.md` → Frente O): dos 10, **6 tocaram e os 6 tinham áudio PT** (1, 4, 5, 6, 8, 10); nenhum veio noutro idioma. Os outros 4 não tocaram: 2 com o TorBox indisponível/fora do cache, 9 fora do cache (PT ouvido noutro stream) e **3 e 7 sem stream no celular porque o TMDB passou do limite de 1,5 s na 7100**: sem o título PT, as fontes brasileiras buscaram só pelo inglês. Desde então a bateria marca "⚠️ sem título PT".
