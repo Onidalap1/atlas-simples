@@ -1,6 +1,7 @@
 import { parseId } from './ids.js';
 import { metaFetch } from './meta.js';
 import { describeFailure } from './failure.js';
+import { lookup } from 'node:dns/promises';
 import { createSourceNetwork } from './sources/network.js';
 
 /**
@@ -116,7 +117,7 @@ export interface SubtitlesOptions {
 
 /** Cria o tratador do /subtitles com cache em memória (só respostas boas; falha não é guardada). */
 export function createSubtitles(o: SubtitlesOptions = {}) {
-  const net = o.fetch ?? createSourceNetwork({ hosts: [SUBTITLES_HOST] }).fetch;
+  const net = o.fetch ?? createSourceNetwork({ hosts: [SUBTITLES_HOST], systemLookup: host => lookup(host) }).fetch;
   const kitsuFetch = o.metaFetch ?? metaFetch;
   const cache = new Map<string, { list: Raw[]; until: number }>();
 

@@ -1,5 +1,6 @@
 import type { Query } from './types.js';
 import type { ParsedId } from './ids.js';
+import { lookup } from 'node:dns/promises';
 import { createSourceNetwork } from './sources/network.js';
 import { describeFailure } from './failure.js';
 import { normalize, usableAltTitle } from './match.js';
@@ -23,6 +24,10 @@ const network = createSourceNetwork({
   hosts: META_HOSTS,
   onRecover: (host, provider) => log?.(`dns: ${host} recuperado via ${provider}`),
   onReset: (host, step) => log?.(`rede: ${host} ECONNRESET, tentando ${step}`),
+  // Frente U: getaddrinfo lento (>1 s) para TUDO após o Mac ficar parado deu `metadados:TIMEOUT` no Cinemeta.
+  // Só os hosts da lista são sondados/recuperados; TMDB e TorBox seguem o fetch global.
+  systemLookup: host => lookup(host),
+  onSlowDns: (host, ms) => log?.(`dns: ${host} lento (>${ms}ms), recuperando via DoH`),
 });
 export const metaFetch: Fetcher = network.fetch;
 
