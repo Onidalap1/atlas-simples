@@ -137,6 +137,9 @@ const TMDB_BG_MS = 8000;
 const PT_OK_MS = 7 * DAY;
 /** Falha do TMDB fica lembrada 5 min (sem título PT), para um TMDB fora não atrasar toda consulta. */
 const TMDB_FAIL_MS = 5 * 60 * 1000;
+/** Tetos dos caches (TTLs não mudam): o mais antigo sai primeiro. */
+const CINEMETA_MAX = 1000, KITSU_MAX = 200;
+export const metaCacheSizes = () => ({ cinemeta: cache.size, kitsu: kitsuOfImdb.size, pt: ptCache.size });
 const ptCache = new Map<string, PtInfo>();
 /** Pedidos ao TMDB a caminho (um por obra): a 2ª consulta e `ptReady` esperam o mesmo. */
 const ptInflight = new Map<string, Promise<PtInfo>>();
@@ -311,6 +314,7 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     const year = Number(/\d{4}/.exec(meta.year ?? meta.releaseInfo ?? '')?.[0]) || undefined;
     const imdb = id.kind === 'kitsu' ? kitsuImdb(meta) : undefined;
     hit = { title: meta.name!, year, ...(id.kind === 'kitsu' ? { aliases: kitsuAliases(meta, meta.name!) } : {}), ...(imdb ? { imdb } : {}), ...(id.kind === 'imdb' && japaneseAnimation(meta) ? { anime: true as const } : {}), at: Date.now() };
+    if (cache.size >= CINEMETA_MAX) cache.delete(cache.keys().next().value!); // teto: sai o mais antigo
     cache.set(key, hit);
   }
   const title = hit.title;
@@ -398,6 +402,7 @@ async function animeViaKitsu(imdb: string, season: number, episode: number, sign
         if (s > 0 && e > 0 && /^\d{1,8}$/.test(k) && ke > 0) eps[`${s}:${e}`] = [k, ke];
       }
       map = { eps, at: Date.now() };
+      if (kitsuOfImdb.size >= KITSU_MAX) kitsuOfImdb.delete(kitsuOfImdb.keys().next().value!);
       kitsuOfImdb.set(imdb, map);
     }
     const pair = map.eps[`${season}:${episode}`];
