@@ -48,11 +48,30 @@ export function usableAltTitle(alt: string, original: string): boolean {
 const YEAR = /\b(?:19|20)\d{2}\b/g;
 
 /**
+ * Outra obra que leva o nome da pedida (medido em 13/11, frente L): "ONE PIECE: A Série" e "One Piece - Live Action"
+ * (Netflix), "LEGO One Piece", "Naruto Shippuden" e "Boruto: Naruto Next Generations" para "Naruto". A palavra
+ * no release e fora de todos os nomes pedidos = derivado. Lista curta e explícita; cresce com caso medido.
+ * "A Série"/"Live Action" também é o nome brasileiro de séries legítimas (adaptação de filme/livro): só contam como
+ * derivado quando todo ano do release é mais de 3 anos depois da obra pedida (One Piece 1999 × 2023/2026).
+ */
+const DERIVED = ['lego', 'shippuden', 'shippuuden', 'boruto', 'next generations'];
+const ADAPTATION = ['a serie', 'live action'];
+function derivedWork(release: string, q: Query): boolean {
+  const r = ` ${normalize(release)} `;
+  const wanted = [q.title, ...(q.aliases ?? []), ...(q.altTitles ?? [])].map(t => ` ${normalize(t)} `);
+  const extra = (d: string) => r.includes(` ${d} `) && !wanted.some(w => w.includes(` ${d} `));
+  if (DERIVED.some(extra)) return true;
+  const years = [...release.matchAll(YEAR)].map(m => +m[0]);
+  return !!q.year && years.length > 0 && years.every(y => y > q.year! + 3) && ADAPTATION.some(extra);
+}
+
+/**
  * O release é da obra pedida? Pelo título original (`titleMatches`) ou por um título alternativo, com regra
  * mais estrita: o nome do release COMEÇA pelo título PT, e num filme um ano escrito no nome tem de estar a
  * no máximo 1 do pedido ("Batman – O Cavaleiro das Trevas Ressurge (2012)" não é o de 2008).
  */
 export function matchesWork(release: string, q: Query): boolean {
+  if (derivedWork(release, q)) return false;
   if (titleMatches(release, q.title)) return true;
   // Apelidos do Kitsu (anime): mesma regra do título, já filtrados por `usableAltTitle` no meta.ts.
   if (q.aliases?.some(a => titleMatches(release, a))) return true;

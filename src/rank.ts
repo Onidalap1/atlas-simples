@@ -16,11 +16,16 @@ export function rank(releases: Release[], q: Query): Candidate[] {
   const out: Candidate[] = [];
   for (const r of releases) {
     if (seen.has(r.hash)) continue;
-    if (!matchesWork(r.title, q)) continue; // título original ou PT (TMDB)
-    const fit = episodeFit(r.title, q);
-    if (fit !== 'exact' && fit !== 'pack') continue;
+    // Anime achado numa fonte brasileira pela consulta IMDb: obra, temporada e episódio são os do IMDb.
+    const rq = r.via === 'imdb' && q.asImdb ? q.asImdb : q;
+    if (!matchesWork(r.title, rq)) continue; // título original ou PT (TMDB)
+    const byTitle = episodeFit(r.title, rq);
     // Um post pode reunir vários arquivos (uma temporada por magnet): o nome do arquivo manda.
-    if (r.detail && episodeFit(r.detail, q) === 'wrong') continue;
+    const byDetail = r.detail ? episodeFit(r.detail, rq) : 'unknown';
+    if (byDetail === 'wrong') continue;
+    // Post sem temporada no título ("Frieren e a Jornada para o Além (2023)"): o rótulo do magnet decide (S01E01).
+    const fit = byTitle === 'unknown' && rq.type !== 'movie' ? byDetail : byTitle;
+    if (fit !== 'exact' && fit !== 'pack') continue;
     // Nome do release primeiro; o indício da página (MediaInfo) só soma, nunca tira.
     const byName = detectLanguage(`${r.title} ${r.detail ?? ''}`, r.origin);
     const audioPt = byName.audioPt || !!r.hints?.audioPt;
