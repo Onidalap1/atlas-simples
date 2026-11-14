@@ -16,6 +16,16 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - **Ponto de parada:** `ESTADO.md` tem a seção "Ponto de parada" (1–2 linhas, atualizada a cada passo). Outro agente tem de conseguir continuar só com a pasta + `ESTADO.md` + `PENDENTES.md`. Se o contexto ficar longo, pare num ponto limpo, atualize e diga isso.
 - **Decisão do usuário:** procure antes em `ESTADO.md`/`PENDENTES.md` (👤). Não repergunte o que já foi decidido. Pergunta nova: uma por vez, com recomendação e o porquê.
 - 👤 **Quem executa pergunta e recebe a resposta (13/11):** toda pergunta de decisão é feita ao usuário **pela sessão que executa aquela atividade** (mestre ou de trabalho), e a resposta volta **para essa mesma sessão**. A mestre não pergunta no lugar da sessão de trabalho nem decide por ela; a sessão de trabalho não decide sozinha o que é do usuário. **Sem exceção:** se a atividade vai ser feita por uma sessão de trabalho, a mestre **não** pergunta antes; abre a sessão e ela pergunta. A mestre só pergunta o que ela mesma executa (escolher a próxima frente, juntar, arquivar). Cada resposta é registrada com 👤 no `PENDENTES.md` por quem perguntou. A resposta é respeitada por todas: ninguém reabre nem contorna.
+- 👤 **Modelo e esforço, dinâmico e direcionado (14/11; base: G-30 do NuvioOS).** Toda sessão ou subagente aberto pela mestre leva `model`/`effort` escolhidos pelo **tipo da tarefa** e ajustados pelo **limite semanal do plano** (o `get_usage` daquela mensagem). O brief diz qual e por quê numa linha: `Modelo e esforço: <modelo> <esforço> · por quê: <frase>`.
+  | Tarefa | Padrão |
+  |---|---|
+  | Mestre (juntar, revisar diff, abrir frente, docs) | Opus 5.5 baixo |
+  | Bug sutil com regressão, `/play`/TorBox, rede/DNS, contrato com o Nuvio | Opus 5.5 alto |
+  | Código comum (fonte nova, rank/match/idioma com teste claro) | Opus 5.5 médio |
+  | Medição, bateria, análise de log, leitura/estudo, docs | Sonnet 5.5 baixo (médio se precisar julgar) |
+  | Varredura de arquivos ("onde está X") | Haiku 5.5 (subagente `Explore`) |
+  | Fable 5.2 | só se o usuário pedir |
+  **Pelo limite semanal:** abaixo de 70%: a tabela. **70–85%: um degrau abaixo** (Opus alto → médio; Opus médio → Sonnet médio, exceto `/play`/rede, que ficam em Opus médio). **Acima de 85%:** Sonnet baixo em tudo; Opus só com OK do usuário; avisar em toda mensagem. Limite de 5 h acima de 80%: não abrir frente nova, esperar renovar (dizer quando). Frente que estourar o esforço (dois "vermelho → verde" falhando seguidos) para e pede à mestre subir um degrau, em vez de insistir.
 - **Entrega ao fim de cada sessão (6 itens curtos):** feito · arquivos · testes rodados **e os que não rodaram** · como testar · lacunas · próximo passo. Nunca afirmar teste, build ou "toca" que não foi conferido.
 - **Segurança do usuário:** nunca ler, digitar nem copiar chave de API (TorBox etc.); se vier colada no chat, não usar. Não tocar vídeo pelo Nuvio/Torrentio/TorBox do usuário nem mudar ajustes dele: **os ajustes sobem para a conta Nuvio**. Teste real com conta/perfil de teste ou feito pelo usuário.
 - **Git:** commit só dos arquivos da tarefa; push só com OK do usuário; nunca `push --force`, `reset --hard`, `clean -fd` nem apagar branch.
