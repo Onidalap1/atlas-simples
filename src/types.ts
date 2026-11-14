@@ -11,6 +11,7 @@ export interface Query {
   /**
    * Anime (Kitsu): outros nomes da obra ("The Apothecary Diaries Season 3"). Casam como o título
    * (`titleMatches`, mesma regra de temporada); o Aniraws busca por eles. Ninguém mais busca por eles.
+   * Anime japonês pelo IMDb (`anime`): o romaji dos títulos alternativos do TMDB ("Kusuriya no Hitorigoto", frente T).
    */
   aliases?: string[];
   /**

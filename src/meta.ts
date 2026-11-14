@@ -129,10 +129,24 @@ const ptInflight = new Map<string, Promise<PtInfo>>();
  * Título PT e ano de estreia do TMDB (release_date / first_air_date), o id do TMDB e, quando o pt-BR não serve
  * (igual ao original: "Attack on Titan"), os títulos alternativos do Brasil (`alts`: "Ataque dos Titãs").
  */
-type PtInfo = { titles: string[]; year?: number; tmdbId?: number; alts?: string[]; until: number };
+type PtInfo = { titles: string[]; year?: number; tmdbId?: number; alts?: string[]; romaji?: string[]; until: number };
 /** Espera pelos títulos alternativos (2º pedido, só quando o pt-BR não serve); passou disso, completa em segundo plano. */
 const ALT_WAIT_MS = 700;
 const ALT_MAX = 3;
+
+/**
+ * Romaji do anime nos títulos alternativos do TMDB (frente T): país JP, só letra latina, tipo "Romaji" (antes de
+ * "romanized"/"Hepburn", que trazem acento: "Sōsō no Furīren"), sem temporada nem subtítulo. Medido em 14/11:
+ * "Kusuriya no Hitorigoto", "Shingeki no Kyojin", "Sousou no Frieren", "Kimetsu no Yaiba"; One Piece não tem.
+ */
+function romajiOf(list: TmdbAlt[]): string[] {
+  const rankOf = (t?: string) => (!t ? -1 : /^roma[jn]?i$/i.test(t.trim()) ? 0 : /roma|hepburn/i.test(t) ? 1 : -1);
+  return list
+    .filter(t => t.iso_3166_1 === 'JP' && t.title && rankOf(t.type) >= 0 && !/[^\u0000-\u024f]/.test(t.title) && !/[:(]|\bseason\b|\bpart\b/i.test(t.title))
+    .sort((a, b) => rankOf(a.type) - rankOf(b.type))
+    .map(t => t.title!.replace(/\s+/g, ' ').trim())
+    .slice(0, 1);
+}
 
 /** O resultado do pedido, ou `undefined` se passar da espera (o pedido continua). */
 async function within<T>(job: Promise<T>, ms: number): Promise<T | undefined> {
@@ -147,7 +161,8 @@ export function tmdbAuth(key: string): { query?: Record<string, string>; headers
 }
 
 type TmdbFind = { movie_results?: { id?: number; title?: string; release_date?: string }[]; tv_results?: { id?: number; name?: string; first_air_date?: string }[] };
-type TmdbAlts = { titles?: { iso_3166_1?: string; title?: string }[]; results?: { iso_3166_1?: string; title?: string }[] };
+type TmdbAlt = { iso_3166_1?: string; title?: string; type?: string };
+type TmdbAlts = { titles?: TmdbAlt[]; results?: TmdbAlt[] };
 
 /** Título pt-BR e ano do 1º resultado do `/find` por imdb_id. Lança com rótulo seguro (HTTP_401, TIMEOUT...). */
 async function tmdbGet<T>(path: string, params: Record<string, string>, signal: AbortSignal, o: TmdbOptions): Promise<T> {
@@ -222,16 +237,18 @@ function altFetch(key: string, info: PtInfo, kind: 'movie' | 'tv', o: TmdbOption
   if (running) return running;
   const t0 = Date.now();
   const job = (async () => {
-    let alts: string[] = [];
+    let alts: string[] = [], romaji: string[] = [];
     try {
       const body = await tmdbGet<TmdbAlts>(`${kind}/${info.tmdbId}/alternative_titles`, {}, AbortSignal.timeout(o.timeoutMs ?? TMDB_BG_MS), o);
       const seen = new Set<string>();
       alts = (body.titles ?? body.results ?? []).filter(t => t.iso_3166_1 === 'BR' && t.title)
         .map(t => t.title!.replace(/\s+/g, ' ').trim()).filter(t => !seen.has(normalize(t)) && !!seen.add(normalize(t))).slice(0, ALT_MAX);
+      romaji = romajiOf(body.titles ?? body.results ?? []);
     } catch (error) {
       log?.(`tmdb:alternativos:${describeFailure(error)} ${key} ${Date.now() - t0}ms`);
     }
     info.alts = alts;
+    info.romaji = romaji;
     return alts;
   })().finally(() => altInflight.delete(k));
   altInflight.set(k, job);
@@ -254,7 +271,7 @@ export async function ptReady(q: Query): Promise<void> {
  * (anime/Kitsu: as fontes brasileiras recebem `asImdb`, a consulta IMDb que o Kitsu informa, com o pt-BR dela).
  * Falha do Cinemeta vira exceção com rótulo (describeFailure) e NUNCA vai para o cache; falha do TMDB não derruba nada.
  */
-export async function resolveQuery(type: string, id: ParsedId, signal: AbortSignal, f: Fetcher = metaFetch, attemptsMs = ATTEMPTS_MS, tmdb: TmdbOptions | undefined = tmdbDefault): Promise<Query> {
+export async function resolveQuery(type: string, id: ParsedId, signal: AbortSignal, f: Fetcher = metaFetch, attemptsMs = ATTEMPTS_MS, tmdb: TmdbOptions | undefined = tmdbDefault, opts: { romaji?: boolean } = {}): Promise<Query> {
   const key = `${id.kind}:${id.id}`;
   const pt = id.kind === 'imdb' && tmdb ? ptTitles(id.id, type === 'movie' ? 'movie' : 'tv', tmdb) : Promise.resolve<PtResult>({ titles: [] });
   let hit = cache.get(key);
@@ -280,7 +297,17 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     if (alts) altTitles = alts.filter(t => usableAltTitle(t, title));
     else { missing = true; log?.(`tmdb:LENTO alternativos ${id.id} (segue sem o título PT; completa em segundo plano)`); }
   }
-  const alt = { ...(altTitles.length ? { altTitles } : {}), ...(missing ? { ptMissing: true as const } : {}), ...(hit.anime ? { anime: true as const } : {}) };
+  // Anime pelo IMDb (frente T): o romaji dos alternativos do TMDB vira apelido (Erai-raws/DKB só usam "Kusuriya no
+  // Hitorigoto"). Só soma legendados: passou da espera, segue sem ele e a próxima consulta já o tem (sem `ptMissing`).
+  let aliases: string[] = [];
+  if (hit.anime && opts.romaji !== false && tmdb && ptResult.tmdbId && id.kind === 'imdb') {
+    const kind = type === 'movie' ? 'movie' : 'tv';
+    const info = ptCache.get(`${kind}:${id.id}`);
+    if (info && !info.romaji) await within(altFetch(`${kind}:${id.id}`, info, kind, tmdb), Math.min(ALT_WAIT_MS, tmdb.waitMs ?? ALT_WAIT_MS));
+    const seen = new Set([title, ...altTitles].map(normalize));
+    aliases = (info?.romaji ?? []).filter(a => usableAltTitle(a, title) && !seen.has(normalize(a)));
+  }
+  const alt = { ...(altTitles.length ? { altTitles } : {}), ...(aliases.length ? { aliases } : {}), ...(missing ? { ptMissing: true as const } : {}), ...(hit.anime ? { anime: true as const } : {}) };
   if (id.kind === 'kitsu') {
     const episode = id.episode ?? 1;
     const asImdb = await animeAsImdb(hit, episode, signal, f, attemptsMs, tmdb);
@@ -304,7 +331,7 @@ async function animeAsImdb(hit: { title: string; year?: number; aliases?: string
   if (m.kind === 'series' && !pair) return undefined;
   const t0 = Date.now();
   try {
-    const q = await resolveQuery(m.kind, { kind: 'imdb', id: m.id, ...(pair ? { season: pair[0], episode: pair[1] } : {}) }, signal, f, attemptsMs.slice(0, 1), tmdb);
+    const q = await resolveQuery(m.kind, { kind: 'imdb', id: m.id, ...(pair ? { season: pair[0], episode: pair[1] } : {}) }, signal, f, attemptsMs.slice(0, 1), tmdb, { romaji: false });
     const seen = new Set([normalize(q.title)]);
     const aliases = [hit.title, ...(hit.aliases ?? [])].filter(a => !seen.has(normalize(a)) && !!seen.add(normalize(a)) && usableAltTitle(a, q.title));
     return { ...q, ...(aliases.length ? { aliases } : {}), ...(m.kind === 'movie' && hit.year ? { year: hit.year } : {}) };
