@@ -151,6 +151,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
   - 👤 14/11 (perguntado pela frente T): anime pelo IMDb com legendado numerado sem temporada ("Shingeki no Kyojin - 01") sumia. Recomendei usar o par IMDb → Kitsu; o usuário: "sim, faz a correção, mas de preferencia que nao engloce apenas alguns titulos mas todos". ✅ Feito para todo anime japonês pelo IMDb com episódio (anime-kitsu dá o par; sem lista de títulos): AoT 1x1 2 → 5, Demon Slayer 1x1 2 → 12.
 - 🔶 Visto no log: após ~47 min parado, todo host (o DNS lembrado venceu em 30 min) passou pelo DoH de novo e a 1ª busca levou 6,9 s (BB 2x3). Candidato a frente: renovar o DNS lembrado em segundo plano.
 
+## Frente U — DNS lembrado renovado em segundo plano — em andamento (sessão `frente-u-dns`)
+- 👤 14/11 (pergunta da mestre): próxima frente = **DNS em 2º plano**. Visto no teste do usuário: após ~47 min parado, o host lembrado (30 min) venceu, todas as fontes voltaram ao DoH e a 1ª busca levou 6,9 s (BB 2x3; normal ~3–4 s).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
