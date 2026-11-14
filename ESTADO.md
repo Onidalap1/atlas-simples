@@ -251,8 +251,13 @@
   - legenda PT: BB 13 · Chihiro 1 pt-BR (ligou sozinha) · Apotecária S3E1 **0** (nem o OpenSubtitles de fábrica tinha PT: falta no provedor, não é bug do addon);
   - o "9,7 GB" na lista é conversão do app (anotado lá), não do addon.
 
-## Ponto de parada (14/11/2026 ~02h45, sessão mestre)
-Frentes A–N no `main`. ✅ 337 testes. 7100 (real) e 7120 (teste) rodando. ✅ Teste no simulador: os 3 tocaram no episódio certo. **Falta** o usuário tocar com TorBox real (Nuvio do Windows ou TV). O teste `AddonDeTesteUITests` do NuvioOS espera a aprovação do usuário para o commit lá. **Próximo:** o que o usuário pedir.
+## Bateria de busca — frente O (14/11/2026, branch `claude/frente-o-bateria-busca-ed356d`; `docs/BATERIA.md`)
+- `npm run bateria`: sobe instância própria na **7121** (nunca 7100/7120, nunca `ATLAS_PREPARE`), roda `bateria/titulos.json` (57 títulos) pelo painel (`runStream`, TorBox **só** `checkcached`), para a instância e grava `bateria/rodadas/<data>.json` + `.md` e `bateria/ULTIMA.md`, comparando com a rodada anterior (✅/⚠️/↔️/⛔) e listando "o que melhorar" por peso. Código: `src/bateria.ts`, `scripts/bateria.ts`, `scripts/bateria.sh`; teste `test/bateria.test.ts` (13). `semSegredo` recusa gravar chave, token do `/play` ou endereço do addon.
+- ✅ **1ª rodada real** (`2026-11-13-2252`): 51/57 com áudio PT; episódio do 1º PT ✅ 40 · ❌ 5; mediana 4,7 s. Pior achado: **Dark 1x1 traz só "DARK MOON" (outra obra, Aniraws)**. Sem PT: Cidade de Deus, Interestelar, Pecadores, Wandinha 2x1, DBZ ep 1, AoT ep 1. Filme dentro de coleção (Poderoso Chefão, De Volta para o Futuro) sem arquivo identificado. Lista completa no boletim.
+- 🔶 "Episódio certo" = o arquivo existe na lista do cache do TorBox (mesma escolha do `/play`); não prova que toca nem o áudio. Amostra de 10 para o usuário ouvir: ⛔ resposta pendente.
+
+## Ponto de parada (14/11/2026 ~03h, frente O)
+Frente O feita na branch `claude/frente-o-bateria-busca-ed356d` (sem push/merge): `npm run bateria` + 1ª rodada (`bateria/ULTIMA.md`). ✅ 350 testes. 7121 parada; 7100/7120 intocadas. **Falta:** resposta do usuário sobre a amostra de 10 (ouvido). **Próximo:** a mestre junta; a próxima frente sai do "o que melhorar" (obra errada em Dark 1x1 primeiro).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

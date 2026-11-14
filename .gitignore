@@ -4,3 +4,4 @@ dist/
 *.local.json
 .teste-nuvio/
 teste-nuvio.log
+bateria/servidor.log
