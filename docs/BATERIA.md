@@ -34,3 +34,15 @@ Uma linha em [`bateria/titulos.json`](../bateria/titulos.json): `id` do Stremio 
 - 🔶 "Episódio certo" usa a mesma escolha de arquivo do `/play` (`episode-file.ts`): confirma que o arquivo existe na lista do torrent, não que o vídeo toca nem que o áudio é PT. Áudio PT é marca no nome (ou MediaInfo); a amostra no ouvido calibra isso.
 - Resultado fora do cache do TorBox fica "não conferido" (o TorBox só dá a lista de arquivos do que está em cache).
 - Rede e fontes oscilam: uma rodada só não prova piora; repetir antes de mexer no código.
+
+## 1ª rodada — 2026-11-13-2252 (14/11 ~02h50 UTC; boletim: [`bateria/rodadas/2026-11-13-2252.md`](../bateria/rodadas/2026-11-13-2252.md))
+57 títulos, instância na 7121 com TorBox (só leitura) e TMDB. **51/57 com áudio PT na 1ª consulta** (igual depois do cache). Episódio do 1º PT conferido nos arquivos: ✅ 40 · ❌ 5 · o resto não conferido (fora do cache do TorBox) ou sem PT. Mediana 4,7 s; 8 acima de 6 s. Nenhuma fonte falhou; Comando atrasou 2×.
+
+**Leitura (o que mais pesa; a próxima frente sai daqui):**
+1. ⛔ **Obra errada** — Dark 1x1: os 7 resultados são "DARK MOON THE BLOOD ALTAR" (Aniraws). O boletim mostra como "episódio errado", mas é outra obra passando no `match.ts` (nome curto como prefixo). É o pior tipo: parece PT certo e não é.
+2. ⛔ **Sem áudio PT** (6): Cidade de Deus (0 releases; o Cinemeta dá ano 2004, o filme é de 2002: 🔶 provável filtro de ano), Interestelar (164 releases), Pecadores (148), Wandinha 2x1 (62), Dragon Ball Z ep 1 (202), Attack on Titan ep 1 (só legenda).
+3. ❌ **Filme dentro de coleção**: O Poderoso Chefão ("Trilogia") e De Volta para o Futuro ("Coleção") vêm em 1º, em cache, mas o arquivo do filme pedido não é identificado (o `/play` daria 404).
+4. ❌ **Pacote de série sem o episódio reconhecido**: Os Simpsons ("1ª a 26ª Temporada") e Naruto Shippuden ep 33 ("2ª Temporada" do Comando); A Casa do Dragão tem 9 resultados em cache sem o episódio.
+5. 🐢 **Lento**: o Comando (~5 s) é o gargalo nos 8 títulos acima de 6 s.
+
+**Amostra para o ouvido**: os 10 do fim do boletim (mostrados ao usuário em 14/11; a resposta vai para `PENDENTES.md` → Frente O).
