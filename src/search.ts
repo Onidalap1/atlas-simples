@@ -41,7 +41,9 @@ export function createSearch(options: Options) {
 
   // O título PT entra na chave: o vazio buscado só pelo inglês (TMDB lento) não responde pela consulta com ele.
   const pt = (q?: Query) => (q?.altTitles ?? []).join('|');
-  const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}:${pt(q)}:${pt(q.asImdb)}`;
+  // Os apelidos também (frente T: o romaji do anime pelo IMDb pode chegar só na 2ª consulta).
+  const al = (q?: Query) => (q?.aliases ?? []).join('|');
+  const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}:${pt(q)}:${pt(q.asImdb)}:${al(q)}`;
   const ptMissing = (q: Query) => !!(q.ptMissing || q.asImdb?.ptMissing);
 
   function start(q: Query, key: string): Job {
