@@ -67,7 +67,7 @@ export function rankAll(releases: Release[], q: Query): Candidate[] {
     // magnet) manda quando diz outra coisa (Thunderbolts* do Comando: YTS e ENG.LATINO num post "Dual").
     // Frente X: o bloco "Informações" do post diz o áudio; "Idioma: Inglês" (sem português) nega o "Dual Áudio" do título.
     const fileSaysNoPt = r.origin === 'brasileira' && (!!r.hints?.audioOther || [r.detail, r.file].some(f => !!f && fileDeniesPt(f, name)));
-    const byName = fileSaysNoPt ? { ...detectLanguage(name, r.origin), audioPt: false } : detectLanguage(name, r.origin);
+    const byName = fileSaysNoPt || r.hints?.tagIsSub ? { ...detectLanguage(name, r.origin), audioPt: false, ...(r.hints?.tagIsSub ? { subPt: true } : {}) } : detectLanguage(name, r.origin);
     const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
     if (!(audioPt || subPt)) continue;
