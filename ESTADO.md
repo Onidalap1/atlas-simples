@@ -303,8 +303,26 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - 🔶 Testes vermelho → verde: `test/frente-s.test.ts` (6: lista da API, uma requisição por termo e nenhum post aberto, API 404 com recuo e memória de 30 min, resposta que não é lista, 403 nos dois, post sem magnet no conteúdo). O teste da frente G do Comando (busca HTML) segue valendo pelo recuo. 397 testes.
 - Sobra: o 1º byte da API (~1,7–2,5 s) é o próprio servidor: não há o que cortar no addon sem mudar o que se busca. Episódio seguinte da mesma série refaz a mesma busca do Comando (o cache é por episódio): um cache curto por termo deixaria o "próximo episódio" instantâneo no Comando (não feito; 👤 decidir).
 
-## Ponto de parada (14/11/2026, sessão mestre)
-Frentes A–S no `main`, 397 testes. Frente S juntada: Comando pela API REST do WordPress, bateria `2026-11-14-0322` mediana 2,8 s, PT 54/57 na 1ª (55/57 com cache), ❌ episódio 0. 7100 (real, `scripts/iniciar.sh`) e 7120 (teste, `npm run teste-nuvio` sem chaves) rodando. Mod `atlas-painel` fora do repo (pasta de mods da sessão mestre). Nenhuma frente aberta. **Próximo (usuário escolhe):** cache curto por termo do Comando (próximo episódio instantâneo; 👤 decidir) · sobras de anime (arcos em inglês) · uso fora de casa (HTTPS/túnel) · usuário tocar no Nuvio com TorBox real.
+## Frente T — Apotecária, 3ª temporada (14/11/2026, branch `claude/frente-t-apotecaria-aa9aac`)
+👤 Pedido (teste do usuário no Nuvio para Windows, TorBox real): Apotecária pelo IMDb 3x5, 3x6 e 3x7 sem resultado; "investigue tudo da 3ª temporada".
+- ✅ **Medido, episódio por episódio, pelos dois caminhos** (`tt26743760:3:E` e `kitsu:50021:E`, 3x1 a 3x7, o último lançado em 13/11; script só leitura fora do repo, cada fonte sozinha + veredito do rank por release):
+
+  | Ep | Áudio PT (as duas vias) | Legenda PT pelo Kitsu | Pelo IMDb antes → depois |
+  |---|---|---|---|
+  | 3x1–3x4 | 2 (VARYG e ToonsHub **MULTi**, trilha PT-BR lida do arquivo; Aniraws + TheRARBG) | 10 | 2 → 12 (2 dublados no topo) |
+  | 3x5 | **0** | 12 | 0 → 12 |
+  | 3x6, 3x7 | **0** | 12 | 0 → 6 |
+
+- ⛔ **3x5–3x7 sem áudio PT: a fonte não tem.** Do 3x5 em diante os grupos (VARYG, ToonsHub, AnoZu, Cytox, Anime Time) lançam só japonês ou **DUAL** japonês+inglês; o Aniraws lê as trilhas do arquivo: `["ENG","JPN"]`/`["JPN"]`, nenhum POR/PT-BR. Conferido também no Nyaa ("multi", "dublado"), Knaben, ApiBay e nas três brasileiras (0 posts da Apotecária). O último MULTi é o S03E04. Quando o MULTi do 3x5 sair, entra sozinho (a consulta de áudio do Aniraws é sem episódio; TheRARBG busca o S03E05).
+- 🔶 "aniraws:27 em todas" não é bug: pelo IMDb (série) o Aniraws só fazia as consultas de **áudio** sem filtro de episódio, que devolvem sempre os mesmos 27 (S01–S03E04); o rank escolhe o episódio.
+- ✅ **Causa do vazio pelo IMDb (addon):** legenda PT só entrava com `q.type === 'anime'` (Kitsu). Aberto pelo IMDb o anime é `series`, então os 12 legendados com trilha POR do 3x5 sumiam. 👤 14/11: anime japonês pelo IMDb também mostra legenda PT, abaixo do áudio PT. Código: `Query.anime` (`meta.ts`, Cinemeta com gênero Animation e país Japan: Apotecária, One Piece, AoT sim; South Park e Arcane não), `acceptsSubPt` (`match.ts`) no rank, no Aniraws (consultas `subtitles=POR`/`PT-BR` com `episode_number` da temporada) e no TheRARBG ("Multi-Subs" entra nos detalhes). Teste `test/frente-t.test.ts` (7, vermelho → verde). 404 testes.
+- ✅ **Ponta a ponta na 7131** (TorBox + TMDB pelo Chaveiro, parada no fim; 7100/7120 intocadas; chave 0 vez no log): 3x5 12 legendados ⚡12 em 2,2 s · 3x7 6 (⚡5) 1,8 s · 3x4 2 dublados + 10 legendados 1,8 s · `kitsu:50021:5` 12 · Breaking Bad 2x3 3 dublados (igual) · South Park 1x1 2 dublados, nenhum legendado (não é anime).
+- ⛔ **Legendas 0: o provedor não tem.** OpenSubtitles v3: 3x1/3x5/3x7 só zho/eng/vie/jpn; 1x1 sem PT; 2x1 tem 1 pt-BR (a rota funciona). Os releases da Crunchyroll trazem legenda POR **embutida** (lida pelo Aniraws): no player, escolher a trilha de legenda do próprio arquivo.
+- ⚠️ Lacunas: pelo IMDb, 3x6/3x7 dão 6 legendados e pelo Kitsu 12: o Aniraws pelo IMDb busca só "The Apothecary Diaries" (o romaji "Kusuriya no Hitorigoto" do Erai-raws/DKB vem do Kitsu). Não tocado no Nuvio. Anime pelo IMDb na Nyaa continua fora (a Nyaa atende só `anime`; deu 0 PT aqui).
+- ✅ **Bateria `2026-11-14-0435`** (vs 0322): PT na 1ª **55/57** (antes 54) · cache 55/57 (=) · episódio do 1º PT ✅ 49 / ❌ 0 (=) · mediana 2,8 s (=) · acima de 6 s: 0 (antes 3). Nenhum título piorou; os da lista são anime pelo Kitsu (sem mudança), então a bateria não mede o caminho novo (medido à parte acima).
+
+## Ponto de parada (14/11/2026, frente T)
+Frente T pronta na branch `claude/frente-t-apotecaria-aa9aac` (sem merge, sem push): anime japonês pelo IMDb mostra legenda PT abaixo do áudio PT (👤 14/11); Apotecária 3x5–3x7 sem áudio PT = ⛔ a fonte não tem. 404 testes, bateria 0435 sem piora. **Próximo:** mestre juntar no `main`, reiniciar 7100/7120 e o usuário reabrir a Apotecária 3x5 no Nuvio (deve vir legendado PT).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
