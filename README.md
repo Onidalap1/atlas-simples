@@ -14,7 +14,7 @@ Addon Stremio/Nuvio direto ao ponto: acha o episódio certo e mostra primeiro o 
 - Nunca criar torrent em busca; segredos nunca no Git.
 
 ## Estado
-Funciona: busca em paralelo (Comando, TheRARBG, Knaben, ApiBay, Nyaa), filtro de episódio e idioma, modo TorBox (`/play`). Detalhes em `ESTADO.md`; o que falta em `PENDENTES.md`.
+Funciona: busca em paralelo (brasileiras: Comando, RedeTorrents, Baixe Torrent; internacionais: TheRARBG, Knaben, ApiBay, Nyaa, Aniraws), filtro de episódio e idioma, modo TorBox (`/play`). Detalhes em `ESTADO.md`; o que falta em `PENDENTES.md`.
 
 ## Rodar
 - `npm run check` (tipos + testes) · `npm start` (porta 7100) · com TorBox: `./scripts/iniciar.sh` (chave lida do Chaveiro do macOS).
