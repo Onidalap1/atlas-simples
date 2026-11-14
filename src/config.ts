@@ -3,8 +3,8 @@ import { join } from 'node:path';
 /** Configuração do servidor vinda do ambiente (frente AH). Sem nada definido, é o uso de casa de sempre. */
 export interface ServerConfig {
   port: number;
-  /** Interface onde escuta: 0.0.0.0 em casa (o Windows chega pela rede); 127.0.0.1 atrás do Caddy. */
-  host: string;
+  /** Interface onde escuta. Sem ATLAS_HOST: todas, IPv4 e IPv6 (uso de casa); 127.0.0.1 atrás do Caddy. */
+  host: string | undefined;
   publicUrl: string | undefined;
   secretFile: string;
   accessFile: string;
@@ -30,7 +30,7 @@ export function serverConfig(env: Env): ServerConfig {
   const tokenSecret = val(env.ATLAS_TOKEN_SECRET);
   if (tokenSecret && !/^[a-f0-9]{64}$/.test(tokenSecret)) throw new Error('ATLAS_TOKEN_SECRET com formato errado (64 hex minúsculos). Apague a linha para usar o arquivo.');
   return {
-    port, host: val(env.ATLAS_HOST) ?? '0.0.0.0', publicUrl,
+    port, host: val(env.ATLAS_HOST), publicUrl,
     secretFile: file(env.ATLAS_SECRET_FILE, 'atlas-secret.local.json'),
     accessFile: file(env.ATLAS_ACCESS_FILE, 'atlas-acesso.local.json'),
     preparedFile: file(env.ATLAS_PREPARED_FILE, 'atlas-preparados.local.json'),
