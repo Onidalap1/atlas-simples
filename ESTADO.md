@@ -212,16 +212,10 @@
   - ✅ Sem regressão (`main` × branch): BB, GoT, Batman, El Camino, Deadpool e Stranger Things com a mesma contagem. One Piece pelo IMDb 5 → 2 e Naruto 6 → 4 (saíram os derivados).
   - ⚠️ Falta: tocar no Nuvio. Metadados de anime ficam de 0,7 a 2,0 s (agora Kitsu, depois Cinemeta + TMDB em sequência). Nas fontes internacionais, anime sem temporada ainda aceita episódio de outra temporada (frente I, não mexida).
 
-## Ponto de parada (13/11/2026 ~13h, sessão mestre — Mac desligado para ir ao trabalho)
-## Ponto de parada (13/11/2026 ~21h, sessão mestre)
-**Frente L (13/11):** pronta na branch `claude/frente-l-aquecer-anime-br-e15276` (check verde, 314 testes; real na 7112: anime dublado brasileiro em 7 de 9 títulos, 0 falso positivo). Falta a mestre juntar e reiniciar a 7100.
+- ✅ **Mestre, 7100 (14/11 ~00h30):** frente L no `main`; aquecimento Baixe Torrent 652 ms na partida. Frieren `kitsu:46474:1` 12 streams 4,1 s (RedeTorrents 191 e Baixe Torrent 1 entraram) · One Piece `kitsu:12:1` 12 em 3,8 s · GoT 1x2 10 em 5,6 s · Chihiro (IMDb) 1 em 4,5 s; tudo completo, chave 0 vez no log.
 
-Frentes A–K (sem BluDV ⛔) no `main`: RedeTorrents, painel, TMDB (ligado), chave de acesso, anime (Aniraws), legendas PT (`/subtitles`) e **Baixe Torrent** (3ª brasileira). ✅ `npm run check` verde (286 testes). Addon rodando na 7100 por `scripts/iniciar.sh`; tudo exige `/<chave>/…`; links por `npm run endereco`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado, legenda PT). Lista de frentes planejadas esgotada: **próximo** é o que o usuário pedir.
-Frentes A–I (sem BluDV ⛔) no `main`: RedeTorrents, painel, título PT (TMDB, ligado), chave de acesso e **anime (Aniraws: áudio + legenda PT)**. ✅ `npm run check` verde (251 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 7 fontes; tudo exige `/<chave>/…` (só `/health` aberto); links por `npm run endereco` no terminal do usuário. **Falta o usuário reinstalar no Nuvio do Windows** e tocar um episódio (série e anime dublado). **Próximo:** escolher (`/subtitles`, nova fonte BR).
-
-**Frente K (Baixe Torrent, 13/11):** pronta na branch `claude/frente-fonte-br-843e5d` (check verde, 286 testes; real na 7110: BB 2x3 +1, GoT +5 streams). Falta a mestre juntar e reiniciar a 7100.
-
-**Frente J (legendas PT, 13/11):** pronta na branch `claude/frente-legendas-791482` (check verde, 266 testes; real na 7109: BB 2x3 13 e Batman 12 legendas PT). Falta a mestre juntar e reiniciar a 7100; depois o usuário reinstala no Nuvio do Windows para ver as legendas.
+## Ponto de parada (14/11/2026 ~00h30, sessão mestre)
+Frentes A–L no `main` (L = aquecimento da Baixe Torrent + anime nas três brasileiras pela consulta IMDb do Kitsu). ✅ `npm run check` verde (314 testes). 7100 rodando por `scripts/iniciar.sh`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado brasileiro, legenda PT). 🔶 Achado fora de escopo: nas fontes internacionais anime sem temporada ainda aceita episódio de outra temporada (`docs/MEDICAO-ANIME-BR.md`, fim). **Próximo:** o que o usuário pedir.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
