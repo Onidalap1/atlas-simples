@@ -369,6 +369,11 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - Aviso em vídeo: **desligado por padrão** (`ATLAS_AVISO_VIDEO=1`) — no Nuvio real marcou o episódio como assistido e ofereceu o próximo (14/11). Quando ligado: `/play` → 302 `../aviso/<nome>.mp4` (`avisos/`, 12 s; o Nuvio não salva progresso ≤ 2 min) no lugar do 503/404; o Nuvio só mostrava "HTTP error 503". `ATLAS_LABEL` dá nome/id próprios à instância de teste.
 - Teste: `test/preparar.test.ts` (9, simulado) + `acesso.test.ts` (aviso, Range, label). Falta: clique real que chegue a adicionar com OK 👤 (medir campos e se o Nuvio mostra o texto), decidir vídeo de aviso, limpeza e a troca da regra no `CLAUDE.md`.
 
+## Frente Z (14/11) — consertos da análise ✅
+- `/play`: a chave do cache do link (5 min) agora é `[h,k,s,e,x,y,a]` (tudo que `wantOf` usa); coleção de filmes com anos diferentes no mesmo hash não devolve mais o filme do outro pedido (`test/frente-z.test.ts`).
+- Busca: resultado com alguma fonte em `TIMEOUT` fica 30 s no cache (o mesmo TTL curto do vazio/`ptMissing`), não 10 min. Escolha: reaproveita o caminho curto que já existe, uma linha; não cachear nada faria cada pedido repetido esperar a fonte lenta de novo (`test/frente-z-busca.test.ts`).
+- 465 testes. Branch `claude/frente-z-consertos-bb203a`, sem push.
+
 ## Ponto de parada (14/11/2026, sessão mestre — troca de mestre por contexto 38%)
 Frentes A–Y no `main` + correção da fila cheia (`6b595c3`), 463 testes. `ATLAS_PREPARE` ligado na 7100 (👤): até 2 ativos, parado sem seeders há 30 min sai do limite, fila cheia aparece no ⏳; nada é apagado da conta. Bateria e 7120 sempre sem `ATLAS_PREPARE`. Regra de modelo/esforço no `CLAUDE.md` (conferir esforço com `get_session` depois de abrir). Objetivos 👤 em `PENDENTES.md` "Objetivos". 7100 e 7120 rodando. Nenhuma frente aberta. **Próximo (recomendado):** frente "consertos da análise" — cache do `/play` sem ano (coleção pode dar o filme errado em 5 min, `play.ts` chave `[h,k,s,e]`) e busca com fonte em TIMEOUT guardada 10 min (`search.ts`); depois limpeza do que o addon adicionou (❓), docs enxutos, Nyaa. Análise: notas `analise-geral-2026-11-14.md`.
 

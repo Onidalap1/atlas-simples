@@ -69,7 +69,9 @@ export function createSearch(options: Options) {
       if (job.reports.some(r => r.ok)) {
         if (cache.size >= 200) cache.delete(cache.keys().next().value!);
         const anything = job.releases.length > 0;
-        cache.set(key, { until: now() + (anything && !ptMissing(q) ? ttlMs : 30_000), releases: job.releases, reports: job.reports });
+        // Fonte em TIMEOUT: o resultado está incompleto; fica só 30 s, como o vazio (frente Z).
+        const timedOut = job.reports.some(r => r.error === 'TIMEOUT');
+        cache.set(key, { until: now() + (anything && !timedOut && !ptMissing(q) ? ttlMs : 30_000), releases: job.releases, reports: job.reports });
       }
       running.delete(key);
     });
