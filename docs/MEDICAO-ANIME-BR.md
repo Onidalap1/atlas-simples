@@ -68,3 +68,36 @@ Fontes: **RedeTorrents** é a melhor (mais anime dublado, rótulo por episódio,
 **Risco de falso positivo** depois de 1–4: baixo, igual ao das séries de hoje. Sobra o pacote enorme ("One Piece Completo", "Naruto Shippuden – Todas as Temporadas"), que só aparece como pacote rotulado, e a temporada brasileira que não bate com a do IMDb. No Shippuden, "9ª Temporada" do site pode não ser a S9 do IMDb: não conferido episódio a episódio 🔶. Sem a correção 1, o risco é **alto**.
 
 ⛔ Não medido: tocar no Nuvio; Chihiro continua perdido pelo ano (causa 5, que vale para filmes em geral).
+
+## Depois das 4 correções (👤 13/11: o usuário escolheu ligar com elas)
+
+**Só as fontes, consulta Kitsu → IMDb + pt-BR** (`searchWith` + `rank`, mesmos 9 títulos, rede real): **0 falso positivo**.
+| Título | Antes | Depois |
+|---|---|---|
+| One Piece E1 | ⚠️ 16 streams, todos live action/LEGO | ✅ R 2: "One Piece - Completo (1999)", Saga East Blue 1ª temporada dublada |
+| Shippuden ep 33 | ⚠️ 1ª, 4ª, 5ª junto | ✅ C 1 · R 1, só a 2ª |
+| Naruto E1 | ⚠️ Shippuden 5ª, Boruto, 3ª/8ª/9ª | ✅ C 1 · R 1 (1ª, mesmo hash `873c29`) |
+| Frieren E1 | ⛔ 0 | ✅ R 2 PT (E01 e pacote 1–28) + 2 legendados · B 1 (1ª temporada Dual Áudio) |
+| Solo Leveling S2 E1 | ⚠️ 1ª junto | ✅ R 1 (2ª) |
+| Demon Slayer E1 | ✅ | ✅ R 1 (C só achava pelo romaji: agora a busca é pelo título do Cinemeta) |
+| Jujutsu Kaisen E1 | ⚠️ 4 pacotes da 2ª | ✅ 0 (os sites não têm a 1ª com PT; B "Multi-Audio" não conta) |
+| Chihiro | ⛔ 0 | ✅ R 1 dublado ("pt-BR jp") + C 1 legendado |
+| Apotecária E1 | 0 | 0 (só legendado ou "Multi") |
+
+Sem o pt-BR (TMDB desligado), Frieren e Chihiro voltam a 0: os sites só têm o nome em português. Os apelidos do Kitsu casam, mas não são buscados.
+
+**Ponta a ponta** (`PORT=7112 ./scripts/iniciar.sh`, TorBox e TMDB do Chaveiro, depois parado; 7100 intocada; chave 0 vez no log). Todas completas:
+- One Piece `kitsu:12:1`: 12 streams em 6,4 s; os 2 dublados de East Blue da RedeTorrents. Metadados 2,0 s, com `tmdb:TIMEOUT` (1,5 s).
+- Shippuden `kitsu:1555:33`: 3 em 5,3 s; Comando e RedeTorrents na 2ª temporada.
+- Frieren `kitsu:46474:1`: 12 em 4,5 s; 3 brasileiros, Baixe Torrent ⚡.
+- Solo Leveling `kitsu:48671:1`: 12 em 3,7 s.
+- Demon Slayer `kitsu:41370:1`: 12 em 4,4 s.
+- Jujutsu `kitsu:42765:1`: 12 em 3,3 s; nenhum brasileiro.
+- Chihiro `kitsu:176`: 3 em 4,2 s; RedeTorrents dublado ⚡ no topo.
+- Apothecary `kitsu:50021:1`: 12 em 3,5 s.
+
+Metadados de anime: 0,7–2,0 s (Kitsu, depois Cinemeta + TMDB).
+
+**Sem regressão** (`main` na 7113 × branch na 7114, sem chaves, mesmas consultas): BB 2x3 3/3 · GoT 1x2 10/10 · Batman 0/0 (sem TMDB) · El Camino 5/5 · Deadpool 12/12 · Stranger Things 4x1 8/8. Mudaram só os falsos positivos: One Piece `tt0388629:1:1` 5 → 2 (saíram live action e LEGO) e Naruto `tt0409591:1:1` 6 → 4 (saíram 2 Shippuden). Uma rodada do El Camino na branch levou 8,65 s (rede lenta: Baixe Torrent 8,2 s, RedeTorrents 3,3 s). As 3 seguintes, nas duas portas, ficaram em 0,05–7,9 s. Para filme o código de busca não mudou.
+
+**Ficou de fora (achados, não corrigidos):** nas fontes internacionais, o anime do Kitsu sem temporada ainda aceita "S30E01"/"S23E01" de One Piece para o episódio 1 e "Naruto Shippuden (Season 1)" do Aniraws para o ep 33. Isso é da frente I e não faz parte desta. "One Piece Heroines" (especial) também casa com One Piece.

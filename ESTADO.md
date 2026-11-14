@@ -195,8 +195,27 @@
 
 - ✅ **Mestre, 7100 (13/11 ~21h30):** BB 2x3 3 streams (+1 Baixe Torrent) 5,6 s · GoT 1x2 10 streams (+5 Baixe Torrent) **7,8 s** · Batman 2 · El Camino 5; tudo completo, Baixe Torrent 1,1–1,7 s. 🔶 GoT ficou perto do prazo de 8 s (o total é das 8 fontes + TorBox): observar; se passar, o que atrasar vai para o cache.
 
+## Frente L — aquecer a Baixe Torrent + anime nas brasileiras (13/11/2026, branch `claude/frente-l-aquecer-anime-br-e15276`)
+- **Aquecimento:** o `warm` da Baixe Torrent já vinha da frente K; agora tem teste de verdade (`test/aquecimento-baixetorrent.test.ts`: servidor HTTP local, a partida aquece a lista com ela, 1 HEAD, conexão recusada → `ECONNREFUSED` e 403 → `BLOQUEADO` sem lançar; sem o `warm`, 3 de 4 falham).
+  - ✅ Medido nesta rede: 1ª busca GoT 1x2 após a partida, 5 + 5 processos novos na 7111, sem chaves. Total de 2,7–5,1 s antes e 2,6–3,4 s depois, sempre 10 streams. Baixe Torrent: 1,46–1,70 s antes e 1,61–1,84 s depois (com a busca chegando junto com o HEAD).
+  - Só a fonte, com o aquecimento já concluído: mediana de ~1,9 s para ~1,6 s.
+  - 🔶 Aqui o DNS resolve a Baixe Torrent direto (0 DoH), então o ganho é pequeno. Onde o DNS da operadora falhar para ela, o aquecimento poupa o DoH, como no Comando.
+- **Anime nas brasileiras:** medição em `docs/MEDICAO-ANIME-BR.md` (9 títulos).
+  - 👤 Decisão: ligar com 4 correções.
+  - Código: `Query.asImdb` (`meta.ts`: o Kitsu informa `imdb_id` + `imdbSeason`/`imdbEpisode`; vira consulta Cinemeta + pt-BR do TMDB, com o romaji em `aliases` e, nos filmes, o ano do Kitsu).
+  - `Source.animeViaImdb` (Comando, RedeTorrents, Baixe Torrent) e `Release.via = 'imdb'`: o rank, o checkcached e o token do `/play` usam a temporada e o episódio do IMDb.
+  - `match.ts` `derivedWork`: LEGO/Shippuden/Boruto/Next Generations; "A Série"/"Live Action" só com ano bem posterior.
+  - Baixe Torrent: original sem letra latina passa.
+  - RedeTorrents: abre o card sem temporada; o rótulo do magnet decide.
+  - ✅ Real: 0 falso positivo nos 9 títulos. Ganharam dublado brasileiro: One Piece (East Blue), Shippuden 2ª, Naruto 1ª, Frieren, Solo Leveling 2ª, Demon Slayer 1ª e Chihiro.
+  - ✅ Ponta a ponta na 7112 (TorBox + TMDB): de 3,3 a 6,4 s, tudo completo, chave 0 vez no log.
+  - ✅ Sem regressão (`main` × branch): BB, GoT, Batman, El Camino, Deadpool e Stranger Things com a mesma contagem. One Piece pelo IMDb 5 → 2 e Naruto 6 → 4 (saíram os derivados).
+  - ⚠️ Falta: tocar no Nuvio. Metadados de anime ficam de 0,7 a 2,0 s (agora Kitsu, depois Cinemeta + TMDB em sequência). Nas fontes internacionais, anime sem temporada ainda aceita episódio de outra temporada (frente I, não mexida).
+
 ## Ponto de parada (13/11/2026 ~13h, sessão mestre — Mac desligado para ir ao trabalho)
 ## Ponto de parada (13/11/2026 ~21h, sessão mestre)
+**Frente L (13/11):** pronta na branch `claude/frente-l-aquecer-anime-br-e15276` (check verde, 314 testes; real na 7112: anime dublado brasileiro em 7 de 9 títulos, 0 falso positivo). Falta a mestre juntar e reiniciar a 7100.
+
 Frentes A–K (sem BluDV ⛔) no `main`: RedeTorrents, painel, TMDB (ligado), chave de acesso, anime (Aniraws), legendas PT (`/subtitles`) e **Baixe Torrent** (3ª brasileira). ✅ `npm run check` verde (286 testes). Addon rodando na 7100 por `scripts/iniciar.sh`; tudo exige `/<chave>/…`; links por `npm run endereco`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado, legenda PT). Lista de frentes planejadas esgotada: **próximo** é o que o usuário pedir.
 Frentes A–I (sem BluDV ⛔) no `main`: RedeTorrents, painel, título PT (TMDB, ligado), chave de acesso e **anime (Aniraws: áudio + legenda PT)**. ✅ `npm run check` verde (251 testes; Node 22 keg-only: `/opt/homebrew/opt/node@22/bin`). Addon rodando na 7100 por `scripts/iniciar.sh` com 7 fontes; tudo exige `/<chave>/…` (só `/health` aberto); links por `npm run endereco` no terminal do usuário. **Falta o usuário reinstalar no Nuvio do Windows** e tocar um episódio (série e anime dublado). **Próximo:** escolher (`/subtitles`, nova fonte BR).
 
