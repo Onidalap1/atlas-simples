@@ -98,6 +98,13 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 13/11: **ligar anime nas três brasileiras com as 4 correções** (recomendado): (1) Kitsu → temporada/episódio do IMDb que o próprio Kitsu informa (`Query.asImdb`); (2) obra derivada não casa ("A Série"/"Live Action" de anos depois, "LEGO", "Shippuden", "Boruto"); (3) Baixe Torrent aceita título original sem letra latina; (4) RedeTorrents abre o card sem temporada e o rótulo do magnet decide. Sem a (1), "ligar direto" dava temporada errada: não reabrir.
 - 🔶 Falta: tocar um anime dublado brasileiro no Nuvio (usuário); conferir no Shippuden se a "Nª Temporada" do site bate com a do IMDb.
 
+## Frente M — temporada do anime nas fontes internacionais ✅ código e teste real (14/11, branch `claude/frente-m-anime-temporada-9f6dd3`; ver `ESTADO.md` "Frente M")
+- ✅ Com `asImdb`, release de anime com temporada explícita só entra se bater com a do IMDb ou a do título do Kitsu; na temporada do IMDb vale o episódio do IMDb, e o `/play` procura o arquivo por ele.
+- ✅ Medido nos 9 títulos da frente L e em mais 9 consultas: 0 resultado certo sumiu (`docs/MEDICAO-ANIME-TEMPORADA.md`). Nada a perguntar ao usuário.
+- 🔶 Sobra: arco com nome em inglês ("Mugen Train Arc - 01", "Entertainment District Arc - 01"). Uma regra "arc" poderia tirar a 1ª temporada se ela vier como "Unwavering Resolve Arc" (não visto). ❓ Antes de mexer: medir e perguntar.
+- 🔶 Sobra: subtítulo de outra entrada do Kitsu sem marca ("One Piece - Barto no Himitsu no Heya", "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen"); pacote de anime sem SxxEyy segue com o número do Kitsu no `/play`.
+- Falta: a mestre juntar e reiniciar a 7100; tocar no Nuvio (usuário).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
