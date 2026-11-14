@@ -4,7 +4,7 @@ import { CHECK_WINDOW, finalize, rankAll } from './rank.js';
 import { accountNote, toStream, type CacheMark } from './format.js';
 import { pickFile, type Want } from './episode-file.js';
 import { describeFailure } from './failure.js';
-import { TorBoxError, findInAccount, type TorBox } from './torbox.js';
+import { TorBoxError, findInAccount, type TorBox, type AccountTorrent } from './torbox.js';
 import { countsInLimit } from './play.js';
 import type { PlayClaim, Tokens } from './tokens.js';
 import type { Candidate, Query } from './types.js';
@@ -19,6 +19,8 @@ export interface TorBoxDeps {
   prepareLimit?: number;
   /** Frente Y: anota hash + id do que foi mandado baixar (nunca apaga). */
   onPrepared?: (entry: { hash: string; torrentId?: number; at: number }) => void;
+  /** Frente AA: recebe a conta já lida (só com ATLAS_PREPARE) para a limpeza do que o addon adicionou. Não espera. */
+  onAccount?: (account: AccountTorrent[]) => void;
 }
 
 export interface Deps {
@@ -55,7 +57,7 @@ interface Marks { marks: Map<string, CacheMark>; ms: number; error?: string; not
 const queryOf = (c: Candidate, q: Query): Query => (c.via === 'imdb' && q.asImdb ? q.asImdb : q);
 
 /** SÓ LEITURA no TorBox: marca o que já está em cache e confirma o episódio nos arquivos. Falha = sem marca, com rótulo no log. */
-async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, budgetMs: number, prepare = false, prepareLimit = 2): Promise<Marks> {
+async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, budgetMs: number, prepare = false, prepareLimit = 2, onAccount?: (a: AccountTorrent[]) => void): Promise<Marks> {
   const marks = new Map<string, CacheMark>();
   const t0 = Date.now();
   if (!candidates.length) return { marks, ms: 0 };
@@ -64,6 +66,7 @@ async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, bud
     // A conta (mylist) vai junto, só leitura: o ⏳ diz se já está baixando. Falha dela não derruba as marcas.
     const cached = await torbox.cached(candidates.map(c => c.hash), { signal });
     const account = candidates.some(c => !cached.has(c.hash)) ? await torbox.account({ signal }).catch(() => undefined) : undefined;
+    if (prepare && account) onAccount?.(account);
     const notes = new Map<string, string>();
     // Fila cheia (mesma conta do /play): o ⏳ que ainda não está na conta diz que agora não vai baixar.
     const busy = prepare && account ? account.filter(t => countsInLimit(t, Date.now())).length : 0;
@@ -182,7 +185,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   const why = anyOk ? '' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
 
   const marks: Marks = useTorbox
-    ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)), !!deps.torbox!.prepare, deps.torbox!.prepareLimit)
+    ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)), !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
     : { marks: new Map(), ms: 0 };
   // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
   // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).

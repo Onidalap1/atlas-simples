@@ -18,6 +18,8 @@ interface Options {
   prepareLimit?: number;
   /** Frente Y: avisa o que o addon mandou baixar (hash + id), para a limpeza que só o usuário aprova. Nunca apaga nada. */
   onPrepared?: (entry: { hash: string; torrentId?: number; at: number }) => void;
+  /** Frente AA: a conta já lida no ramo do ATLAS_PREPARE, para a limpeza (não espera). */
+  onAccount?: (account: AccountTorrent[]) => void;
   onLog?: (line: string) => void;
   now?: () => number;
 }
@@ -109,7 +111,9 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
         // Fora do cache com ATLAS_PREPARE: um add por hash (lembrado 6 h) e no máximo `limit` ativos na conta.
         const at = asked.get(c.h);
         if (at !== undefined && now() - at < ASKED_TTL_MS) { log(c, 'preparando (já pedido)'); return preparingMessage(); }
-        const list = (await o.torbox.account()).filter(t => countsInLimit(t, now()));
+        const all = await o.torbox.account();
+        o.onAccount?.(all);
+        const list = all.filter(t => countsInLimit(t, now()));
         const busy = list.length;
         if (busy >= limit) {
           // Só rótulos seguros (estado/flags), nunca nome: para ver o que a conta tem "ativo".

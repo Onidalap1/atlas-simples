@@ -206,6 +206,12 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ❌ Visto pelo usuário (Black Clover 1x1 720p Aniraws): o clique deu "fila cheia" (1080p recém-pedido + dublado do teste da frente Y parado sem seeders), mas a lista dizia "abrir manda o TorBox baixar".
 - 👤 14/11 "Sim, corrige": ✅ a lista diz "⏳ Fila cheia (N baixando no TorBox)" e item parado sem seeders há mais de 30 min (`created_at`) sai do limite (`countsInLimit` em `play.ts`, usado também pelo handler). `test/fila-cheia.test.ts`; 463 testes. Na 7100: o 720p voltou a "abrir manda baixar" (o parado saiu do limite).
 
+## Frente AA — limpeza do que o addon adicionou — ✅ 14/11 (branch `claude/frente-aa-limpeza-e49e6e`)
+- 👤 14/11: pode apagar **só os parados** (sem seeders há mais de 24 h) do registro `atlas-preparados.local.json`; o que ficou pronto **fica** na conta (recusada a proposta "pronto há 7 dias").
+- 👤 14/11: **automático** (não botão no `/painel`): confere quando a conta já foi lida com `ATLAS_PREPARE` (lista ou GET do `/play`), no máximo a cada 10 min, sem timer.
+- ✅ `src/cleanup.ts` + `TorBox.remove` (`controltorrent` delete); `test/limpeza.test.ts` (7); 472 testes. Regra do `CLAUDE.md` atualizada.
+- 🔶 Não testado na conta real (nenhuma chamada que apague foi feita). Black Clover (85802360, parado desde 14/11 10:08) deve sair sozinho a partir de 15/11 10:08, quando a 7100 rodar este código e alguém buscar/clicar.
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).

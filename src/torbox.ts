@@ -160,6 +160,11 @@ export class TorBox {
     }
   }
 
+  /** APAGA da conta (frente AA, 👤 14/11). Só `cleanup.ts` chama, e só para item do registro do próprio addon. */
+  async remove(id: number): Promise<void> {
+    await this.request('/torrents/controltorrent', { method: 'POST', json: true, body: JSON.stringify({ torrent_id: id, operation: 'delete' }) });
+  }
+
   /** ESCREVE na conta. `onlyIfCached` faz o próprio TorBox recusar (409) o que não está em cache. Devolve o id criado (ou o já existente). */
   async add(hash: string, onlyIfCached: boolean): Promise<{ torrentId?: number; queued?: boolean }> {
     const form = new URLSearchParams({ magnet: `magnet:?xt=urn:btih:${hash}`, ...(onlyIfCached ? { add_only_if_cached: 'true' } : {}) });

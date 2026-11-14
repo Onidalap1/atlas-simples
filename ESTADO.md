@@ -374,6 +374,9 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - Busca: resultado com alguma fonte em `TIMEOUT` fica 30 s no cache (o mesmo TTL curto do vazio/`ptMissing`), não 10 min. Escolha: reaproveita o caminho curto que já existe, uma linha; não cachear nada faria cada pedido repetido esperar a fonte lenta de novo (`test/frente-z-busca.test.ts`).
 - 465 testes. Branch `claude/frente-z-consertos-bb203a`, sem push.
 
+## Limpeza automática — frente AA (14/11, branch `claude/frente-aa-limpeza-e49e6e`)
+Com `ATLAS_PREPARE`, `cleanup.ts` apaga da conta só item do registro local parado sem seeders há mais de 24 h (👤); pronto e item do usuário ficam. Gatilho: a conta lida pela lista (`cacheMarks`) ou pelo `/play`, no máximo a cada 10 min; log `limpeza <hash8> -> apagado`. Não rodado com a conta real.
+
 ## Ponto de parada (14/11/2026, sessão mestre — troca de mestre por contexto 38%)
 Frentes A–Y no `main` + correção da fila cheia (`6b595c3`), 463 testes. `ATLAS_PREPARE` ligado na 7100 (👤): até 2 ativos, parado sem seeders há 30 min sai do limite, fila cheia aparece no ⏳; nada é apagado da conta. Bateria e 7120 sempre sem `ATLAS_PREPARE`. Regra de modelo/esforço no `CLAUDE.md` (conferir esforço com `get_session` depois de abrir). Objetivos 👤 em `PENDENTES.md` "Objetivos". 7100 e 7120 rodando. Nenhuma frente aberta. **Próximo (recomendado):** frente "consertos da análise" — cache do `/play` sem ano (coleção pode dar o filme errado em 5 min, `play.ts` chave `[h,k,s,e]`) e busca com fonte em TIMEOUT guardada 10 min (`search.ts`); depois limpeza do que o addon adicionou (❓), docs enxutos, Nyaa. Análise: notas `analise-geral-2026-11-14.md`.
 
