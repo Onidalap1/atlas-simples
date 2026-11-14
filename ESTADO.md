@@ -242,8 +242,10 @@
 - ✅ **Vídeo válido** (`video-teste --probe`, AVFoundation no lugar do ffprobe): `avc1` 1280×720, 20 s, `playable=true`; miniatura conferida (texto legível, acentos ok).
 - ⛔ Não tocado no simulador (a mestre manda o NuvioOS tocar). O que o teste não prova: `docs/TESTE-NUVIO.md`.
 
-## Ponto de parada (14/11/2026, frente N)
-Frente N pronta na branch `claude/frente-n-modo-teste-d37d2f` (falta a mestre juntar). ✅ `npm run check` verde (337 testes). **7120 rodando** (`npm run teste-nuvio`, só 127.0.0.1, TorBox falso) a partir do worktree da frente N: ao arquivar a sessão ela some; depois do merge, religar do `main`. 7100 não foi tocada. **Próximo:** a mestre manda o NuvioOS (simulador) abrir `http://127.0.0.1:7120/teste/manifest.json`, tocar BB 2x3 / Apotecária / Chihiro e cruza o relatório com `teste-nuvio.log`.
+- ✅ **Mestre (14/11 ~02h30):** frente N no `main`; 7120 religada pelo `main` (`env -u TORBOX_API_KEY -u TMDB_API_KEY npm run teste-nuvio`) e conferida por curl: BB 2x3 3 (2 ⚡) · kitsu:50021 12 · Chihiro 1 · `/play` HEAD 200, GET 302 → vídeo 206 · legendas BB 13. NuvioOS avisado (mestre "Mestre 10 · Mac novo e F4 parte C"); o relatório dele volta para a mestre daqui.
+
+## Ponto de parada (14/11/2026 ~02h30, sessão mestre)
+Frentes A–N no `main` (N = instância de teste na 7120 para o simulador do NuvioOS, `docs/TESTE-NUVIO.md`). ✅ `npm run check` verde (337 testes). 7100 (real) e 7120 (teste) rodando. **Aguardando** o relatório do teste no simulador (NuvioOS) e o usuário tocar no Nuvio do Windows. **Próximo:** cruzar o relatório com `teste-nuvio.log`; o que falhar vira frente.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
