@@ -77,6 +77,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ⛔ 13/11: BluDV (`bludvfilmes2.xyz`) dá desafio JS do Cloudflare em toda página; sem navegador não há fonte (`ESTADO.md` "BluDV — frente F2"). Antes de tentar de novo: um GET na home.
 - ✅ 13/11 (frente K, branch `claude/frente-fonte-br-843e5d`): medidas HDRTorrents, Torrent dos Filmes e Baixe Torrent (outras fora: Starck encurtador, Vaqueiro sem magnet, Apache sem resultado, BluDVPlay desafio; tabela em `ESTADO.md` "Baixe Torrent — frente K").
 - 👤 13/11: entra o **Baixe Torrent** (`www.baixetorrent.org`, `BAIXETORRENT_URL`). A recomendação era nenhuma (só ele traz hash novo, 6 em 7 títulos: BB 2x3 +1, GoT +5 pacotes completos); o usuário escolheu ele.
+- ✅ 14/11 (frente AE): Torrent dos Filmes re-medido (`torrentdosfilmes-v2.xyz`; 4 exclusivos PT em 117, só filme, ~2,5 s), Starck (`.fans` sem DNS; v30 com encurtador) e Vaca Torrent (desafio Cloudflare): `docs/MEDICAO-FONTES-BR-AE.md`. 👤 sem preferência → seguiu a recomendação: não implementar.
 - HDRTorrents (gêmea da RedeTorrents) e Torrent dos Filmes (0 hash novo) ficam como reserva se Comando/RedeTorrents caírem; não perguntar de novo sem medição nova.
 - RedeTorrents, BluDV... uma por vez, com teste de fixture e teste real.
 
