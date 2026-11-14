@@ -4,7 +4,23 @@ import type { Query } from './types.js';
 export const normalize = (s: string) =>
   s.replace(/×/g, ' x ').replace(/['’]/g, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-const contains = (r: string, w: string) => !!w && (r.startsWith(w + ' ') || r === w || r.includes(' ' + w + ' '));
+const containsAnywhere = (r: string, w: string) => !!w && (r.startsWith(w + ' ') || r === w || r.includes(' ' + w + ' '));
+
+// Depois de um título de UMA palavra, o que vem a seguir tem de ser marca de release (temporada, ano, qualidade…),
+// não outra palavra do nome: "Dark" casava com "DARK MOON THE BLOOD ALTAR S01E01" (medido na bateria, frente P).
+const FILLER = new Set(['the', 'a', 'o', 'as', 'os', 'de', 'da', 'do', 'e', 'and', 'em']);
+const RELEASE_TAG = /^(?:\d+|s\d{1,2}(?:e\d{1,3})?|e\d{1,4}|\d+(?:a|o|st|nd|rd|th)|\d{3,4}p|x26[45]|h26[45]|complete|completa|completo|series?|temporadas?|season|seasons|dublado|dublada|dual|legendado|legendada|nacional|torrent|download|web|webrip|webdl|dl|bluray|bdrip|brrip|hdtv|hdrip|dvdrip|hevc|multi|uhd|hd|fullhd|remux|todas|batch|netflix|ep|episodio|episodios|vol|volume|part|parte|integral|classico|classic|remastered|remasterizado|extended|estendida|edicao|versao|imax|4k|dub|leg|anime|completas|audio|sub|subs|pt|br|ptbr|en|eng)$/;
+function contains(r: string, w: string): boolean {
+  if (!containsAnywhere(r, w)) return false;
+  if (w.includes(' ')) return true;
+  const words = r.split(' ');
+  return words.some((x, i) => {
+    if (x !== w) return false;
+    let j = i + 1;
+    while (j < words.length && FILLER.has(words[j]!)) j++;
+    return j >= words.length || RELEASE_TAG.test(words[j]!);
+  });
+}
 
 // Kitsu tem um id por temporada e põe a temporada no título: "Kusuriya no Hitorigoto 3rd Season",
 // às vezes com subtítulo depois: "Ore dake Level Up na Ken: Season 2 - Arise from the Shadow".
@@ -108,6 +124,28 @@ export function episodeFit(release: string, q: Query): EpisodeFit {
   const t = release.replace(/[._]+/g, ' ');
   if (q.type === 'movie') return SXE.test(t) || NXN.test(t) || RANGE.test(t) || SEASON.test(t) ? 'wrong' : 'exact';
   if (q.episode === undefined) return 'exact';
+  const fit = seriesFit(t, { ...q, episode: q.episode });
+  return fit === 'pack' && wrongPart(t, q) ? 'wrong' : fit;
+}
+
+// Rótulo brasileiro do magnet: "S01.1080p | Episódio 02", "EPISÓDIOS 05/07", "01º AO 28º EPISÓDIO" (bateria, frente P).
+const TO = String.raw`(?:[\s-]*(?:ao|a|à|até|e|/)[\s-]*|\s*-\s*)`;
+const PT_EPISODES = [
+  new RegExp(String.raw`\bepis[oó]dios?[\s-]*(\d{1,4})(?:\s*[ºª°]?${TO}(\d{1,4})(?![\dp]))?(?![\dp])`, 'i'),
+  new RegExp(String.raw`\b(\d{1,4})\s*[ºª°]?${TO}(\d{1,4})\s*[ºª°]?[\s-]*epis[oó]dios?\b`, 'i'),
+];
+
+/** Pacote "Parte 2"/"Volume 02"/"PART. 02" não começa no episódio 1 ("Parte 1 e 2" é o pacote inteiro). */
+const PART = /\b(?:parte|part|vol|volume)\s*0?(\d{1,2})\b(?!\s*(?:e|and|&|-)\s*\d)/gi;
+const PART_WORD = /\b(?:parte|part|vol|volume)\b/;
+function wrongPart(t: string, q: Query): boolean {
+  if (q.episode !== 1) return false;
+  // A parte é a própria obra ("The Final Season Part 2"): o ep 1 dela é o 1º da parte.
+  if ([q.title, ...(q.aliases ?? [])].some(a => PART_WORD.test(normalize(a)))) return false;
+  return [...t.matchAll(PART)].some(m => +m[1]! >= 2);
+}
+
+function seriesFit(t: string, q: Query & { episode: number }): EpisodeFit {
   const byImdb = animeSeasonFit(t, q);
   if (byImdb) return byImdb;
   const sxe = SXE.exec(t) ?? NXN.exec(t);
@@ -115,6 +153,15 @@ export function episodeFit(release: string, q: Query): EpisodeFit {
     const s = +sxe[1]!, e = +sxe[2]!, e2 = sxe[3] ? +sxe[3] : e;
     if (q.season !== undefined && s !== q.season) return 'wrong';
     return q.episode >= e && q.episode <= Math.max(e, e2) ? 'exact' : 'wrong';
+  }
+  const label = PT_EPISODES.map(re => re.exec(t)).find(Boolean);
+  if (label) {
+    const from = +label[1]!, to = Math.max(from, label[2] ? +label[2] : from);
+    const season = SEASON.exec(t);
+    const s = season ? +(season[1] ?? season[2] ?? season[3] ?? season[4]!) : undefined;
+    if (q.season !== undefined && s !== undefined && s !== q.season) return 'wrong';
+    if (q.episode < from || q.episode > to) return 'wrong';
+    return from === to ? 'exact' : 'pack';
   }
   const range = RANGE.exec(t);
   if (range) {

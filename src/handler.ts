@@ -2,7 +2,7 @@ import { parseId, type ParsedId } from './ids.js';
 import { resolveQuery } from './meta.js';
 import { rank } from './rank.js';
 import { toStream, type CacheMark } from './format.js';
-import { pickFile } from './episode-file.js';
+import { pickFile, type Want } from './episode-file.js';
 import { describeFailure } from './failure.js';
 import { TorBoxError, type TorBox } from './torbox.js';
 import type { PlayClaim, Tokens } from './tokens.js';
@@ -52,8 +52,7 @@ async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, bud
     const cached = await torbox.cached(candidates.map(c => c.hash), { signal: AbortSignal.timeout(budgetMs) });
     for (const c of candidates) {
       const entry = cached.get(c.hash);
-      const cq = queryOf(c, q);
-      const want = { type: cq.type, ...(cq.season !== undefined ? { season: cq.season } : {}), ...(cq.episode !== undefined ? { episode: cq.episode } : {}), exactRelease: !c.pack };
+      const want = wantOf(c, q);
       marks.set(c.hash, !entry ? 'uncached' : pickFile(entry.files, want) ? 'cached' : 'missing-episode');
     }
     return { marks, ms: Date.now() - t0 };
@@ -63,9 +62,21 @@ async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, bud
   }
 }
 
-const claimOf = (c: Candidate, query: Query): PlayClaim => {
+/** O que o /play procura no torrent. A busca (marca ⚡/sem o episódio) e o token usam a mesma coisa. */
+export function wantOf(c: Candidate, query: Query): Want {
   const q = queryOf(c, query);
-  return { h: c.hash, k: q.type, ...(q.season !== undefined ? { s: q.season } : {}), ...(q.episode !== undefined ? { e: q.episode } : {}), ...(c.pack ? {} : { x: true }) };
+  // Anime achado pelo IMDb (S02E01): o número do Kitsu (33) vale para pacote numerado em absoluto ("033.mp4").
+  const absolute = q !== query && query.type === 'anime' ? query.episode : undefined;
+  return {
+    type: q.type, ...(q.season !== undefined ? { season: q.season } : {}), ...(q.episode !== undefined ? { episode: q.episode } : {}), exactRelease: !c.pack,
+    ...(q.type === 'movie' && q.year !== undefined ? { year: q.year } : {}), ...(absolute !== undefined ? { absolute } : {}),
+  };
+}
+
+const claimOf = (c: Candidate, query: Query): PlayClaim => {
+  const w = wantOf(c, query);
+  return { h: c.hash, k: w.type, ...(w.season !== undefined ? { s: w.season } : {}), ...(w.episode !== undefined ? { e: w.episode } : {}), ...(w.exactRelease ? { x: true } : {}),
+    ...(w.year !== undefined ? { y: w.year } : {}), ...(w.absolute !== undefined ? { a: w.absolute } : {}) };
 };
 
 /** Item do relatório do painel: o que o rank decidiu sobre cada stream (mesma ordem de `streams`). */
