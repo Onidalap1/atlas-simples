@@ -106,10 +106,9 @@ describe('instância de teste: Nuvio → Atlas → /play → vídeo local', () =
     expect((await part.arrayBuffer()).byteLength).toBe(100);
     expect((await fetch(loc, { method: 'HEAD' })).headers.get('content-length')).toBe('5000');
 
-    // Fora do cache: vídeo de aviso (frente Y) e nada gerado.
+    // Fora do cache: 503 e nada gerado.
     const slow = streams.find(s => !s.title.includes('⚡'))!;
-    const aviso = await fetch(slow.url, { redirect: 'manual' });
-    expect([aviso.status, aviso.headers.get('location')]).toEqual([302, '../aviso/fora-do-cache.mp4']);
+    expect((await fetch(slow.url, { redirect: 'manual' })).status).toBe(503);
     expect(t.made).toHaveLength(1);
 
     const log = readFileSync(t.logFile, 'utf8');
@@ -117,7 +116,7 @@ describe('instância de teste: Nuvio → Atlas → /play → vídeo local', () =
     expect(log).toMatch(/HEAD play abababab series 2x3 \(pacote\) -> 200/);
     expect(log).toMatch(/GET play abababab series 2x3 \(pacote\) = vídeo local \/video\/1\.mp4 -> 302/);
     expect(log).toMatch(/GET video 1\.mp4 range=0-99\/5000 -> 206/);
-    expect(log).toMatch(/GET play cdcdcdcd series 2x3 \(pacote\) = outro endereço -> 302/); // aviso em vídeo (frente Y)
+    expect(log).toMatch(/GET play cdcdcdcd series 2x3 \(pacote\) -> 503/);
     expect(log).not.toMatch(/\/play\/[A-Za-z0-9_-]{20,}/); // token não vai para o log
   });
 

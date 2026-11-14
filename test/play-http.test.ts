@@ -118,12 +118,12 @@ describe('GET /play/<token>', () => {
     expect(t.fake.mock).not.toHaveBeenCalled();
   });
 
-  it('fora do cache: vídeo de aviso (o Nuvio não mostra texto de 503) e nada baixado', async () => {
+  it('fora do cache: 503 em português e nada baixado', async () => {
     const t = await boot();
     const res = await fetch(await playUrl(t), { redirect: 'manual' });
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('../aviso/fora-do-cache.mp4');
-    expect(res.headers.get('x-atlas-status')).toBe('503');
+    expect(res.status).toBe(503);
+    expect(res.headers.get('location')).toBeNull();
+    expect(await res.text()).toMatch(/cache/i);
     expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(0);
   });
 

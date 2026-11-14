@@ -55,6 +55,13 @@ Em nenhum dos dois o Nuvio foi testado (os cliques foram feitos pelo agente, por
 - Sem porcentagem no vídeo (seriam vídeos gerados na hora); o texto do 503 continua para o painel e o log.
 - Instância de teste com nome e id próprios no manifest (`ATLAS_LABEL`), para o Nuvio não juntar com a da 7100 (mesmo id = mesmo addon).
 
+### ❌ Resultado no Nuvio (14/11, 11:04, celular, "Atlas Simples (Teste 7122)", Black Clover 1x1)
+- O vídeo tocou e o texto apareceu, **mas a 1ª linha ficou cortada** (larga demais para a tela).
+- Ao chegar aos 12 s o Nuvio **marcou T1E1 como assistido** e mostrou "Próximo episódio · Reproduzir" (com reprodução automática ligada, pularia). Também mostrou "Pular Recapitulação".
+- Logo: a regra "vídeo ≤ 2 min não salva" do estudo do NuvioOS **não vale** para o Nuvio real (ou o "fim do vídeo" marca por outro caminho). Premissa errada; corrigida aqui.
+- Ação: aviso em vídeo **desligado por padrão** (`ATLAS_AVISO_VIDEO=1` liga; `noticeVideo`). O `/play` volta ao 503. Os vídeos ficam em `avisos/` até a decisão.
+- Saídas possíveis: (a) aviso **na lista** (o título do ⏳ diz "baixando 35% · ~12 min", lido do `mylist`, só leitura) e o clique continua 503; (b) vídeo **ao vivo** (HLS sem fim: não tem duração, não acaba, não oferece o próximo; o Android não salva progresso de ao vivo 🔶), mais trabalho e não testado; (c) vídeo muito longo (horas): não marca, mas entra no "Continuar assistindo".
+
 ## 6. Testes reais pendentes (cada um com OK 👤, um por vez)
 1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
 2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).

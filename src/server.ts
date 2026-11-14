@@ -98,7 +98,7 @@ export function createApp(deps: Deps): Server {
         let out;
         try { out = await play!(p[1]!); } catch { out = { status: 500, message: 'Erro interno no addon.' }; }
         // Aviso em vídeo no lugar do 503/404 (o Nuvio só mostra "HTTP error 503"). Caminho relativo: a chave não sai daqui.
-        if (!('location' in out) && out.notice) {
+        if (deps.noticeVideo && !('location' in out) && out.notice) {
           res.writeHead(302, { Location: `../aviso/${out.notice}.mp4`, 'Cache-Control': 'no-store', 'X-Atlas-Status': String(out.status) });
           return res.end();
         }

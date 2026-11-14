@@ -46,7 +46,7 @@ const log = (line: string) => console.log(new Date().toISOString().slice(11, 19)
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
-createApp({ search, accessKey, ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
+createApp({ search, accessKey, ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen(port, () => {
     console.log(`Atlas Simples na porta ${port}: http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
     console.log(torbox

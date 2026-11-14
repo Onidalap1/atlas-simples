@@ -25,7 +25,7 @@ async function boot(opts: { torbox?: boolean } = {}) {
   const lines: string[] = [];
   const app = createApp({
     search: createSearch({ sources: [{ id: 't', search: async () => [release] }] }), resolve: async () => query,
-    accessKey: KEY, onLog: l => lines.push(l),
+    accessKey: KEY, onLog: l => lines.push(l), noticeVideo: true,
     ...(opts.torbox ? { torbox: { client: new TorBox(FAKE_KEY, fake.api), tokens: createTokens('c'.repeat(64)) } } : {}),
   });
   await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
@@ -161,7 +161,7 @@ describe('links para o Nuvio', () => {
   });
 });
 
-describe('aviso em vídeo no lugar do 503 (frente Y: o Nuvio só mostra "HTTP error 503")', () => {
+describe('aviso em vídeo no lugar do 503 (frente Y; opcional, desligado por padrão)', () => {
   it('fora do cache: /play manda 302 relativo para o vídeo, que fica debaixo da chave e aceita Range', async () => {
     const t = await boot({ torbox: true });
     t.state.cached.clear();
@@ -201,5 +201,21 @@ describe('instância de teste com nome próprio (ATLAS_LABEL)', () => {
     closers.push(() => { app.closeAllConnections(); app.close(); });
     const m = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/${KEY}/manifest.json`)).json() as any;
     expect([m.id, m.name]).toEqual(['org.atlas.simples.teste7122', 'Atlas Simples (Teste 7122)']);
+  });
+});
+
+describe('aviso em vídeo desligado por padrão (marcou episódio como assistido no Nuvio, 14/11)', () => {
+  it('sem noticeVideo, fora do cache continua 503 com texto', async () => {
+    const state = newState();
+    const fake = fakeTorbox(state);
+    const app = createApp({ search: createSearch({ sources: [{ id: 't', search: async () => [release] }] }), resolve: async () => query, accessKey: KEY,
+      torbox: { client: new TorBox(FAKE_KEY, fake.api), tokens: createTokens('c'.repeat(64)) } });
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    closers.push(() => { app.closeAllConnections(); app.close(); });
+    const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    const { streams } = await (await fetch(`${base}/${KEY}/stream/series/tt0903747:2:3.json`)).json() as any;
+    const res = await fetch(streams[0].url, { redirect: 'manual' });
+    expect(res.status).toBe(503);
+    expect(await res.text()).toMatch(/cache/i);
   });
 });

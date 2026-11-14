@@ -32,6 +32,8 @@ export interface Deps {
   accessKey?: string;
   /** Instância de teste (frente Y): nome e id próprios no manifest, para o Nuvio não confundir com a da 7100. */
   label?: string;
+  /** Aviso em vídeo no lugar do 503/404. DESLIGADO por padrão: no Nuvio real o vídeo de 12 s chegou ao fim, marcou o episódio como assistido e ofereceu o próximo (14/11). */
+  noticeVideo?: boolean;
   /** Espera o título PT que o TMDB ainda vai entregar (frente Q). Padrão: `ptReady` do meta.ts. */
   ptReady?: (q: Query) => Promise<void>;
   /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */
