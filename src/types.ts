@@ -16,6 +16,12 @@ export interface Query {
   year?: number;
   season?: number;
   episode?: number;
+  /**
+   * Anime (Kitsu) que o Kitsu liga a um IMDb: a mesma obra/episódio como série ou filme do Cinemeta
+   * (temporada e episódio do IMDb, título pt-BR do TMDB, romaji do Kitsu em `aliases`). Só as fontes com
+   * `animeViaImdb` buscam e são julgadas por ela: os sites brasileiros publicam por temporada.
+   */
+  asImdb?: Query;
 }
 
 /** Fonte brasileira (Comando...) ou internacional. Muda só como "dual áudio" é lido. */
@@ -39,6 +45,8 @@ export interface Release {
    * Não é confirmação: o rank combina (áudio PT = nome || indício) e a saída diz de onde veio.
    */
   hints?: { audioPt?: boolean; subPt?: boolean; source: 'page-label' };
+  /** Achado pela consulta `Query.asImdb` (anime numa fonte brasileira): o rank e o /play usam a temporada/episódio dela. */
+  via?: 'imdb';
 }
 
 export interface Source {
@@ -47,6 +55,8 @@ export interface Source {
   types?: Query['type'][];
   /** Brasileira ou internacional; sem isso, internacional (regra mais estrita). */
   origin?: Origin;
+  /** Anime: busca pela `Query.asImdb` (série/filme do IMDb que o Kitsu informa); sem ela, a fonte fica de fora. */
+  animeViaImdb?: boolean;
   search(query: Query, signal: AbortSignal): Promise<Release[]>;
   /** Opcional: preparar DNS/conexão na partida (só leitura, GET/HEAD). Falha não derruba nada. */
   warm?(signal: AbortSignal): Promise<void>;

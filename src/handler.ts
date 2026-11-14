@@ -40,6 +40,9 @@ const MARGIN_MS = 200;
 
 interface Marks { marks: Map<string, CacheMark>; ms: number; error?: string }
 
+/** Anime achado pela consulta IMDb (fonte brasileira): o arquivo do pacote é o da temporada/episódio do IMDb ("2x01"). */
+const queryOf = (c: Candidate, q: Query): Query => (c.via === 'imdb' && q.asImdb ? q.asImdb : q);
+
 /** SÓ LEITURA no TorBox: marca o que já está em cache e confirma o episódio nos arquivos. Falha = sem marca, com rótulo no log. */
 async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, budgetMs: number): Promise<Marks> {
   const marks = new Map<string, CacheMark>();
@@ -49,7 +52,8 @@ async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, bud
     const cached = await torbox.cached(candidates.map(c => c.hash), { signal: AbortSignal.timeout(budgetMs) });
     for (const c of candidates) {
       const entry = cached.get(c.hash);
-      const want = { type: q.type, ...(q.season !== undefined ? { season: q.season } : {}), ...(q.episode !== undefined ? { episode: q.episode } : {}), exactRelease: !c.pack };
+      const cq = queryOf(c, q);
+      const want = { type: cq.type, ...(cq.season !== undefined ? { season: cq.season } : {}), ...(cq.episode !== undefined ? { episode: cq.episode } : {}), exactRelease: !c.pack };
       marks.set(c.hash, !entry ? 'uncached' : pickFile(entry.files, want) ? 'cached' : 'missing-episode');
     }
     return { marks, ms: Date.now() - t0 };
@@ -59,8 +63,10 @@ async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, bud
   }
 }
 
-const claimOf = (c: Candidate, q: Query): PlayClaim =>
-  ({ h: c.hash, k: q.type, ...(q.season !== undefined ? { s: q.season } : {}), ...(q.episode !== undefined ? { e: q.episode } : {}), ...(c.pack ? {} : { x: true }) });
+const claimOf = (c: Candidate, query: Query): PlayClaim => {
+  const q = queryOf(c, query);
+  return { h: c.hash, k: q.type, ...(q.season !== undefined ? { s: q.season } : {}), ...(q.episode !== undefined ? { e: q.episode } : {}), ...(c.pack ? {} : { x: true }) };
+};
 
 /** Item do relatório do painel: o que o rank decidiu sobre cada stream (mesma ordem de `streams`). */
 export interface ReportItem {

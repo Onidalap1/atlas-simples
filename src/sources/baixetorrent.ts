@@ -72,6 +72,9 @@ function cleanLabel(s: string): string {
     .replace(/\bS(\d{1,2})\s*\/\s*S(\d{1,2})\b/gi, 'S$1-S$2');
 }
 
+/** Tem letra latina? ("葬送のフリーレン" não tem: anime com o original em japonês, medido na frente L.) */
+const latin = (s: string) => /[a-z]/i.test(normalize(s));
+
 export interface Post { original?: string; releases: Release[] }
 
 /**
@@ -85,7 +88,8 @@ export function parsePost(html: string, post: Pick<PostLink, 'title'>): Post {
   const $ = cheerio.load(html);
   const h1 = text($('article .article-header h1').first().text()) || post.title;
   const original = text($('.article-original').first().text().replace(/^\s*t[íi]tulo original\s*:?/i, '')) || undefined;
-  const title = original && !normalize(h1).startsWith(normalize(original)) ? `${original} – ${h1}` : h1;
+  // Original em japonês (葬送のフリーレン) não ajuda a casar: só o latino vai na frente do nome PT.
+  const title = original && latin(original) && !normalize(h1).startsWith(normalize(original)) ? `${original} – ${h1}` : h1;
   const releases: Release[] = [];
   const seen = new Set<string>();
   let heading = '';
@@ -108,7 +112,8 @@ export function parsePost(html: string, post: Pick<PostLink, 'title'>): Post {
  * "Stranger Things: Tales from '85" (derivado) não é "Stranger Things", embora comece igual.
  */
 export function sameOriginal(original: string | undefined, q: Query): boolean {
-  if (!original) return true; // sem a linha, fica o que o card já casou
+  // Sem a linha, ou original sem letra latina (anime: 呪術廻戦), fica o que o card já casou pelo nome PT.
+  if (!original || !latin(original)) return true;
   const o = normalize(original).replace(/\s+(?:19|20)\d{2}$/, '');
   return [q.title, ...(q.altTitles ?? [])].some(t => normalize(t) === o);
 }
@@ -134,6 +139,7 @@ export const baixetorrent: Source & { searchWith: typeof searchWith } = {
   id: 'baixetorrent',
   origin: 'brasileira',
   types: ['movie', 'series'],
+  animeViaImdb: true,
   search: (q, signal) => searchWith(q, signal),
   searchWith,
   warm: signal => warmOrigin(base(), signal),

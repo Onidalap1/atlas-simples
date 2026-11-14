@@ -95,11 +95,13 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
     if (onlySubs(l.audio ?? l.title)) return [];
     if (l.tipo && !(q.type === 'movie' ? MOVIE_TYPES : SERIES_TYPES).has(l.tipo)) return [];
     const fit = episodeFit(l.title, q);
-    if (fit !== 'exact' && fit !== 'pack') return [];
+    // Série/anime sem temporada no card ("Frieren e a Jornada para o Além"): abre por último; o rótulo de cada magnet decide (S01E01).
+    const loose = fit === 'unknown' && q.type !== 'movie';
+    if (fit !== 'exact' && fit !== 'pack' && !loose) return [];
     if (q.type === 'movie' && q.year && l.year && Math.abs(l.year - q.year) > 1) return [];
-    return [{ l, exact: fit === 'exact' }];
+    return [{ l, order: fit === 'exact' ? 0 : fit === 'pack' ? 1 : 2 }];
   });
-  return ok.sort((a, b) => Number(b.exact) - Number(a.exact)).slice(0, MAX_POSTS).map(x => x.l);
+  return ok.sort((a, b) => a.order - b.order).slice(0, MAX_POSTS).map(x => x.l);
 }
 
 const UNITS: Record<string, number> = { kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3, tb: 1024 ** 4 };
@@ -170,6 +172,7 @@ export const redetorrents: Source & { searchWith: typeof searchWith } = {
   id: 'redetorrents',
   origin: 'brasileira',
   types: ['movie', 'series'],
+  animeViaImdb: true,
   search: (q, signal) => searchWith(q, signal),
   searchWith,
   warm: signal => warmOrigin(base(), signal),

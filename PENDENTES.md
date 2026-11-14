@@ -92,6 +92,12 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Medido: áudio PT no episódio certo 4 → 13 releases em 6 animes; animes com áudio PT 2 → 5.
 - Falta: tocar um anime dublado no Nuvio (usuário). 🔶 Animes antigos/longos (One Piece) quase não estão no Aniraws.
 
+## Frente L — aquecer a Baixe Torrent + anime nas brasileiras (13/11, branch `claude/frente-l-aquecer-anime-br-e15276`; ver `ESTADO.md` "Frente L")
+- ✅ Baixe Torrent aquece na partida (o `warm` já vinha da frente K; agora com teste de verdade). Ganho medido pequeno nesta rede (o DNS resolve o site direto).
+- ✅ Medição de anime em Comando, RedeTorrents e Baixe Torrent: `docs/MEDICAO-ANIME-BR.md`.
+- 👤 13/11: **ligar anime nas três brasileiras com as 4 correções** (recomendado): (1) Kitsu → temporada/episódio do IMDb que o próprio Kitsu informa (`Query.asImdb`); (2) obra derivada não casa ("A Série"/"Live Action" de anos depois, "LEGO", "Shippuden", "Boruto"); (3) Baixe Torrent aceita título original sem letra latina; (4) RedeTorrents abre o card sem temporada e o rótulo do magnet decide. Sem a (1), "ligar direto" dava temporada errada: não reabrir.
+- 🔶 Falta: tocar um anime dublado brasileiro no Nuvio (usuário); conferir no Shippuden se a "Nª Temporada" do site bate com a do IMDb.
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).

@@ -80,6 +80,7 @@ export const comando: Source & { searchWith: typeof searchWith } = {
   id: 'comando',
   origin: 'brasileira',
   types: ['movie', 'series'],
+  animeViaImdb: true,
   search: (q, signal) => searchWith(q, signal),
   searchWith,
   warm: signal => warmOrigin(base(), signal),

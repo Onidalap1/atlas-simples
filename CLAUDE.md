@@ -39,7 +39,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `/painel` (teste, só leitura): página `painel.html` + `server.ts`; relatório por `runStream` (`handler.ts`), checagem do `/play` por `createPlayCheck` (`play.ts`)
 - Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
 - Chave de acesso: `access.ts` (`/<chave>/…`, arquivo `atlas-acesso.local.json`; links por `npm run endereco`). Só `/health` fica aberto.
-- Brasileiras: `comando.ts`, `redetorrents.ts`, `baixetorrent.ts` (buscam também por `q.altTitles`).
+- Brasileiras: `comando.ts`, `redetorrents.ts`, `baixetorrent.ts` (buscam também por `q.altTitles`). Anime só por `Query.asImdb` (`animeViaImdb`; o Kitsu dá temporada/episódio do IMDb); release com `via: 'imdb'` é julgado por ela no rank e no `/play`.
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`. Anime: `nyaa.ts` (nome) e `aniraws.ts` (API JSON com as trilhas do arquivo); apelidos do Kitsu em `Query.aliases`.
 
 - Legendas PT: `subtitles.ts` (rota `/subtitles`, OpenSubtitles v3 público sem chave; anime pelo IMDb que o Kitsu dá).
@@ -68,3 +68,6 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Anime: "2nd Season" no nome não garante temporada; marca SxxEyy de outra temporada no mesmo nome é especial ou erro: fica de fora.
 - BluDV (`bludvfilmes2.xyz`) devolve desafio JS do Cloudflare em toda página, até `robots.txt` (13/11/2026): sem navegador não há fonte; não gaste outra frente nisso sem antes conferir um GET na home.
 - Baixe Torrent: o ano no endereço do post é o da **publicação** (use o selo do card / `h1`); "S01/S08" no rótulo é intervalo (vira `S01-S08`, senão o rank lê só a 1ª temporada); hash pode vir em base32 (`normalizeHash`).
+- Anime do Kitsu não tem temporada: numa fonte que publica por "Nª Temporada", qualquer temporada vira "pacote". Fonte brasileira só pela `asImdb` (temporada do IMDb que o Kitsu informa).
+- Obra derivada com o mesmo nome ("ONE PIECE: A Série" live action, "LEGO One Piece", "Naruto Shippuden" para "Naruto"): `derivedWork` em `match.ts`, lista curta; "A Série" também é nome legítimo, só conta com ano bem posterior.
+- Baixe Torrent: o "Título original" de anime vem em japonês (呪術廻戦): não serve para reprovar o post.

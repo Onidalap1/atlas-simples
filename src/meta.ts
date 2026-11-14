@@ -5,7 +5,9 @@ import { describeFailure } from './failure.js';
 import { normalize, usableAltTitle } from './match.js';
 
 type Fetcher = typeof fetch;
-const cache = new Map<string, { title: string; year?: number; aliases?: string[]; at: number }>();
+/** Anime: o IMDb que o Kitsu informa (filme, ou série com temporada/episódio do IMDb por episódio do Kitsu). */
+type KitsuImdb = { id: string; kind: 'movie' } | { id: string; kind: 'series'; eps: Record<number, [number, number]> };
+const cache = new Map<string, { title: string; year?: number; aliases?: string[]; imdb?: KitsuImdb; at: number }>();
 const DAY = 24 * 60 * 60 * 1000;
 /** 1ª tentativa e a nova tentativa (mais curta). O handler ainda limita tudo pelo prazo dele. */
 const ATTEMPTS_MS = [2500, 1500];
@@ -29,7 +31,7 @@ export class MetaError extends Error {
   constructor(readonly code: string) { super(code); this.name = 'MetaError'; }
 }
 
-type Meta = { name?: string; year?: string; releaseInfo?: string; aliases?: unknown };
+type Meta = { name?: string; year?: string; releaseInfo?: string; aliases?: unknown; type?: unknown; imdb_id?: unknown; videos?: unknown };
 
 /** Uma busca do JSON com nova tentativa curta para prazo/rede/5xx. 4xx e "sem título" não repetem. */
 async function fetchMeta(url: string, signal: AbortSignal, f: Fetcher, attemptsMs: number[]): Promise<Meta> {
@@ -66,6 +68,30 @@ function kitsuAliases(meta: Meta, title: string): string[] {
     if (out.length === 3) break;
   }
   return out;
+}
+
+const imdbOk = (v: unknown): v is string => typeof v === 'string' && /^tt\d{5,12}$/.test(v);
+
+/**
+ * O IMDb do anime pelo próprio Kitsu (o mesmo dado que as legendas usam): filme pelo `imdb_id`; série pelo
+ * `imdbSeason`/`imdbEpisode` de cada episódio. Medido em 13/11: 9 de 9 animes (One Piece 1 → S1E1,
+ * Shippuden 33 → S2E1, Solo Leveling S2 1 → S2E1, Chihiro → filme).
+ */
+function kitsuImdb(meta: Meta): KitsuImdb | undefined {
+  const videos = Array.isArray(meta.videos) ? (meta.videos as { episode?: unknown; imdb_id?: unknown; imdbSeason?: unknown; imdbEpisode?: unknown }[]) : [];
+  if (meta.type === 'movie' && imdbOk(meta.imdb_id)) return { id: meta.imdb_id, kind: 'movie' };
+  const eps: Record<number, [number, number]> = {};
+  let id: string | undefined;
+  for (const v of videos) {
+    const ep = Number(v.episode), s = Number(v.imdbSeason), e = Number(v.imdbEpisode);
+    const vid = imdbOk(v.imdb_id) ? v.imdb_id : imdbOk(meta.imdb_id) ? meta.imdb_id : undefined;
+    if (!vid || !(ep > 0 && s > 0 && e > 0) || (id && vid !== id)) continue;
+    id = vid;
+    eps[ep] = [s, e];
+  }
+  if (id) return { id, kind: 'series', eps };
+  if (videos.length <= 1 && imdbOk(meta.imdb_id)) return { id: meta.imdb_id, kind: 'movie' };
+  return undefined;
 }
 
 /** TMDB (título pt-BR). A chave vem só do cli (TMDB_API_KEY); nunca vai para log, erro nem URL logada. */
@@ -126,7 +152,7 @@ async function ptTitles(imdb: string, kind: 'movie' | 'tv', signal: AbortSignal,
 /**
  * Título e ano a partir do Cinemeta (IMDb) ou Kitsu. Sem chave, sem conta.
  * Com TMDB (opcional), também o título pt-BR em `altTitles`, buscado em paralelo e só para IMDb
- * (anime/Kitsu fica de fora: as fontes brasileiras não atendem anime e o Nyaa usa o nome romanizado).
+ * (anime/Kitsu: as fontes brasileiras recebem `asImdb`, a consulta IMDb que o Kitsu informa, com o pt-BR dela).
  * Falha do Cinemeta vira exceção com rótulo (describeFailure) e NUNCA vai para o cache; falha do TMDB não derruba nada.
  */
 export async function resolveQuery(type: string, id: ParsedId, signal: AbortSignal, f: Fetcher = metaFetch, attemptsMs = ATTEMPTS_MS, tmdb: TmdbOptions | undefined = tmdbDefault): Promise<Query> {
@@ -139,13 +165,41 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
       : `https://anime-kitsu.strem.fun/meta/anime/kitsu:${id.id}.json`;
     const meta = await fetchMeta(url, signal, f, attemptsMs);
     const year = Number(/\d{4}/.exec(meta.year ?? meta.releaseInfo ?? '')?.[0]) || undefined;
-    hit = { title: meta.name!, year, ...(id.kind === 'kitsu' ? { aliases: kitsuAliases(meta, meta.name!) } : {}), at: Date.now() };
+    const imdb = id.kind === 'kitsu' ? kitsuImdb(meta) : undefined;
+    hit = { title: meta.name!, year, ...(id.kind === 'kitsu' ? { aliases: kitsuAliases(meta, meta.name!) } : {}), ...(imdb ? { imdb } : {}), at: Date.now() };
     cache.set(key, hit);
   }
   const title = hit.title;
   const altTitles = (await pt).filter(t => usableAltTitle(t, title));
   const alt = altTitles.length ? { altTitles } : {};
-  if (id.kind === 'kitsu') return { type: 'anime', id: key, title, ...(hit.aliases?.length ? { aliases: hit.aliases } : {}), year: hit.year, episode: id.episode ?? 1 };
+  if (id.kind === 'kitsu') {
+    const episode = id.episode ?? 1;
+    const asImdb = await animeAsImdb(hit, episode, signal, f, attemptsMs, tmdb);
+    return { type: 'anime', id: key, title, ...(hit.aliases?.length ? { aliases: hit.aliases } : {}), year: hit.year, episode, ...(asImdb ? { asImdb } : {}) };
+  }
   if (id.season !== undefined) return { type: 'series', id: id.id, title, ...alt, year: hit.year, season: id.season, episode: id.episode };
   return { type: 'movie', id: id.id, title, ...alt, year: hit.year };
+}
+
+/**
+ * Anime → a consulta IMDb das fontes brasileiras (Cinemeta + título pt-BR do TMDB, com a temporada e o episódio
+ * do IMDb). O romaji e os apelidos do Kitsu entram em `aliases` (o site às vezes usa "Sousou no Frieren").
+ * Filme fica com o ano do Kitsu (estreia no Japão; o Cinemeta dá 2003 para Chihiro, os sites 2001).
+ * Nunca lança: sem IMDb, episódio sem par ou Cinemeta falhando, a consulta de anime segue sem `asImdb`.
+ */
+async function animeAsImdb(hit: { title: string; year?: number; aliases?: string[]; imdb?: KitsuImdb }, episode: number, signal: AbortSignal, f: Fetcher, attemptsMs: number[], tmdb: TmdbOptions | undefined): Promise<Query | undefined> {
+  const m = hit.imdb;
+  if (!m) return undefined;
+  const pair = m.kind === 'series' ? m.eps[episode] : undefined;
+  if (m.kind === 'series' && !pair) return undefined;
+  const t0 = Date.now();
+  try {
+    const q = await resolveQuery(m.kind, { kind: 'imdb', id: m.id, ...(pair ? { season: pair[0], episode: pair[1] } : {}) }, signal, f, attemptsMs.slice(0, 1), tmdb);
+    const seen = new Set([normalize(q.title)]);
+    const aliases = [hit.title, ...(hit.aliases ?? [])].filter(a => !seen.has(normalize(a)) && !!seen.add(normalize(a)) && usableAltTitle(a, q.title));
+    return { ...q, ...(aliases.length ? { aliases } : {}), ...(m.kind === 'movie' && hit.year ? { year: hit.year } : {}) };
+  } catch (error) {
+    log?.(`metadados: anime→imdb:${describeFailure(error)} ${m.id} ${Date.now() - t0}ms`);
+    return undefined;
+  }
 }

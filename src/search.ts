@@ -42,13 +42,18 @@ export function createSearch(options: Options) {
   const keyOf = (q: Query) => `${q.id}:${q.season ?? ''}:${q.episode ?? ''}`;
 
   function start(q: Query, key: string): Job {
-    const chosen = sources.filter(s => !s.types || s.types.includes(q.type));
-    const job: Job = { ids: chosen.map(s => s.id), releases: [], reports: [], finished: false, done: Promise.resolve() };
-    job.done = Promise.all(chosen.map(async source => {
+    const chosen = sources.flatMap(s => {
+      if (!s.types || s.types.includes(q.type)) return [{ s, sq: q }];
+      // Anime numa fonte brasileira: só pela consulta IMDb que o Kitsu informa (temporada certa); sem ela, fora.
+      return q.type === 'anime' && s.animeViaImdb && q.asImdb ? [{ s, sq: q.asImdb }] : [];
+    });
+    const job: Job = { ids: chosen.map(c => c.s.id), releases: [], reports: [], finished: false, done: Promise.resolve() };
+    job.done = Promise.all(chosen.map(async ({ s: source, sq }) => {
       const t0 = now();
       try {
-        const found = await source.search(q, AbortSignal.timeout(sourceTimeoutMs));
-        job.releases.push(...found.map(r => (r.origin ? r : { ...r, origin: source.origin ?? 'internacional' })));
+        const found = await source.search(sq, AbortSignal.timeout(sourceTimeoutMs));
+        const via = sq !== q ? { via: 'imdb' as const } : {};
+        job.releases.push(...found.map(r => ({ ...r, origin: r.origin ?? source.origin ?? 'internacional', ...via })));
         job.reports.push({ id: source.id, ok: true, count: found.length, ms: now() - t0 });
       } catch (error) {
         job.reports.push({ id: source.id, ok: false, count: 0, ms: now() - t0, error: describeFailure(error) });
