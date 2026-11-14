@@ -8,6 +8,8 @@
 # Uso: sudo bash instalar.sh
 # Nunca imprime a chave do TorBox, o token do DuckDNS nem a chave de acesso.
 set -euo pipefail
+# Nenhum pacote pode abrir pergunta escondida (o iptables-persistent travou a 1ª VM esperando resposta).
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 
 REPO="${ATLAS_REPO:-git@github.com:Onidalap1/atlas-simples.git}"
 APP=/opt/atlas-simples
@@ -48,6 +50,7 @@ install -d -m 750 -o root -g root /etc/atlas
 
 passo "Firewall da VM: só SSH (22), 80 e 443"
 # A imagem Ubuntu da Oracle traz iptables com REJECT no fim; abre 80/443 antes dele e salva.
+printf "iptables-persistent iptables-persistent/autosave_v4 boolean true\niptables-persistent iptables-persistent/autosave_v6 boolean true\n" | debconf-set-selections
 apt-get install -y iptables-persistent >/dev/null 2>&1 || true
 for p in 80 443; do
   iptables -C INPUT -p tcp --dport "$p" -m state --state NEW -j ACCEPT 2>/dev/null \
