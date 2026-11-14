@@ -48,6 +48,13 @@ Em nenhum dos dois o Nuvio foi testado (os cliques foram feitos pelo agente, por
 
 **O Nuvio com o 503 (14/11, 10:51, celular, Black Clover parado):** tela "Erro de reprodução · [ffmpeg] http: HTTP error 503 Service Unavailable · [mpv] loading failed" e botão Voltar. O texto do addon **não aparece** e não há nova tentativa sozinha ✅. Conclusão: aviso só funciona como vídeo curto (302 para um vídeo do próprio addon), como fazem os addons de debrid.
 
+## Vídeo de aviso no lugar do 503 (feito, 14/11, 👤 "faz isso")
+- `avisos/*.mp4`: 6 vídeos de 12 s, 1280×720, sem áudio, ~0,4–0,6 MB cada (gerados por `scripts/video-teste.swift`): `baixando`, `procurando`, `sem-seeders`, `fila-cheia`, `fora-do-cache`, `sem-episodio`.
+- O `/play` responde **302 relativo** `../aviso/<nome>.mp4` (a chave de acesso não sai do servidor) com `X-Atlas-Status: 503|404`; o vídeo mora em `/<chave>/aviso/` e aceita Range (206). Erros de chave/token/TorBox fora do ar continuam com o status de antes.
+- **Não conta como assistido** 🔶→ quase ✅: no Nuvio Android (estudo do NuvioOS, `Pacotes/NuvioDados/Sources/NuvioDados/Progresso.swift`, decisão P-PLA-14) o player **não salva progresso de vídeo de até 2 min** (`duracaoMinima` 121 s) e "assistido" é aos 90 % do progresso salvo. 12 s fica bem abaixo. Não conferido: Nuvio para Windows e Trakt (se ligado, um scrobble de vídeo curto até o fim poderia marcar) ❓.
+- Sem porcentagem no vídeo (seriam vídeos gerados na hora); o texto do 503 continua para o painel e o log.
+- Instância de teste com nome e id próprios no manifest (`ATLAS_LABEL`), para o Nuvio não juntar com a da 7100 (mesmo id = mesmo addon).
+
 ## 6. Testes reais pendentes (cada um com OK 👤, um por vez)
 1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
 2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).

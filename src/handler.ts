@@ -30,6 +30,8 @@ export interface Deps {
   publicUrl?: string;
   /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */
   accessKey?: string;
+  /** Instância de teste (frente Y): nome e id próprios no manifest, para o Nuvio não confundir com a da 7100. */
+  label?: string;
   /** Espera o título PT que o TMDB ainda vai entregar (frente Q). Padrão: `ptReady` do meta.ts. */
   ptReady?: (q: Query) => Promise<void>;
   /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */

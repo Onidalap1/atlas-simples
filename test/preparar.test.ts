@@ -66,7 +66,7 @@ describe('ATLAS_PREPARE (frente Y)', () => {
   it('enquanto baixa, o aviso mostra progresso e tempo; Retry-After acompanha o eta', async () => {
     const t = setup();
     t.state.account.push({ id: 7, hash: HASH, download_present: false, download_finished: false, download_state: 'downloading', progress: 0.35, eta: 720, files: [] });
-    expect(await t.play(t.token())).toEqual({ status: 503, message: '⏳ Baixando no TorBox 35% (preparando): volte em ~12 min e abra de novo.', retryAfterS: 600 });
+    expect(await t.play(t.token())).toEqual({ status: 503, message: '⏳ Baixando no TorBox 35% (preparando): volte em ~12 min e abra de novo.', retryAfterS: 600, notice: 'baixando' });
     expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(0);
   });
 

@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { handleStream, runStream, type Deps } from './handler.js';
-import { createPlay, createPlayCheck } from './play.js';
+import { createPlay, createPlayCheck, NOTICES, type Notice } from './play.js';
 import { describeFailure } from './failure.js';
 import { stripAccessKey } from './access.js';
 
@@ -19,6 +19,27 @@ const PAINEL_HEADERS = {
 let painelHtml: string | undefined;
 const painel = () => (painelHtml ??= readFileSync(new URL('./painel.html', import.meta.url), 'utf8'));
 const HOST = /^[a-z0-9.\-]+(?::\d{1,5})?$|^\[[0-9a-f:]+\](?::\d{1,5})?$/i;
+
+/** Vídeo de aviso (frente Y): o Nuvio não mostra o texto de um 503, então o /play manda para um vídeo de 12 s. */
+const AVISOS = new URL('../avisos/', import.meta.url);
+function sendNotice(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, name: Notice) {
+  const file = new URL(`${name}.mp4`, AVISOS);
+  let size: number;
+  try { size = statSync(file).size; } catch { res.writeHead(404); return res.end(); }
+  const base = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  if (r && (r[1] || r[2])) {
+    let start = r[1] ? +r[1] : Math.max(0, size - +r[2]!);
+    let end = r[1] && r[2] ? Math.min(+r[2], size - 1) : size - 1;
+    if (start >= size || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    res.writeHead(206, { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') return res.end();
+    return createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...base, 'Content-Length': size });
+  if (req.method === 'HEAD') return res.end();
+  createReadStream(file).pipe(res);
+}
 
 const originOf = (host?: string) => (host && HOST.test(host) ? `http://${host}` : undefined);
 
@@ -47,7 +68,9 @@ export function createApp(deps: Deps): Server {
     /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
     const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host); return o && o + prefix; };
     try {
-      if (path === '/manifest.json') return send(200, manifest);
+      if (path === '/manifest.json') return send(200, deps.label
+        ? { ...manifest, id: `${manifest.id}.${deps.label.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, name: `${manifest.name} (${deps.label})` }
+        : manifest);
       if (path === '/health') return send(200, { ok: true, version: manifest.version });
       if (path === '/painel' || path.startsWith('/painel/')) {
         // Só leitura: nada aqui muda o servidor nem a conta do TorBox.
@@ -60,6 +83,8 @@ export function createApp(deps: Deps): Server {
         if (pc) return send(200, await check!(pc[1]!));
         return send(404, { error: 'não encontrado' });
       }
+      const av = /^\/aviso\/([a-z-]+)\.mp4$/.exec(path);
+      if (av && (NOTICES as readonly string[]).includes(av[1]!) && (req.method === 'GET' || req.method === 'HEAD')) return sendNotice(req, res, av[1] as Notice);
       const p = play && /^\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(path);
       if (p) {
         if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
@@ -72,6 +97,11 @@ export function createApp(deps: Deps): Server {
         }
         let out;
         try { out = await play!(p[1]!); } catch { out = { status: 500, message: 'Erro interno no addon.' }; }
+        // Aviso em vídeo no lugar do 503/404 (o Nuvio só mostra "HTTP error 503"). Caminho relativo: a chave não sai daqui.
+        if (!('location' in out) && out.notice) {
+          res.writeHead(302, { Location: `../aviso/${out.notice}.mp4`, 'Cache-Control': 'no-store', 'X-Atlas-Status': String(out.status) });
+          return res.end();
+        }
         if ('location' in out) {
           res.writeHead(302, { Location: out.location, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
           return res.end();

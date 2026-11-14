@@ -160,3 +160,46 @@ describe('links para o Nuvio', () => {
     ]);
   });
 });
+
+describe('aviso em vídeo no lugar do 503 (frente Y: o Nuvio só mostra "HTTP error 503")', () => {
+  it('fora do cache: /play manda 302 relativo para o vídeo, que fica debaixo da chave e aceita Range', async () => {
+    const t = await boot({ torbox: true });
+    t.state.cached.clear();
+    const { streams } = await (await fetch(`${t.base}/${KEY}/stream/series/tt0903747:2:3.json`)).json() as any;
+    const res = await fetch(streams[0].url, { redirect: 'manual' });
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('../aviso/fora-do-cache.mp4');
+    expect(res.headers.get('x-atlas-status')).toBe('503');
+    const video = new URL(res.headers.get('location')!, streams[0].url).toString();
+    expect(video).toBe(`${t.base}/${KEY}/aviso/fora-do-cache.mp4`);
+    const full = await fetch(video);
+    expect(full.status).toBe(200);
+    expect(full.headers.get('content-type')).toBe('video/mp4');
+    const size = Number(full.headers.get('content-length'));
+    expect(size).toBeGreaterThan(10_000);
+    const part = await fetch(video, { headers: { Range: 'bytes=0-99' } });
+    expect(part.status).toBe(206);
+    expect(part.headers.get('content-range')).toBe(`bytes 0-99/${size}`);
+    expect((await part.arrayBuffer()).byteLength).toBe(100);
+    expect(t.fake.callsTo('/torrents/createtorrent')).toHaveLength(0);
+  });
+
+  it('sem a chave, ou com nome fora da lista, o vídeo não existe', async () => {
+    const t = await boot({ torbox: true });
+    expect((await fetch(`${t.base}/aviso/baixando.mp4`)).status).toBe(404);
+    expect((await fetch(`${t.base}/${KEY}/aviso/qualquer.mp4`)).status).toBe(404);
+    expect((await fetch(`${t.base}/${KEY}/aviso/baixando.mp4`)).status).toBe(200);
+  });
+});
+
+describe('instância de teste com nome próprio (ATLAS_LABEL)', () => {
+  it('sem label: manifest igual; com label: id e nome próprios', async () => {
+    const t = await boot();
+    expect((await (await fetch(`${t.base}/${KEY}/manifest.json`)).json() as any).id).toBe('org.atlas.simples');
+    const app = createApp({ search: createSearch({ sources: [] }), resolve: async () => query, accessKey: KEY, label: 'Teste 7122' });
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    closers.push(() => { app.closeAllConnections(); app.close(); });
+    const m = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/${KEY}/manifest.json`)).json() as any;
+    expect([m.id, m.name]).toEqual(['org.atlas.simples.teste7122', 'Atlas Simples (Teste 7122)']);
+  });
+});

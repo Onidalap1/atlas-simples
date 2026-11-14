@@ -3,7 +3,10 @@ import { TorBox, TorBoxError, findInAccount, type AccountFile, type AccountTorre
 import type { PlayClaim, Tokens } from './tokens.js';
 
 export interface PlayRedirect { status: 302; location: string }
-export interface PlayFailure { status: number; message: string; retryAfterS?: number }
+/** Vídeos curtos de aviso em `avisos/` (12 s: o Nuvio não salva progresso de vídeo de até 2 min). */
+export type Notice = 'baixando' | 'procurando' | 'sem-seeders' | 'fila-cheia' | 'fora-do-cache' | 'sem-episodio';
+export const NOTICES: readonly Notice[] = ['baixando', 'procurando', 'sem-seeders', 'fila-cheia', 'fora-do-cache', 'sem-episodio'];
+export interface PlayFailure { status: number; message: string; retryAfterS?: number; notice?: Notice }
 export type PlayOutcome = PlayRedirect | PlayFailure;
 
 interface Options {
@@ -33,18 +36,19 @@ const active = (t: AccountTorrent) => !t.ready && t.state !== 'expired' && t.sta
 const STALL_GRACE_MS = 10 * 60_000;
 
 export function preparingMessage(item?: AccountTorrent, queued = false, sinceAskMs?: number): PlayFailure {
-  if (queued) return fail(503, '⏳ Na fila do TorBox (a conta já tem o máximo de downloads ativos). Volte em alguns minutos.', 300);
+  if (queued) return fail(503, '⏳ Na fila do TorBox (a conta já tem o máximo de downloads ativos). Volte em alguns minutos.', 300, 'fila-cheia');
   if (item?.state && STALLED.test(item.state))
     return sinceAskMs !== undefined && sinceAskMs < STALL_GRACE_MS
-      ? fail(503, '⏳ O TorBox ainda procura quem compartilhe este torrent. Volte em alguns minutos.', 120)
-      : fail(503, '⏳ O TorBox não acha quem compartilhe este torrent (sem seeders). Escolha outra fonte.', 600);
+      ? fail(503, '⏳ O TorBox ainda procura quem compartilhe este torrent. Volte em alguns minutos.', 120, 'procurando')
+      : fail(503, '⏳ O TorBox não acha quem compartilhe este torrent (sem seeders). Escolha outra fonte.', 600, 'sem-seeders');
   const pct = item?.progress !== undefined ? ` ${Math.floor(item.progress * 100)}%` : '';
   const eta = item?.etaS;
   const min = eta ? Math.max(1, Math.round(eta / 60)) : undefined;
   const when = min ? `volte em ~${min} min` : 'volte em alguns minutos';
-  return fail(503, `⏳ Baixando no TorBox${pct} (preparando): ${when} e abra de novo.`, eta ? Math.min(600, Math.max(30, eta)) : 60);
+  return fail(503, `⏳ Baixando no TorBox${pct} (preparando): ${when} e abra de novo.`, eta ? Math.min(600, Math.max(30, eta)) : 60, 'baixando');
 }
-const fail = (status: number, message: string, retryAfterS?: number): PlayFailure => ({ status, message, ...(retryAfterS ? { retryAfterS } : {}) });
+const fail = (status: number, message: string, retryAfterS?: number, notice?: Notice): PlayFailure =>
+  ({ status, message, ...(retryAfterS ? { retryAfterS } : {}), ...(notice ? { notice } : {}) });
 
 const wantOf = (c: PlayClaim): Want =>
   ({ type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x,
@@ -85,9 +89,9 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
   async function resolve(c: PlayClaim): Promise<PlayOutcome> {
     const want = wantOf(c);
     const episodeName = c.e !== undefined ? `${c.s !== undefined ? 'S' + String(c.s).padStart(2, '0') : ''}E${String(c.e).padStart(2, '0')}` : 'filme';
-    const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`);
-    const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.');
-    const full = fail(503, `⏳ Já há ${limit} downloads fora do cache na sua conta TorBox. Espere um terminar ou escolha uma fonte com ⚡.`, 300);
+    const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`, undefined, 'sem-episodio');
+    const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.', undefined, 'fora-do-cache');
+    const full = fail(503, `⏳ Já há ${limit} downloads fora do cache na sua conta TorBox. Espere um terminar ou escolha uma fonte com ⚡.`, 300, 'fila-cheia');
 
     const seen = await look(o.torbox, c, want);
     let item = seen.step === 'account' ? seen.item : undefined;
@@ -149,7 +153,7 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
       case 'access-denied': return fail(502, 'O TorBox recusou a chave. Confira TORBOX_API_KEY e as permissões da conta.');
       case 'service-unavailable': return fail(502, 'O TorBox está com problemas. Tente de novo em instantes.');
       case 'communication-failed': return fail(502, 'Não consegui falar com o TorBox. Confira a conexão e tente de novo.');
-      case 'not-cached': return fail(503, 'Este torrent não está no cache do TorBox.');
+      case 'not-cached': return fail(503, 'Este torrent não está no cache do TorBox.', undefined, 'fora-do-cache');
       default: return fail(502, 'O TorBox recusou a operação ou respondeu algo inesperado. Tente de novo; se repetir, confira a conta.');
     }
   }
