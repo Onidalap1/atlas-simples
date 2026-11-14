@@ -11,6 +11,7 @@
     "start": "tsx src/cli.ts",
     "endereco": "tsx scripts/endereco.ts",
     "teste-nuvio": "tsx src/teste-nuvio.ts",
+    "bateria": "./scripts/bateria.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test"
