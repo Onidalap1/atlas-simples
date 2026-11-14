@@ -156,8 +156,13 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 14/11 (pergunta da sessão `frente-u-dns`): host que precisou de DoH fica lembrado **24 h sem uso**; renovação só junto de uma busca (IP antigo enquanto renova), **zero tráfego parado**. Opções recusadas: 6 h, sem limite.
 - ⛔ Falta: o usuário ver a 1ª busca depois de horas parado na 7100 (depois do merge). Sobra: memória não sobrevive a reinício (não persistida de propósito).
 
-## Frente V — TMDB lento na 1ª consulta — em andamento (sessão `frente-v-tmdb`)
+## Frente V — TMDB lento na 1ª consulta — ✅ código + bateria (14/11, branch `claude/frente-v-tmdb-b26f74`; ver `ESTADO.md` "Frente V")
 - 👤 14/11 (pergunta da mestre): próxima frente = **TMDB lento**. Visto: `tmdb:LENTO` 1,5–3,7 s na 1ª consulta (Apotecária; Wandinha 2x1 sem PT na 1ª da bateria 0322 com TMDB 3,4 s); a frente U deixou o ❓ (TMDB fora do DoH; decidir se entra).
+- ✅ Medido (rede do usuário): o servidor do TMDB responde em ~0,5 s de conexão nova (200 pedidos com o cache do CDN furado: mediana 0,52 s, 3 picos de 1,2–1,7 s no TLS). Os casos lentos eram o **DNS do sistema** para `api.themoviedb.org`: 2,8 s numa série; na bateria 0818 (instrumentada) os 2 `tmdb:LENTO` foram exatamente os 2 DNS lentos (2,7 s e 3,1 s).
+- 👤 14/11 (perguntado por esta sessão, com os números): **TMDB entra na recuperação de DNS dos metadados** (DNS do sistema com limite de 1 s, depois DoH Google/Cloudflare; IP lembrado 24 h; aquecido na partida). O DoH só recebe o nome do host; a chave nunca. TorBox continua fora. (Alternativas recusadas: só aquecer; esperar mais pelo título PT.)
+- ✅ Bateria `2026-11-14-0825` × `0755`: 55/57 PT (=), ❌ 0 (=), mediana 2,9 s (=), 0 `tmdb:LENTO` (antes 1). O DNS do TMDB não ficou lento na rodada: o DoH real com o TMDB só foi conferido por script (DNS travado à força: 1ª consulta 1,75 s com o título PT).
+- ❓ `cinemeta-live.strem.io` (o Cinemeta redireciona para ele) teve DNS de 3,1 s na 0825 (La Casa de Papel 6,9 s) e está fora da lista do DoH: decidir se entra (frente nova).
+- 🔶 Sobra: a 1ª vez que o DNS do TMDB fica lento ainda custa ~1,7 s (> 1,5 s de espera); depois o host fica lembrado 24 h.
 
 ## Objetivos (perguntas da análise geral, 14/11; relatório em notas `analise-geral-2026-11-14.md`)
 - 👤 14/11: **quem usa = só o usuário** (uma chave de acesso basta; sem chave por pessoa nem limite por usuário).

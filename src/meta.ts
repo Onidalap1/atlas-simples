@@ -13,22 +13,32 @@ const DAY = 24 * 60 * 60 * 1000;
 /** 1ª tentativa e a nova tentativa (mais curta). O handler ainda limita tudo pelo prazo dele. */
 const ATTEMPTS_MS = [2500, 1500];
 
-/** Os ÚNICOS hosts de metadados que podem ser recuperados por DNS sobre HTTPS. TorBox nunca. */
-export const META_HOSTS = ['v3-cinemeta.strem.io', 'anime-kitsu.strem.fun'] as const;
+/**
+ * Os ÚNICOS hosts de metadados que podem ser recuperados por DNS sobre HTTPS. TorBox nunca.
+ * TMDB (👤 14/11, frente V): o DNS do sistema levou 2,7–3,1 s só para `api.themoviedb.org` (o servidor responde em
+ * ~0,5 s) e o título PT faltava na 1ª consulta. O DoH só recebe o nome do host; a chave segue só para o TMDB.
+ */
+export const META_HOSTS = ['v3-cinemeta.strem.io', 'anime-kitsu.strem.fun', 'api.themoviedb.org'] as const;
 
 let log: ((line: string) => void) | undefined;
 /** O cli liga o aviso "DNS recuperado" no log. */
 export function setMetaLog(fn: ((line: string) => void) | undefined) { log = fn; }
 
-const network = createSourceNetwork({
-  hosts: META_HOSTS,
-  onRecover: (host, provider) => log?.(`dns: ${host} recuperado via ${provider}`),
-  onReset: (host, step) => log?.(`rede: ${host} ECONNRESET, tentando ${step}`),
-  // Frente U: getaddrinfo lento (>1 s) para TUDO após o Mac ficar parado deu `metadados:TIMEOUT` no Cinemeta.
-  // Só os hosts da lista são sondados/recuperados; TMDB e TorBox seguem o fetch global.
-  systemLookup: host => lookup(host),
-  onSlowDns: (host, ms) => log?.(`dns: ${host} lento (>${ms}ms), recuperando via DoH`),
-});
+type NetworkOptions = NonNullable<Parameters<typeof createSourceNetwork>[0]>;
+/** A rede dos metadados (só os `META_HOSTS`); os testes trocam DNS, DoH e fetch. */
+export function createMetaNetwork(extra: Omit<NetworkOptions, 'hosts'> = {}) {
+  return createSourceNetwork({
+    onRecover: (host, provider) => log?.(`dns: ${host} recuperado via ${provider}`),
+    onReset: (host, step) => log?.(`rede: ${host} ECONNRESET, tentando ${step}`),
+    // Frente U: getaddrinfo lento (>1 s) para TUDO após o Mac ficar parado deu `metadados:TIMEOUT` no Cinemeta.
+    // Só os hosts da lista são sondados/recuperados; TorBox e qualquer outro seguem o fetch global.
+    systemLookup: host => lookup(host),
+    onSlowDns: (host, ms) => log?.(`dns: ${host} lento (>${ms}ms), recuperando via DoH`),
+    ...extra,
+    hosts: META_HOSTS,
+  });
+}
+const network = createMetaNetwork();
 export const metaFetch: Fetcher = network.fetch;
 
 /** Falha dos metadados com rótulo seguro para o log (HTTP_404, HTTP_503, SEM_TITULO). */
@@ -169,13 +179,26 @@ type TmdbFind = { movie_results?: { id?: number; title?: string; release_date?: 
 type TmdbAlt = { iso_3166_1?: string; title?: string; type?: string };
 type TmdbAlts = { titles?: TmdbAlt[]; results?: TmdbAlt[] };
 
+/**
+ * Aquecimento na partida (frente V): um HEAD sem chave nenhuma (o TMDB responde 401) só para resolver o nome
+ * (DNS do sistema com limite ou DoH, lembrado 24 h) antes da 1ª consulta. Falha vira rótulo no log; nunca lança.
+ */
+export async function warmTmdb(onLog: (line: string) => void = l => log?.(l), f: Fetcher = metaFetch): Promise<void> {
+  try {
+    const res = await f('https://api.themoviedb.org/3/configuration', { method: 'HEAD', signal: AbortSignal.timeout(TMDB_BG_MS) });
+    await res.body?.cancel();
+  } catch (error) {
+    onLog(`tmdb:aquecimento:${describeFailure(error)}`);
+  }
+}
+
 /** Título pt-BR e ano do 1º resultado do `/find` por imdb_id. Lança com rótulo seguro (HTTP_401, TIMEOUT...). */
 async function tmdbGet<T>(path: string, params: Record<string, string>, signal: AbortSignal, o: TmdbOptions): Promise<T> {
   const url = new URL(`https://api.themoviedb.org/3/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   const auth = tmdbAuth(o.key);
   for (const [k, v] of Object.entries(auth.query ?? {})) url.searchParams.set(k, v);
-  const res = await (o.fetch ?? fetch)(url, { signal, headers: { accept: 'application/json', ...auth.headers } });
+  const res = await (o.fetch ?? metaFetch)(url, { signal, headers: { accept: 'application/json', ...auth.headers } });
   if (!res.ok) { await res.body?.cancel(); throw new MetaError(`HTTP_${res.status}`); }
   try { return (await res.json()) as T; } catch { throw new MetaError('RESPOSTA_INVALIDA'); }
 }

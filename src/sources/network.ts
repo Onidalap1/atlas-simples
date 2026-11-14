@@ -6,7 +6,7 @@ import { Agent } from 'undici';
  * DNS sobre HTTPS quando o DNS da operadora não resolve o nome:
  * pergunta ao Google/Cloudflare por HTTPS e conecta ao IP público devolvido. A URL, o cabeçalho Host,
  * o SNI e a validação do certificado continuam sendo os do domínio original: só o `lookup` muda.
- * Usado pelas fontes (sources/http.ts) e pelos metadados (meta.ts, só Cinemeta e Kitsu via `hosts`). TorBox nunca.
+ * Usado pelas fontes (sources/http.ts) e pelos metadados (meta.ts, só Cinemeta, Kitsu e TMDB via `hosts`). TorBox nunca.
  * Especificação: referencia-antiga/src/source-network.ts.
  */
 type Fetch = typeof fetch;

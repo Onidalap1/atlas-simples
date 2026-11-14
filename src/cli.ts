@@ -9,7 +9,7 @@ import { redetorrents } from './sources/redetorrents.js';
 import { baixetorrent } from './sources/baixetorrent.js';
 import { aniraws } from './sources/aniraws.js';
 import { setSourceLog } from './sources/http.js';
-import { setMetaLog, setTmdb } from './meta.js';
+import { setMetaLog, setTmdb, warmTmdb } from './meta.js';
 import { TorBox } from './torbox.js';
 import { createTokens, loadSecret } from './tokens.js';
 import { loadAccessKey } from './access.js';
@@ -34,7 +34,7 @@ const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || un
 
 const log = (line: string) => console.log(new Date().toISOString().slice(11, 19), line);
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
-setMetaLog(log); // idem para os metadados (só Cinemeta e Kitsu)
+setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
 createApp({ search, accessKey, subtitles: createSubtitles({ onLog: log }), ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen(port, () => {
@@ -47,4 +47,6 @@ createApp({ search, accessKey, subtitles: createSubtitles({ onLog: log }), ...(t
       : 'Título PT (TMDB): desligado (sem TMDB_API_KEY; busca só pelo título original)');
     // Depois do listen, sem esperar: a 1ª busca não paga o DNS frio do Comando (getaddrinfo lento + DoH).
     void warmSources(sources, log).catch(() => {});
+    // Frente V: o TMDB também (DNS do sistema levou 2,7–3,1 s só para ele); pedido sem chave.
+    if (tmdbKey) void warmTmdb(log);
   });

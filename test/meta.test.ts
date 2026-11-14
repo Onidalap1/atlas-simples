@@ -56,7 +56,7 @@ describe('metadados', () => {
   });
 });
 
-describe('DNS sobre HTTPS dos metadados: só os dois hosts, TorBox nunca', () => {
+describe('DNS sobre HTTPS dos metadados: só os hosts da lista, TorBox nunca', () => {
   const dnsError = (hostname: string) => new TypeError('fetch failed', { cause: Object.assign(new Error('DNS'), { code: 'ENOTFOUND', hostname }) });
   const run = async (hosts: readonly string[], url: string) => {
     const resolve = vi.fn(async () => ({ addresses: ['104.16.1.1'], ttl: 60, provider: 'falso' }));
@@ -70,8 +70,8 @@ describe('DNS sobre HTTPS dos metadados: só os dois hosts, TorBox nunca', () =>
     try { return { result: await net.fetch(url).then(r => r.text(), e => e), resolve }; } finally { await net.close(); }
   };
 
-  it('a lista é exatamente Cinemeta e Kitsu', () => {
-    expect([...META_HOSTS].sort()).toEqual(['anime-kitsu.strem.fun', 'v3-cinemeta.strem.io']);
+  it('a lista é exatamente Cinemeta, Kitsu e TMDB (👤 14/11, frente V)', () => {
+    expect([...META_HOSTS].sort()).toEqual(['anime-kitsu.strem.fun', 'api.themoviedb.org', 'v3-cinemeta.strem.io']);
   });
 
   it('host da lista recupera; host fora da lista não', async () => {
