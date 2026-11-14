@@ -101,10 +101,11 @@ describe('ranking', () => {
     ], series);
     expect(out.map(c => c.hash)).toEqual([H(3), H(2)]);
   });
-  it('anime aceita legenda portuguesa; série não', () => {
+  it('anime aceita legenda portuguesa; série também, como legenda e nunca como áudio (frente W)', () => {
     const leg = rel('[G] Overgeared - 04 [1080p] Legendado PT-BR', 7);
     expect(rank([leg], anime)).toHaveLength(1);
-    expect(rank([{ ...leg, title: 'Breaking Bad S02E03 Legendado PT-BR' }], series)).toHaveLength(0);
+    const serie = rank([{ ...leg, title: 'Breaking Bad S02E03 Legendado PT-BR' }], series);
+    expect(serie.map(c => [c.audioPt, c.subPt])).toEqual([[false, true]]);
   });
 });
 

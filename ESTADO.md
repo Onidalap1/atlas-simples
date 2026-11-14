@@ -350,8 +350,18 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - 🔶 Testes vermelho → verde: `test/frente-v.test.ts` (7: lista com TMDB e sem TorBox, DNS lento → DoH em 1 s só com o nome do host e lembrado, TorBox fora, pedido pelo `metaFetch`, aquecimento sem chave e falha só com rótulo, partida aquece só com chave, consulta igual). `meta.test.ts`: a lista exata agora tem o TMDB. 428 testes.
 - Lacunas: a **1ª** vez que o DNS do TMDB fica lento ainda custa ~1,7 s (> espera de 1,5 s: essa consulta sai sem PT e completa em segundo plano); depois o host fica lembrado 24 h. Reiniciar o addon zera a memória (o aquecimento cobre a partida). `cinemeta-live.strem.io` (redirecionamento do Cinemeta) sofre o mesmo DNS lento e não está na lista: ❓ decidir se entra (outra frente).
 
-## Ponto de parada (14/11/2026, sessão de trabalho `frente-x-prova`)
-Frente X feita na branch `claude/frente-x-prova-f7b147` (commits, sem merge nem push): hints de idioma do Comando (`pageLanguage`); 431 testes; bateria `2026-11-14-0917` ❌ 0, 1ª 55/57, cache 55/57, mediana 3,2 s (hints também em RedeTorrents e Nyaa). **Próximo:** mestre juntar; rank usar `hints.audioOther` (junto da frente W).
+## Frente W — a lista (14/11/2026, branch `claude/frente-w-lista-9b55ae`)
+- ✅ `rank.ts`: `rankAll` (todos, ordenados) + `finalize` (ordem final, grupos, corte). `rank()` = os dois juntos (sem TorBox).
+- ✅ 👤 **2 versões por grupo** (fonte + resolução + pacote/avulso + dublado/legendado). Bateria 0825: 108 de 295 itens repetiam grupo; 0936: 0 grupos com mais de 2.
+- ✅ 👤 Ordem (revista): **⚡ dublado → ⏳/⚠️ dublado → ⚡ legendado → ⏳/⚠️ legendado**. `handler.ts` marca o cache numa janela de 40 (`CHECK_WINDOW`) **antes** do corte em 12; o mesmo `checkcached` (só leitura), dentro do prazo. 0825: 17 títulos com ⚡ abaixo de ⏳; 0936: 0.
+- ✅ 👤 Legenda PT explícita também em filme/série, no mesmo limite de 12, sempre abaixo do dublado do mesmo nível de cache (`acceptsSubPt` segue só para as fontes de anime pedirem legendados).
+- ✅ 👤 Mesmo hash em duas fontes (Comando × RedeTorrents são espelhos): "LEGENDADO" no arquivo vence "Dual Áudio" do post, em qualquer ordem. Ouvido pelo usuário (porta 7124): Casa do Dragão, Stranger Things 4, Pecadores = inglês. Eram 18 falsos "Áudio PT".
+- ✅ Frente X no rank: `hints.audioOther` ("Idioma: Inglês" no bloco do Comando) nega o Dual Áudio BR; `hints.subPt` já entra na legenda.
+- Bateria `2026-11-14-0936` × `0825`: títulos com PT 55 = 55, nenhum perdeu PT; ❌ 0; títulos com ⚡ 54 → 55; itens com áudio PT 281 → 217 (repetidos e falsos PT saíram), legendados 68 → 115; mediana 2,9 → 3,0 s, máx. 6,9 → 4,9 s.
+- Testes: `test/frente-w.test.ts` (9) + ajustes nos que esperavam "legendado some em filme/série"; 440 verdes.
+
+## Ponto de parada (14/11/2026, sessão mestre)
+Frentes A–X no `main`, check verde. W: lista com 2 por grupo, dublado sempre em cima (⚡ → ⏳/⚠️, depois legendado), cache marcado antes do corte, legenda PT em filme/série, "Legendado" de espelho vence o Dual (👤). X: idioma pela página (Comando, RedeTorrents, Nyaa). Nenhuma frente aberta. **Próximo:** frente Y — estudo para ligar `ATLAS_PREPARE` com eficiência (👤 14/11; até ela terminar vale "só o que está em cache") · cache curto por termo do Comando · uso fora de casa (futuro, servidor).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

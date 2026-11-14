@@ -73,7 +73,7 @@ describe('rodarBateria contra o painel (TorBox falso, só leitura)', () => {
 
     const lista = oQueMelhorar(rodada);
     expect(lista[0]).toMatchObject({ tipo: 'sem-pt', titulo: 'Filme Gringo' });
-    expect(lista[0]!.causa).toMatch(/1 releases, nenhum da obra/);
+    expect(lista[0]!.causa).toMatch(/só legenda PT/); // frente W: o legendado de filme agora aparece
     expect(lista.some(x => x.tipo === 'episodio-errado' && x.titulo === 'Breaking Bad 2x3')).toBe(true);
   });
 

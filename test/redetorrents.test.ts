@@ -140,16 +140,16 @@ describe('RedeTorrents: idioma numa fonte brasileira', () => {
       expect(rank(parsePost(html('Filme Torrent (2020) Download', row(label, 'a'.repeat(40))), post), q)).toHaveLength(1);
     }
   });
-  it('rótulo Legendado num post "Dual Áudio" não vira áudio PT; o dublado do mesmo post fica', () => {
+  it('rótulo Legendado num post "Dual Áudio" não vira áudio PT; o dublado do mesmo post vem antes', () => {
     const rels = parsePost(html('Filme Torrent (2020) Dual Áudio Download', row('LEGENDADO 1080P', 'b'.repeat(40)), row('DUBLADO 720P', 'c'.repeat(40))), post);
-    expect(rank(rels, q).map(c => c.hash)).toEqual(['c'.repeat(40)]);
+    expect(rank(rels, q).map(c => [c.hash, c.audioPt])).toEqual([['c'.repeat(40), true], ['b'.repeat(40), false]]);
   });
   it('rótulo sem idioma herda o idioma do título do post', () => {
     const rels = parsePost(html('Filme Torrent (2020) Dual Áudio Download', row('1080P / 2 GB', 'd'.repeat(40))), post);
     expect(rank(rels, q)).toHaveLength(1);
   });
-  it('post só legendado não aparece em filme', () => {
-    expect(rank(parsePost(html('Filme Torrent (2020) Legendado Download', row('LEGENDADO 1080P', 'e'.repeat(40))), post), q)).toEqual([]);
+  it('post só legendado aparece em filme como legenda, nunca como áudio (frente W)', () => {
+    expect(rank(parsePost(html('Filme Torrent (2020) Legendado Download', row('LEGENDADO 1080P', 'e'.repeat(40))), post), q).map(c => [c.audioPt, c.subPt])).toEqual([[false, true]]);
   });
 });
 
