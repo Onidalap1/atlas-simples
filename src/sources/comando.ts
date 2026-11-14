@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
 import { episodeFit, matchesWork, yearsOf } from '../match.js';
+import { pageLanguage } from '../language.js';
 import { getText, SourceError, sourceFetch, warmOrigin } from './http.js';
 
 /** O domínio do Comando muda de tempos em tempos; troque por COMANDO_URL sem mexer no código. */
@@ -37,6 +38,11 @@ export function parsePost(html: string, post: PostLink): Release[] {
   const $ = cheerio.load(html);
   const out: Release[] = [];
   const seen = new Set<string>();
+  // Frente X: o bloco "Informações" do post diz Idioma/Legenda; já está no HTML em mãos (custo zero).
+  $('script,style,noscript').remove();
+  const all = $.root().text(), at = all.search(/INFORMA[ÇC]/i);
+  const page = at >= 0 ? pageLanguage(all.slice(at, at + 900)) : {}; // só o primeiro bloco: o resto da página tem outros posts
+  const hints: Release['hints'] | undefined = Object.keys(page).length ? { ...page, source: 'page-label' } : undefined;
   $('a[href^="magnet:"]').each((_, a) => {
     const magnet = $(a).attr('href')!;
     const hash = /xt=urn:btih:([a-z\d]{32,40})/i.exec(magnet)?.[1];
@@ -45,7 +51,7 @@ export function parsePost(html: string, post: PostLink): Release[] {
     seen.add(id);
     let detail: string | undefined;
     try { detail = new URL(magnet).searchParams.get('dn')?.replace(/&[#a-z0-9]+;/gi, decodeEntities).replace(/^\[[^\]]*comando[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
-    out.push({ title: post.title, detail, hash: id, magnet, source: 'Comando', origin: 'brasileira' });
+    out.push({ title: post.title, detail, hash: id, magnet, source: 'Comando', origin: 'brasileira', ...(hints ? { hints } : {}) });
   });
   return out;
 }

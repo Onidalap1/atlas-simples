@@ -65,7 +65,7 @@ export interface Release {
    * Indício lido da página da fonte (ex.: trilhas do MediaInfo), não do nome do release.
    * Não é confirmação: o rank combina (áudio PT = nome || indício) e a saída diz de onde veio.
    */
-  hints?: { audioPt?: boolean; subPt?: boolean; source: 'page-label' };
+  hints?: { audioPt?: boolean; subPt?: boolean; /** A página lista idioma(s) de áudio e nenhum é português. */ audioOther?: boolean; source: 'page-label' };
   /** Achado pela consulta `Query.asImdb` (anime numa fonte brasileira): o rank e o /play usam a temporada/episódio dela. */
   via?: 'imdb';
 }
