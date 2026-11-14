@@ -212,6 +212,12 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ `src/cleanup.ts` + `TorBox.remove` (`controltorrent` delete); `test/limpeza.test.ts` (7); 472 testes. Regra do `CLAUDE.md` atualizada.
 - 🔶 Não testado na conta real (nenhuma chamada que apague foi feita). Black Clover (85802360, parado desde 14/11 10:08) deve sair sozinho a partir de 15/11 10:08, quando a 7100 rodar este código e alguém buscar/clicar.
 
+## Frente AB — limpeza pelo "visto parado" + idioma da página nega PT — ✅ 14/11 (branch `claude/frente-ab-idioma-11fce3`)
+- 👤 14/11: as 24 h da limpeza contam desde que o addon **viu** o item parado sem seeders (não desde `created_at`). `stalledSince`/`stalledSeen` no registro `atlas-preparados.local.json`; voltou a andar = zera; sem olhar a conta por mais de 2 h = recomeça (não prova "contínuo"); registro que não grava = contagem em memória (reinício recomeça, nunca apaga antes). `test/limpeza.test.ts` (+5).
+- 👤 14/11 (perguntado pela frente AB): post BR "Dual Áudio" cuja página diz áudio sem português (`hints.audioOther` sem `audioPt`) **perde o PT de todo**: some, ou fica 💬 legendado se a página der legenda PT. Já era o comportamento do `rank.ts` (frente X); agora travado por `test/idioma-pagina-rank.test.ts`.
+- ✅ Exemplos reais (Comando, 1000 posts recentes olhados, 2 casos; página diz "Idioma : Inglês / Legenda : Português", título CAMRip "Dual Áudio"): `coracao-selvagem-torrent-2026-dual-audio-dublado-1080p`, `your-mother-your-mother-your-mother-torrent-2026-dual-audio-dublado-1080p`.
+- 🔶 Black Clover: com este código a contagem recomeça quando a 7100 o vir parado (sai ~24 h depois disso).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
