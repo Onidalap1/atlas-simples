@@ -159,6 +159,12 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente V — TMDB lento na 1ª consulta — em andamento (sessão `frente-v-tmdb`)
 - 👤 14/11 (pergunta da mestre): próxima frente = **TMDB lento**. Visto: `tmdb:LENTO` 1,5–3,7 s na 1ª consulta (Apotecária; Wandinha 2x1 sem PT na 1ª da bateria 0322 com TMDB 3,4 s); a frente U deixou o ❓ (TMDB fora do DoH; decidir se entra).
 
+## Objetivos (perguntas da análise geral, 14/11; relatório em notas `analise-geral-2026-11-14.md`)
+- 👤 14/11: **quem usa = só o usuário** (uma chave de acesso basta; sem chave por pessoa nem limite por usuário).
+- 👤 14/11: **uso só em casa por enquanto**; no futuro, talvez hospedar num servidor para usar fora. Agora: nada de túnel/Tailscale; não fechar portas para o servidor (`ATLAS_PUBLIC_URL`, `X-Forwarded-Proto` ficam para essa frente).
+- 👤 14/11: **anime pesa muito** no uso: manter e refinar a parte de anime (não simplificar `asImdb`/`animeViaKitsu`); anime entra com peso na bateria.
+- 👤 14/11: no dia a dia abre mais **séries e filmes** (anime também pesa muito): bateria e fontes BR/internacionais de filme/série seguem prioridade junto com anime.
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
