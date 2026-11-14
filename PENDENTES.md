@@ -177,6 +177,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente W — lista: ⚡ primeiro, repetidas agrupadas, legenda PT em filme/série — em andamento (sessão `frente-w-lista`)
 - 👤 14/11 (pergunta da mestre): próxima frente = a lista (três respostas dos Objetivos juntas: versões repetidas; não toca marcado no fim; legenda PT abaixo do dublado em filme/série). Depois: prova pela página/MediaInfo em todas as fontes (ler trilhas do arquivo pelo TorBox exigiria adicionar à conta na busca: proibido).
 
+## Frente X — prova de idioma pela página/MediaInfo em todas as fontes — em andamento (sessão `frente-x-prova`)
+- 👤 14/11 (pergunta da mestre): seguir já, em paralelo com a W: ler MediaInfo/texto do post em toda fonte que o mostra, junto com as trilhas do Aniraws; medir custo em tempo antes. Sem mexer na conta TorBox.
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
