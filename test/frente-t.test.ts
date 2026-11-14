@@ -57,9 +57,9 @@ describe('rank: legenda PT no anime aberto pelo IMDb', () => {
     expect(rank([dual, multi], apotecaria).map(c => [c.hash, c.audioPt])).toEqual([[H(2), true], [H(1), false]]);
   });
 
-  it('série que não é anime continua só com áudio PT', () => {
+  it('série que não é anime: o dublado acima do legendado (frente W)', () => {
     const { anime: _, ...serie } = apotecaria;
-    expect(rank([dual, multi], serie).map(c => c.hash)).toEqual([H(2)]);
+    expect(rank([multi, dual], serie).map(c => [c.hash, c.audioPt])).toEqual([[H(2), true], [H(1), false]]);
   });
 });
 

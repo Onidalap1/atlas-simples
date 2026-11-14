@@ -1,17 +1,49 @@
 import type { Candidate, Query, Release } from './types.js';
+import type { CacheMark } from './format.js';
 import { detectLanguage, detectResolution, fileDeniesPt } from './language.js';
-import { acceptsSubPt, episodeFit, matchesWork, numberedByImdb } from './match.js';
+import { episodeFit, matchesWork, numberedByImdb } from './match.js';
 
 const RES_SCORE: Record<string, number> = { '2160p': 4, '1080p': 3, '720p': 2, '480p': 1 };
 export const MAX_RESULTS = 12;
+/** 👤 14/11 (frente W): até 2 versões por grupo (mesma fonte + resolução + pacote/avulso + dublado/legendado). */
+export const PER_GROUP = 2;
+/** Quantos candidatos (já ordenados) vão ao checkcached antes do corte: o ⚡ não pode sumir no corte em 12. */
+export const CHECK_WINDOW = 40;
 
 /**
  * Regras (herdadas do projeto antigo):
  * - só mostra o que indica português; anime (Kitsu, ou japonês pelo IMDb) também aceita legenda portuguesa;
  * - episódio errado ou incerto some;
  * - pacote da temporada certa aparece, rotulado e depois dos episódios avulsos.
+ * - 👤 14/11 (frente W): filme e série também aceitam legenda PT explícita, sempre abaixo do dublado.
  */
 export function rank(releases: Release[], q: Query): Candidate[] {
+  return finalize(rankAll(releases, q));
+}
+
+/**
+ * Lista final (frente W, 👤 14/11): o que toca primeiro (⚡ ou sem marca), ⏳/⚠️ no fim; dentro de cada parte,
+ * dublado acima do legendado e a ordem do rank. Depois, no máximo PER_GROUP por grupo e corte em MAX_RESULTS.
+ */
+export function finalize(ordered: Candidate[], marks: ReadonlyMap<string, CacheMark> = new Map()): Candidate[] {
+  const blocked = (c: Candidate) => { const m = marks.get(c.hash); return m === 'uncached' || m === 'missing-episode'; };
+  const sorted = ordered.map((c, i) => ({ c, i })).sort((a, b) =>
+    Number(blocked(a.c)) - Number(blocked(b.c)) || Number(b.c.audioPt) - Number(a.c.audioPt) || a.i - b.i).map(x => x.c);
+  const count = new Map<string, number>();
+  const out: Candidate[] = [];
+  for (const c of sorted) {
+    const key = `${c.source}|${c.resolution ?? ''}|${c.pack}|${c.audioPt}`;
+    const n = count.get(key) ?? 0;
+    if (n >= PER_GROUP) continue;
+    count.set(key, n + 1);
+    out.push(c);
+    if (out.length >= MAX_RESULTS) break;
+  }
+  return out;
+}
+
+/** Todos os candidatos, ordenados, sem agrupar nem cortar (o handler marca o cache antes do corte). */
+export function rankAll(releases: Release[], q: Query): Candidate[] {
   const seen = new Set<string>();
   const out: Candidate[] = [];
   for (const r of releases) {
@@ -34,7 +66,7 @@ export function rank(releases: Release[], q: Query): Candidate[] {
     const byName = fileSaysNoPt ? { ...detectLanguage(name, r.origin), audioPt: false } : detectLanguage(name, r.origin);
     const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
-    if (!(audioPt || (acceptsSubPt(q) && subPt))) continue;
+    if (!(audioPt || subPt)) continue;
     seen.add(r.hash);
     const ptFromPage = audioPt ? !byName.audioPt : !byName.subPt;
     // Anime (fonte internacional) numerado pelo IMDb ("S02E13" para o ep 1 do Kitsu): o /play usa a asImdb, como na brasileira.
@@ -46,6 +78,5 @@ export function rank(releases: Release[], q: Query): Candidate[] {
       Number(b.audioPt) - Number(a.audioPt) ||
       Number(a.pack) - Number(b.pack) ||
       (RES_SCORE[b.resolution ?? ''] ?? 0) - (RES_SCORE[a.resolution ?? ''] ?? 0) ||
-      (b.seeders ?? 0) - (a.seeders ?? 0))
-    .slice(0, MAX_RESULTS);
+      (b.seeders ?? 0) - (a.seeders ?? 0));
 }

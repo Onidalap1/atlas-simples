@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createAniraws, feedUrls, parseFeed, searchNames } from '../src/sources/aniraws.js';
-import { rank } from '../src/rank.js';
+import { rank, rankAll } from '../src/rank.js';
 import { toStream } from '../src/format.js';
 import { matchesWork, titleMatches } from '../src/match.js';
 import { describeFailure } from '../src/failure.js';
@@ -89,7 +89,7 @@ describe('Aniraws: episódio certo depois do rank', () => {
   const all = [...parseFeed(AUDIO), ...parseFeed(LEGENDA)].map(r => ({ ...r, origin: 'internacional' as const }));
 
   it('anime pelo Kitsu: o caso real e o VARYG S03E01 com áudio PT; S02E01 e S03E02 fora; legendados depois', () => {
-    const out = rank(all, anime);
+    const out = rankAll(all, anime); // sem agrupar: aqui se mede o feed (o agrupamento tem teste próprio)
     const audio = out.filter(c => c.audioPt).map(c => c.hash.slice(0, 6));
     expect(audio.sort()).toEqual(['87b745', 'a9c4e8']);
     expect(out.map(c => c.hash.slice(0, 6))).not.toContain('6d52c9'); // S02E01
@@ -101,8 +101,10 @@ describe('Aniraws: episódio certo depois do rank', () => {
     expect(toStream(out[0]!).title).toContain('🇧🇷 Áudio PT (MediaInfo)');
   });
 
-  it('série pelo IMDb: só os de áudio PT do S03E01', () => {
-    expect(rank(all, serie).map(c => c.hash.slice(0, 6)).sort()).toEqual(['87b745', 'a9c4e8']);
+  it('série pelo IMDb: áudio PT do S03E01 primeiro; legendados (frente W) depois', () => {
+    const out = rank(all, serie);
+    expect(out.filter(c => c.audioPt).map(c => c.hash.slice(0, 6)).sort()).toEqual(['87b745', 'a9c4e8']);
+    expect(out.findIndex(c => !c.audioPt)).toBe(2);
   });
 });
 

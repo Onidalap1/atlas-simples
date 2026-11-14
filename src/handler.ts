@@ -1,6 +1,6 @@
 import { parseId, type ParsedId } from './ids.js';
 import { ptReady, resolveQuery } from './meta.js';
-import { rank } from './rank.js';
+import { CHECK_WINDOW, finalize, rankAll } from './rank.js';
 import { toStream, type CacheMark } from './format.js';
 import { pickFile, type Want } from './episode-file.js';
 import { describeFailure } from './failure.js';
@@ -156,15 +156,18 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   const useTorbox = deps.torbox && origin;
   const searchBudget = TOTAL_MS - metaMs - MARGIN_MS - (useTorbox ? CHECK_RESERVE_MS : 0);
   const result = await deps.search(query, { deadlineMs: Math.max(0, searchBudget) });
-  const candidates = rank(result.releases, query);
+  const ranked = rankAll(result.releases, query);
   const where = result.reports.map(r => `${r.id}:${r.ok ? r.count : r.error} ${r.ms}ms`).join(' ');
   const anyOk = result.reports.some(r => r.ok);
   const why = anyOk ? '' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
 
   const marks: Marks = useTorbox
-    ? await cacheMarks(deps.torbox!.client, candidates, query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)))
+    ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)))
     : { marks: new Map(), ms: 0 };
-  const cachedCount = [...marks.marks.values()].filter(m => m === 'cached').length;
+  // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
+  // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).
+  const candidates = finalize(useTorbox ? ranked.slice(0, CHECK_WINDOW) : ranked, marks.marks);
+  const cachedCount = candidates.filter(c => marks.marks.get(c.hash) === 'cached').length;
   const torboxLog = !useTorbox ? ''
     : marks.error ? ` torbox:${marks.error} ${marks.ms}ms`
     : ` torbox:⚡${cachedCount} ${marks.ms}ms`;

@@ -122,7 +122,7 @@ describe('TheRARBG: depois do rank', () => {
   });
   it('só legenda PT pela página: aparece no anime como "Legenda PT (MediaInfo)", some na série', () => {
     const leg = { ...semPor, hash: 'b'.repeat(40), hints: { subPt: true, source: 'page-label' as const } };
-    expect(rank([leg], serie)).toEqual([]);
+    expect(rank([leg], serie).map(c => [c.audioPt, c.subPt])).toEqual([[false, true]]); // frente W
     const out = rank([leg], anime);
     expect(out).toHaveLength(1);
     expect(toStream(out[0]!).title).toContain('💬 Legenda PT (MediaInfo)');

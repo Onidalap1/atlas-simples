@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { baixetorrent, parsePost, parseSearch, pickPosts, sameOriginal, searchUrls } from '../src/sources/baixetorrent.js';
-import { rank } from '../src/rank.js';
+import { rank, rankAll } from '../src/rank.js';
 import { toStream } from '../src/format.js';
 import type { Query } from '../src/types.js';
 
@@ -99,17 +99,19 @@ describe('Baixe Torrent: rank e saída', () => {
   });
   it('GoT: pacote 1ª–8ª serve para a 1ª e para a 8ª; nenhuma temporada fora do intervalo', () => {
     const rel = parsePost(postGoT, { title: 'x' }).releases;
-    expect(rank(rel, got12)).toHaveLength(6);
-    expect(rank(rel, { ...got12, season: 8 })).toHaveLength(6);
+    expect(rankAll(rel, got12)).toHaveLength(6);
+    expect(rankAll(rel, { ...got12, season: 8 })).toHaveLength(6);
+    // Frente W (👤 14/11, "6 versões em 1080 da mesma fonte"): mesmo grupo = no máximo 2.
+    expect(rank(rel, got12)).toHaveLength(2);
     expect(rank(rel, { ...got12, season: 9 })).toHaveLength(0);
   });
   it('ST 4x1: Parte 1 como pacote da 4ª; a Parte 2 não tem o ep 1 (frente P: a lista real do TorBox é E08–E09)', () => {
     const out = rank(parsePost(postST4, { title: 'x' }).releases, st41);
     expect(out.map(c => c.detail)).toEqual(['S04.1080p | Parte_01 | Dual Áudio']);
   });
-  it('rótulo "Legendado" não vira áudio PT', () => {
+  it('rótulo "Legendado" não vira áudio PT: fica como legenda, abaixo do dublado (frente W)', () => {
     const html = postBB2.replace('S02.1080p | MP4 | 4,99 GB | Dual Áudio', 'S02.1080p | MP4 | 4,99 GB | Legendado');
-    expect(rank(parsePost(html, { title: 'x' }).releases, bb23)).toHaveLength(1);
+    expect(rank(parsePost(html, { title: 'x' }).releases, bb23).map(c => c.audioPt)).toEqual([true, false]);
   });
 });
 
