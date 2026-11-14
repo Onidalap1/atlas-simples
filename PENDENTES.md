@@ -156,6 +156,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 14/11 (pergunta da sessão `frente-u-dns`): host que precisou de DoH fica lembrado **24 h sem uso**; renovação só junto de uma busca (IP antigo enquanto renova), **zero tráfego parado**. Opções recusadas: 6 h, sem limite.
 - ⛔ Falta: o usuário ver a 1ª busca depois de horas parado na 7100 (depois do merge). Sobra: memória não sobrevive a reinício (não persistida de propósito).
 
+## Frente V — TMDB lento na 1ª consulta — em andamento (sessão `frente-v-tmdb`)
+- 👤 14/11 (pergunta da mestre): próxima frente = **TMDB lento**. Visto: `tmdb:LENTO` 1,5–3,7 s na 1ª consulta (Apotecária; Wandinha 2x1 sem PT na 1ª da bateria 0322 com TMDB 3,4 s); a frente U deixou o ❓ (TMDB fora do DoH; decidir se entra).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
