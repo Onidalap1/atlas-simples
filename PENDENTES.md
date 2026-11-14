@@ -141,6 +141,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ 14/11: mestre juntou no `main` (397 testes) e reiniciou a 7100.
 - ❓ Ideia não feita (muda o que se vê por alguns minutos, então é do usuário): guardar a busca do Comando por termo uns minutos, para o episódio seguinte da mesma série sair instantâneo nessa fonte.
 
+## Teste do usuário no Nuvio com TorBox real — em andamento
+- 👤 14/11 (pergunta da mestre): próximo passo = **o usuário toca no Nuvio para Windows** (7100, TorBox real), depois da frente S. A mestre lê o log da 7100 (`/play`: add em cache, HEAD, 409, link) e cruza com o que ele viu.
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
