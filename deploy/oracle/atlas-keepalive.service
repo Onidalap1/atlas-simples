@@ -1,0 +1,17 @@
+[Unit]
+Description=Carga leve para a VM Always Free nao ser recolhida por ociosidade
+After=atlas.service
+
+[Service]
+# CPUQuota é preenchido pelo instalador: 25% por núcleo (critério da Oracle: p95 < 20% em 7 dias).
+ExecStart=/bin/sh -c 'while :; do :; done'
+CPUQuota=__QUOTA__
+CPUWeight=1
+Nice=19
+MemoryMax=16M
+DynamicUser=true
+NoNewPrivileges=true
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+# HTTPS automático (Let's Encrypt). __DOMINIO__ é preenchido pelo instalador.
+__DOMINIO__ {
+	# Sem log de acesso: o caminho leva a chave de acesso.
+	log {
+		output discard
+	}
+	reverse_proxy 127.0.0.1:7100
+}
