@@ -114,7 +114,9 @@ export function createApp(deps: Deps): Server {
       const sub = /^\/subtitles\/([a-z]+)\/([^/]+?)(?:\/([^/]+))?\.json$/.exec(path);
       if (sub) {
         if (!deps.subtitles) return send(200, { subtitles: [] });
-        return send(200, await deps.subtitles(sub[1]!, decodeURIComponent(sub[2]!), sub[3]));
+        let id: string;
+        try { id = decodeURIComponent(sub[2]!); } catch { return send(200, { subtitles: [] }); } // %-escape malformado: vazio, sem erro
+        return send(200, await deps.subtitles(sub[1]!, id, sub[3]));
       }
       const m = /^\/stream\/([a-z]+)\/(.+)\.json$/.exec(path);
       if (m) {

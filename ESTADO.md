@@ -191,6 +191,11 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 ## Limpeza automática — frente AA (14/11, branch `claude/frente-aa-limpeza-e49e6e`)
 Com `ATLAS_PREPARE`, `cleanup.ts` apaga da conta só item do registro local parado sem seeders há mais de 24 h (👤); pronto e item do usuário ficam. Gatilho: a conta lida pela lista (`cacheMarks`) ou pelo `/play`, no máximo a cada 10 min; log `limpeza <hash8> -> apagado`. Não rodado com a conta real.
 
+## Frente AF — consertos da análise (14/11/2026, branch `claude/frente-af-consertos-80d31b`, não juntada)
+- ✅ `%`-escape malformado (`%E0%A4%A`) em `/subtitles` e em `parseId`: vazio, sem erro (`server.ts`, `ids.ts`; `test/af-url-malformada.test.ts`).
+- ✅ Caches de metadados com teto, mais antigo sai, TTLs iguais: Cinemeta/Kitsu 1000, `kitsuOfImdb` 200 (`ptCache` já tinha 2000) (`meta.ts`; `af-cache-meta.test.ts`).
+- ✅ Limite de 4 buscas novas em paralelo (`maxParallel` em `search.ts`): a vaga é pedida antes de disparar as fontes, a espera conta dentro dos 8 s; pedido igual segue juntando em `running`. N=4: 1 usuário faz 1–2 por vez (série + legenda), então nunca espera; 4 protege de várias telas. `af-concorrencia.test.ts`. `npm run check` 490 verdes.
+
 ## Ponto de parada (14/11/2026, sessão mestre — mestre nova)
 **Agora (14/11, mestre):** Z, AA, AB, AC, AD e AE juntadas no `main` e publicadas (486 testes); 7100 (`ATLAS_PREPARE=1`) e 7120 rodando. Nenhuma frente aberta; tudo o que estava planejado foi feito. Sobras pequenas da análise (sem pedido): `/subtitles` com `decodeURIComponent` malformado, caches de metadados sem teto, sem limite de concorrência; fora de casa adiado (👤). Torrent dos Filmes fica de reserva. Limite semanal 80%.
 **Frente AE (14/11, branch `claude/frente-ae-fontes-br-ff2462`, só docs, sem código):** `docs/MEDICAO-FONTES-BR-AE.md`: Torrent dos Filmes (`torrentdosfilmes-v2.xyz`) 4 PT exclusivos em 117, só filme, ~2,5 s; Starck sem busca/magnet; Vaqueiro magnet atrás de `/enc/go.php`; BluDV/BluDVPlay/Vaca com desafio Cloudflare. 👤 (sem preferência → recomendação): não implementar nenhuma. Falta: mestre juntar.
