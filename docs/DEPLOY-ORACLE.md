@@ -13,7 +13,21 @@ Você faz o que é cadastro, cartão, termos e console (cliques). O resto é um 
 - **`ATLAS_PREPARE` desligado** (`=0`): na VM o addon só toca o que já está no cache do TorBox. ❓ Ligar depende da sua resposta.
 - Pasta de dados `/var/lib/atlas` (700): chave de acesso **nova** (diferente da de casa) e segredo dos links. Configuração em `/etc/atlas/atlas.env` (600, só root).
 
-## Passo a passo (o que VOCÊ faz)
+## Jeito automático (recomendado): um executável no Mac
+Antes: a frente AH precisa estar no `main` do GitHub (o instalador confere).
+
+No Finder, dois cliques em `deploy/oracle/subir-oracle.command` (ou `bash deploy/oracle/subir-oracle.command` no Terminal). Ele para e espera só nestes pontos:
+1. **Conta Oracle:** abre o cadastro (São Paulo, sem Pay As You Go); depois o `oci setup bootstrap` abre o navegador para você entrar (região `sa-saopaulo-1`).
+2. **E-mail** para o alerta de orçamento.
+3. **DuckDNS:** abre o site; você cria o subdomínio e digita o nome e o token (o token não aparece).
+4. **TorBox/TMDB:** lê do Chaveiro do Mac (os mesmos do `iniciar.sh`); se não houver, pede sem mostrar.
+5. **ATLAS_PREPARE:** pergunta (padrão: desligado).
+
+O resto é sozinho: instala `oci-cli`/`gh` pelo Homebrew, cria a rede com só 22/80/443, cria a VM (A1; sem vaga, AMD Micro; tenta de novo a cada 2 min por até 2 h), põe a deploy key **só leitura** no GitHub pelo `gh`, instala, grava o `.env` (600) pela entrada do ssh, testa o `https://…/health` e mostra o endereço para o Nuvio. Pode rodar de novo: continua de onde parou (`~/.config/atlas-oracle/estado`, sem segredo). Chave SSH da VM: `~/.ssh/atlas_oracle`.
+
+🔶 Não testado com uma conta Oracle real (nesta frente não há conta). Se parar com erro, cole a saída (ela não mostra chaves).
+
+## Passo a passo manual (se o automático falhar)
 
 ### A. Contas (uma vez)
 1. Abra o link da doc oficial acima e confira os números do "Idle". Se mudaram, avise antes de seguir.

@@ -70,6 +70,7 @@ fi
 sudo -u atlas git -C "$APP" pull -q --ff-only
 (cd "$APP" && sudo -u atlas npm ci --no-audit --no-fund --loglevel=error)
 echo "código: $(sudo -u atlas git -C "$APP" log --oneline -1)"
+[ -f "$APP/src/config.ts" ] || { echo "O main do GitHub ainda não tem a frente AH (src/config.ts). Junte e publique antes, depois rode de novo."; exit 1; }
 
 passo "Arquivo de configuração $ENVF"
 if [ ! -f "$ENVF" ]; then

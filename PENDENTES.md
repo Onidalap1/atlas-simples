@@ -239,4 +239,5 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Código: `src/config.ts` (`ATLAS_PORT`/`PORT`, `ATLAS_HOST`, `ATLAS_DATA_DIR`, `ATLAS_ACCESS_KEY`, `ATLAS_TOKEN_SECRET`), `X-Forwarded-Proto` só de 127.0.0.1 (`server.ts`); `test/servidor.test.ts`.
 - ✅ Pacote `deploy/oracle/` (instalador, systemd, Caddy+DuckDNS, firewall, keep-alive 25%/núcleo) e guia `docs/DEPLOY-ORACLE.md`.
 - 🔶 `ATLAS_PREPARE=0` na VM por padrão (recomendação); ❓ confirmar com o usuário.
-- Falta: usuário criar a VM e rodar o guia; validar `/health`, fontes no IP de datacenter e tocar no Nuvio. Instalador não rodado numa VM real.
+- ✅ Executável do Mac `deploy/oracle/subir-oracle.command` (OCI CLI: rede, VM com nova tentativa sem vaga, orçamento; gh: deploy key só leitura; .env pela entrada do ssh). 🔶 não testado com conta real.
+- Falta: usuário rodar o executável (ou o guia manual); validar `/health`, fontes no IP de datacenter e tocar no Nuvio. Instalador não rodado numa VM real.
