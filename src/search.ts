@@ -4,7 +4,7 @@ import { describeFailure } from './failure.js';
 export interface SourceReport { id: string; ok: boolean; count: number; ms: number; error?: string }
 /** `pending`: fontes que ainda não tinham respondido no prazo (seguem em segundo plano). */
 export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean; pending?: string[] }
-interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: number; ttlMs?: number; now?: () => number }
+interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: number; ttlMs?: number; maxParallel?: number; now?: () => number }
 interface Job { ids: string[]; releases: Release[]; reports: SourceReport[]; done: Promise<void>; finished: boolean }
 
 /**
@@ -36,6 +36,14 @@ export function createSearch(options: Options) {
   const sourceTimeoutMs = options.sourceTimeoutMs ?? 15000;
   const ttlMs = options.ttlMs ?? 10 * 60 * 1000;
   const now = options.now ?? Date.now;
+  // Limite de buscas NOVAS ao mesmo tempo (cada uma dispara todas as fontes, ~10 conexões). Uso pessoal:
+  // 1 usuário faz 1–2 por vez (o Nuvio pede série + legenda); 4 deixa folga e protege de várias telas/clientes.
+  // Pedidos iguais já se juntam em `running`; a espera pela vaga conta dentro do prazo de 8 s.
+  const maxParallel = options.maxParallel ?? 4;
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  const acquire = () => active < maxParallel ? (active++, Promise.resolve()) : new Promise<void>(r => waiting.push(r));
+  const release = () => { const next = waiting.shift(); if (next) next(); else active--; };
   const cache = new Map<string, { until: number; releases: Release[]; reports: SourceReport[] }>();
   const running = new Map<string, Job>();
 
@@ -53,7 +61,7 @@ export function createSearch(options: Options) {
       return q.type === 'anime' && s.animeViaImdb && q.asImdb ? [{ s, sq: q.asImdb }] : [];
     });
     const job: Job = { ids: chosen.map(c => c.s.id), releases: [], reports: [], finished: false, done: Promise.resolve() };
-    job.done = Promise.all(chosen.map(async ({ s: source, sq }) => {
+    job.done = acquire().then(() => Promise.all(chosen.map(async ({ s: source, sq }) => {
       const t0 = now();
       try {
         const found = await source.search(sq, AbortSignal.timeout(sourceTimeoutMs));
@@ -63,7 +71,7 @@ export function createSearch(options: Options) {
       } catch (error) {
         job.reports.push({ id: source.id, ok: false, count: 0, ms: now() - t0, error: describeFailure(error) });
       }
-    })).then(() => {
+    }))).finally(release).then(() => {
       job.finished = true;
       // Só guarda se alguma fonte respondeu: falha geral não vira "vazio" no cache.
       if (job.reports.some(r => r.ok)) {
