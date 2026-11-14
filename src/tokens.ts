@@ -14,6 +14,10 @@ export interface PlayClaim {
   e?: number;
   /** o release é do episódio exato (não é pacote) */
   x?: boolean;
+  /** filme: ano pedido (escolhe o arquivo dentro de uma coleção) */
+  y?: number;
+  /** anime pedido pelo IMDb: número absoluto do Kitsu ("033.mp4") */
+  a?: number;
 }
 export type Verified = { ok: true; claim: PlayClaim } | { ok: false; reason: 'invalid' | 'expired' };
 export interface Tokens { sign(claim: PlayClaim): string; verify(token: string): Verified }
@@ -40,9 +44,9 @@ export function createTokens(secret: string, opts: { ttlMs?: number; now?: () =>
       let c: Record<string, unknown>;
       try { c = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch { return { ok: false, reason: 'invalid' }; }
       if (typeof c.h !== 'string' || !/^[a-f0-9]{40}$/.test(c.h) || !['movie', 'series', 'anime'].includes(String(c.k))
-        || !int(c.s, 9999) || !int(c.e, 9999) || typeof c.exp !== 'number') return { ok: false, reason: 'invalid' };
+        || !int(c.s, 9999) || !int(c.e, 9999) || !int(c.y, 9999) || !int(c.a, 99999) || typeof c.exp !== 'number') return { ok: false, reason: 'invalid' };
       if (now() > c.exp) return { ok: false, reason: 'expired' };
-      return { ok: true, claim: { h: c.h, k: c.k as PlayClaim['k'], ...(c.s !== undefined ? { s: c.s as number } : {}), ...(c.e !== undefined ? { e: c.e as number } : {}), ...(c.x ? { x: true } : {}) } };
+      return { ok: true, claim: { h: c.h, k: c.k as PlayClaim['k'], ...(c.s !== undefined ? { s: c.s as number } : {}), ...(c.e !== undefined ? { e: c.e as number } : {}), ...(c.x ? { x: true } : {}), ...(c.y !== undefined ? { y: c.y as number } : {}), ...(c.a !== undefined ? { a: c.a as number } : {}) } };
     },
   };
 }

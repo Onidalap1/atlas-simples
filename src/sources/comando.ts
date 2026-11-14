@@ -25,6 +25,13 @@ export function parseSearch(html: string, origin: string): PostLink[] {
   return [...new Map(out.map(p => [p.url, p])).values()];
 }
 
+// O dn de alguns magnets vem com a entidade HTML ainda escrita ("Os Simpsons 24&ordf; Temporada"): sem decodificar,
+// o rank não lê a temporada e o pacote de outra temporada passava (bateria, frente P).
+const ENTITIES: Record<string, string> = { ordf: 'ª', ordm: 'º', amp: '&', quot: '"', apos: "'", nbsp: ' ', deg: '°' };
+export const decodeEntities = (s: string) =>
+  s.replace(/&(#\d{1,5}|#x[0-9a-f]{1,4}|[a-z]{2,6});/gi, (m, e: string) =>
+    e[0] === '#' ? String.fromCodePoint(e[1]!.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e.toLowerCase()] ?? m);
+
 /** Post: todos os magnets, com o nome do arquivo (dn) que diferencia 720p de 1080p. */
 export function parsePost(html: string, post: PostLink): Release[] {
   const $ = cheerio.load(html);
@@ -37,7 +44,7 @@ export function parsePost(html: string, post: PostLink): Release[] {
     if (!id || seen.has(id)) return; // o primeiro link de cada hash é o que tem o nome do arquivo
     seen.add(id);
     let detail: string | undefined;
-    try { detail = new URL(magnet).searchParams.get('dn')?.replace(/^\[[^\]]*comando[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
+    try { detail = new URL(magnet).searchParams.get('dn')?.replace(/&[#a-z0-9]+;/gi, decodeEntities).replace(/^\[[^\]]*comando[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
     out.push({ title: post.title, detail, hash: id, magnet, source: 'Comando', origin: 'brasileira' });
   });
   return out;

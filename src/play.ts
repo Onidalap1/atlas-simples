@@ -19,7 +19,8 @@ const LINK_TTL_MS = 5 * 60_000;
 const fail = (status: number, message: string, retryAfterS?: number): PlayFailure => ({ status, message, ...(retryAfterS ? { retryAfterS } : {}) });
 
 const wantOf = (c: PlayClaim): Want =>
-  ({ type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x });
+  ({ type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x,
+    ...(c.y !== undefined ? { year: c.y } : {}), ...(c.a !== undefined ? { absolute: c.a } : {}) });
 
 /** O que o TorBox já tem para este token. SÓ LEITURA (mylist + checkcached): o /play e a checagem do painel partem daqui. */
 type Look =
@@ -139,6 +140,8 @@ export interface PlayCheck {
   cached?: boolean;
   /** O arquivo do episódio dentro do torrent: só o nome e o tamanho. */
   file?: { name: string; size?: number };
+  /** Episódio não achado (404): os arquivos do torrent (nome e tamanho, até 300), para ver por que o nome não foi reconhecido. */
+  files?: { name: string; size?: number }[];
   /** O status que o GET responderia agora (302 = tocaria). */
   wouldStatus?: number;
   says: string;
@@ -161,14 +164,16 @@ export function createPlayCheck(o: Pick<Options, 'torbox' | 'tokens' | 'prepare'
       token: 'ok', says: '',
       claim: { hash: c.h, type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x },
     };
-    const fileOf = (f?: { name: string; size?: number }) => (f ? { file: { name: f.name, ...(f.size !== undefined ? { size: f.size } : {}) } } : {});
+    const one = (f: { name: string; size?: number }) => ({ name: f.name, ...(f.size !== undefined ? { size: f.size } : {}) });
+    const fileOf = (f?: { name: string; size?: number }) => (f ? { file: one(f) } : {});
+    const filesOf = (fs: { name: string; size?: number }[]) => ({ files: fs.slice(0, 300).map(one) });
     try {
       const seen = await look(o.torbox, c, wantOf(c));
       if (seen.step === 'account') {
         if (!seen.item.ready) return { ...out, account: 'preparing', wouldStatus: 503, says: 'Na conta, mas o TorBox ainda está preparando: o GET responderia 503.' };
         return seen.file
           ? { ...out, account: 'ready', ...fileOf(seen.file), wouldStatus: 302, says: 'Já na conta e pronto: o GET tocaria este arquivo (302).' }
-          : { ...out, account: 'ready', wouldStatus: 404, says: 'Na conta, mas o episódio não está nos arquivos: o GET responderia 404.' };
+          : { ...out, account: 'ready', ...filesOf(seen.item.files), wouldStatus: 404, says: 'Na conta, mas o episódio não está nos arquivos: o GET responderia 404.' };
       }
       const account = seen.expired ? 'expired' : 'absent';
       if (seen.step === 'none') {
@@ -178,7 +183,7 @@ export function createPlayCheck(o: Pick<Options, 'torbox' | 'tokens' | 'prepare'
       }
       return seen.file
         ? { ...out, account, cached: true, ...fileOf(seen.file), wouldStatus: 302, says: 'Em cache, fora da conta: o GET adicionaria do cache e tocaria este arquivo.' }
-        : { ...out, account, cached: true, wouldStatus: 404, says: 'Em cache, mas o episódio não está neste pacote: o GET responderia 404 sem adicionar.' };
+        : { ...out, account, cached: true, ...filesOf(seen.files), wouldStatus: 404, says: 'Em cache, mas o episódio não está neste pacote: o GET responderia 404 sem adicionar.' };
     } catch (error) {
       const reason = error instanceof TorBoxError ? error.reason : 'erro-interno';
       return { ...out, error: reason, says: `O TorBox falhou na checagem (${reason}).` };

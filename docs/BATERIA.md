@@ -46,3 +46,6 @@ Uma linha em [`bateria/titulos.json`](../bateria/titulos.json): `id` do Stremio 
 5. 🐢 **Lento**: o Comando (~5 s) é o gargalo nos 8 títulos acima de 6 s.
 
 **Amostra para o ouvido**: os 10 do fim do boletim (mostrados ao usuário em 14/11; a resposta vai para `PENDENTES.md` → Frente O).
+
+## 2ª rodada — 2026-11-14-0103 (frente P; boletim: [`bateria/rodadas/2026-11-14-0103.md`](../bateria/rodadas/2026-11-14-0103.md))
+Depois da correção de "episódio errado". Episódio do 1º PT: ✅ 44 (antes 40) · ❌ 0 (antes 5). PT 51/57 (=). Mediana 4,5 s (antes 4,7). Os ↔️ "menos áudio PT" são os resultados errados que saíram (Simpsons 5 → 2, Casa do Dragão 12 → 8…); Dark 1x1 caiu para 0 (era outra obra). ⚠️ só de tempo (The Office, Lilo & Stitch: Comando/ApiBay mais lentos); repetidos à parte com `--so` (rodada parcial não gravada no Git): "=" e "✅".

@@ -177,6 +177,8 @@ describe('GET /painel/api/play/<token> — checagem só leitura', () => {
     const missing = (await check(t, token)).body;
     expect(missing).toMatchObject({ cached: true, wouldStatus: 404 });
     expect(missing.file).toBeUndefined();
+    // Diagnóstico (frente P): o 404 mostra os arquivos do torrent, só nome e tamanho.
+    expect(missing.files.map((f: { name: string }) => f.name)).toEqual(PACK.filter(f => !f.name.includes('E03')).map(f => f.name));
     t.state.account.push({ id: 8, hash: HASH, download_present: false, download_finished: false, download_state: 'downloading', files: [] });
     expect((await check(t, token)).body).toMatchObject({ account: 'preparing', wouldStatus: 503 });
     expect(writes(t)).toHaveLength(0);

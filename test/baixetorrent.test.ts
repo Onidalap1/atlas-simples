@@ -103,9 +103,9 @@ describe('Baixe Torrent: rank e saída', () => {
     expect(rank(rel, { ...got12, season: 8 })).toHaveLength(6);
     expect(rank(rel, { ...got12, season: 9 })).toHaveLength(0);
   });
-  it('ST 4x1: Parte 1 e Parte 2 como pacotes da 4ª', () => {
+  it('ST 4x1: Parte 1 como pacote da 4ª; a Parte 2 não tem o ep 1 (frente P: a lista real do TorBox é E08–E09)', () => {
     const out = rank(parsePost(postST4, { title: 'x' }).releases, st41);
-    expect(out.map(c => c.detail)).toEqual(['S04.1080p | Parte_01 | Dual Áudio', 'S04.1080p | Parte_02 | Dual Áudio']);
+    expect(out.map(c => c.detail)).toEqual(['S04.1080p | Parte_01 | Dual Áudio']);
   });
   it('rótulo "Legendado" não vira áudio PT', () => {
     const html = postBB2.replace('S02.1080p | MP4 | 4,99 GB | Dual Áudio', 'S02.1080p | MP4 | 4,99 GB | Legendado');
