@@ -8,7 +8,7 @@ Estudo completo com fonte de cada fato: `docs/ESTUDO-NUVIO.md`.
 - ✅ O Nuvio toca `url` http direta; torrent sem URL é resolvido por ele no debrid (checa o cache por hash; o que não está pronto some).
 - ✅ **Escolha do arquivo no pacote diverge por cliente** (`docs/ESTUDO-NUVIO.md` §B). Android/NuvioOS: `filename` → S/E → `fileIdx` → maior. bobsupra: S/E → `fileIdx` → maior. Orivio: `fileIdx` (só Real-Debrid) → S/E → maior. **vatax3: `fileIdx` (só Real-Debrid) → `filename` exato → maior, sem S/E.**
 - 👤 Decisão de 13/11: **resolver o episódio no addon pelo TorBox, sem depender do cliente** (Etapa 1b). Sem chave, o addon continua como acima (infoHash puro; `filename`/`fileIdx` não são chutados).
-- ❓ Qual cliente você usa (Android, vatax3, bobsupra, Orivio)? Com a Etapa 1b isso deixa de decidir o episódio, mas ainda vale para o modo sem chave.
+- 👤 12/11: cliente = **Nuvio para Windows** (noutro PC, pelo IP da rede na 7100). Com a Etapa 1b o cliente não decide o episódio no modo TorBox.
 - **Pronto quando (modo torrent):** um episódio de pacote toca no cliente do usuário, no episódio certo. Se tocar o errado → bug novo: teste vermelho e corrigir. A Etapa 1b torna isso desnecessário para quem tem TorBox.
 - ⛔ Não verificado: se o player da versão instalada passa temporada/episódio ao resolvedor (no código do NuvioOS o player ainda não está ligado; no Android sim, 🔶).
 
@@ -19,7 +19,7 @@ Feito (13/11, 66 testes verdes, tudo com `fetch` simulado): `src/torbox.ts` (cli
 - ✅ Token imprevisível e com validade (6 h); segredo em `atlas-secret.local.json` (`*.local.json` está no `.gitignore`).
 - ✅ 429 do TorBox: 503 com `Retry-After` e pausa sem chamar a API até passar o prazo.
 - 🔶 Decisões minhas, a confirmar: validade do token 6 h · link guardado 5 min · `checkcached` da busca com 2,5 s · filme com dois vídeos parecidos dá erro · 409 do `createtorrent` conta como "fora do cache".
-- ⛔ **Não testado com a conta real** (regra: só o usuário usa a chave). Lacunas e riscos em `ESTADO.md` "Limites conhecidos".
+- ✅ Conta real por HTTP (frente E e mestre, 7100, chave pelo Chaveiro em `scripts/iniciar.sh`): busca com ⚡ e `/play` com token. ⛔ Falta tocar no Nuvio (usuário). Riscos em `ESTADO.md` "Limites conhecidos".
 - **Roteiro do teste real (feito pelo usuário, na própria máquina):**
   1. No terminal: `TORBOX_API_KEY=<sua chave> npm start` (digite a chave só ali; não cole no chat, não grave em arquivo). Deve aparecer "Modo TorBox: ligado".
   2. No Nuvio, adicione `http://<IP-do-Mac>:7100/<chave>/manifest.json` (link completo: `npm run endereco`; a Apple TV precisa do IP da rede).
@@ -103,10 +103,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Medido nos 9 títulos da frente L e em mais 9 consultas: 0 resultado certo sumiu (`docs/MEDICAO-ANIME-TEMPORADA.md`). Nada a perguntar ao usuário.
 - 🔶 Sobra: arco com nome em inglês ("Mugen Train Arc - 01", "Entertainment District Arc - 01"). Uma regra "arc" poderia tirar a 1ª temporada se ela vier como "Unwavering Resolve Arc" (não visto). ❓ Antes de mexer: medir e perguntar.
 - 🔶 Sobra: subtítulo de outra entrada do Kitsu sem marca ("One Piece - Barto no Himitsu no Heya", "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen"); pacote de anime sem SxxEyy segue com o número do Kitsu no `/play`.
-- Falta: a mestre juntar e reiniciar a 7100; tocar no Nuvio (usuário).
+- ✅ 14/11: no `main`, 7100 reiniciada e conferida pela mestre. Falta tocar no Nuvio (usuário).
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
 - ✅ `url` direta do provedor, sem proxy (CORS `*`, `.srt` já em UTF-8).
-- Falta: a mestre juntar e reiniciar a 7100; o usuário reinstalar no Nuvio do Windows e ver a legenda PT num episódio. 🔶 Extras (`videoHash`/`filename`) do Nuvio para Windows não verificados; a ordem por hash só foi vista em teste simulado.
+- ✅ 13/11: no `main`, 7100 reiniciada e conferida pela mestre. Falta o usuário reinstalar no Nuvio do Windows e ver a legenda PT num episódio. 🔶 Extras (`videoHash`/`filename`) do Nuvio para Windows não verificados; a ordem por hash só foi vista em teste simulado.

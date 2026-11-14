@@ -114,7 +114,7 @@
 - **Chave:** só `process.env.TMDB_API_KEY`, lida em `src/cli.ts` (`setTmdb`); a partida diz `Título PT (TMDB): ligado/desligado`. `scripts/iniciar.sh` lê do Chaveiro o serviço `atlas-simples-tmdb`; **opcional**: sem ela avisa uma linha e segue.
 - ✅ **Simulado (`test/titulo-pt.test.ts`, 14 testes, vermelho antes → verde):** Batman tt0468569 sai com `altTitles: ['Batman: O Cavaleiro das Trevas']`; URL do `/find` certa; v3 × v4 (v4 fora da URL); série por `tv_results`; 401 e lentidão → título original + `tmdb:HTTP_401` / `tmdb:TIMEOUT` em < 0,5 s, chave fora do log; cache (2ª consulta não chama o TMDB); sem chave e kitsu não chamam; casar: post PT casa, sem `altTitles` não casa (o bug), "Coringa e Batman: …" e "Ela …" não casam, continuação de 2012 fica fora; Comando e RedeTorrents buscam pelos dois títulos e o release passa no rank.
 - ✅ **Rede real, sem TMDB (a chave não está no Chaveiro; não foi pedida):** `PORT=7106 ./scripts/iniciar.sh` (7100 intocada) avisou `Sem chave do TMDB no Chaveiro…` e subiu com `Título PT (TMDB): desligado`. Sem regressão: BB 2x3 **2 streams** em 4,9 s (igual a antes); Dark Knight 0 de 162 (igual a antes, sem título PT). Processo parado. Depois, Comando e RedeTorrents chamados direto com `altTitles` **dado à mão** ("Batman: O Cavaleiro das Trevas"): Comando 1 release PT 1080p "Dublado" em 3,9 s, RedeTorrents 1 release PT 720p em 1,3 s, os dois passam no rank.
-- ❓ **Não testado:** a chamada real ao TMDB (sem chave aqui). Falta o usuário guardar a chave (`security add-generic-password -a "$USER" -s atlas-simples-tmdb -w`), reiniciar e ver tt0468569 no painel.
+- ✅ ~~Não testado: a chamada real ao TMDB~~ → resolvido: chave no Chaveiro e conferido na 7100 (linha abaixo).
 
 - ✅ **Real com a chave (mestre, 7100, 13/11):** TMDB devolveu "Batman: O Cavaleiro das Trevas" para tt0468569 → **2 streams dublados (Comando + RedeTorrents), ⚡2, 4,8 s** (antes 0). Sem regressão: Breaking Bad 2x3 2 streams 4,7 s; El Camino 5 streams 5,4 s (alt "El Camino: A Breaking Bad Film"). Metadados ~0,5–0,6 s com o TMDB em paralelo; nenhum `tmdb:` de erro no log.
 
@@ -247,13 +247,12 @@ Frentes A–M no `main` (M = temporada do anime nas fontes internacionais pela `
 - O `add` usa magnet só com o hash (sem trackers): basta para o que está em cache; para `ATLAS_PREPARE` sem cache depende do DHT do TorBox. 🔶
 - A marcação ⚡ da busca espera até 2,5 s pelo `checkcached`; se falhar ou passar do prazo, a lista sai sem marcas.
 - Filme com mais de um vídeo grande no torrent (ex.: CD1/CD2) dá erro em vez de chutar (regra: o maior precisa ter o dobro do segundo). 🔶
-- Só busca pelo título original (Cinemeta). Filmes com título em português nos sites brasileiros podem não casar.
+- Título em português depende do TMDB (frente G): sem a chave no Chaveiro, só o título original (Cinemeta) é buscado e filmes brasileiros como Batman/Frieren/Chihiro voltam a 0.
 - O post pode misturar vários arquivos; o nome do arquivo (dn) decide temporada e resolução.
 - Sem `TORBOX_API_KEY`, a escolha do episódio no pacote **depende do cliente** (vatax3 tocaria o maior arquivo).
 
 ## Próximos passos (em ordem)
-1. Usuário toca um episódio no Nuvio (modo TorBox).
-2. Mais fontes brasileiras, uma por vez com teste: RedeTorrents ✅, BluDV ⛔ (Cloudflare), Baixe Torrent ✅ (frente K).
-3. Título em português (TMDB pt-BR) para casar filmes brasileiros — precisa de decisão sobre a chave.
-4. ✅ Acesso fechado com chave na URL (frente H). Fora de casa ainda falta HTTPS.
-5. Anime: ✅ Aniraws (frente I, áudio + legenda PT); AnimeTosho sem ganho. 6. Legendas (`/subtitles`).
+1. Usuário reinstala no Nuvio do Windows (`npm run endereco`, link "Outros aparelhos") e toca: série, anime dublado e legenda PT. O que falhar vira frente (teste vermelho → correção).
+2. 👤 Decisões guardadas para depois: usar fora de casa (HTTPS ou túnel) e ligar sozinho na partida do Mac ("por enquanto não", 13/11).
+3. Sobras pequenas de anime (`PENDENTES.md` "Frente M"): arcos com nome em inglês, subtítulo de outra entrada do Kitsu. Medir antes de mexer.
+Feito: fontes brasileiras (RedeTorrents ✅, Baixe Torrent ✅, BluDV ⛔ Cloudflare), título PT (TMDB ✅), chave de acesso ✅, anime (Aniraws ✅, brasileiras ✅, temporada ✅), legendas ✅.
