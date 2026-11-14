@@ -41,7 +41,16 @@ function sendNotice(req: import('node:http').IncomingMessage, res: import('node:
   createReadStream(file).pipe(res);
 }
 
-const originOf = (host?: string) => (host && HOST.test(host) ? `http://${host}` : undefined);
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+/**
+ * Origem pelo Host. Atrás de proxy (Caddy na mesma máquina), o esquema vem de X-Forwarded-Proto, mas só
+ * se a conexão veio de 127.0.0.1: de fora, o cabeçalho é forjável e é ignorado.
+ */
+const originOf = (host: string | undefined, fromLoopback: boolean, proto: unknown) => {
+  if (!host || !HOST.test(host)) return undefined;
+  const scheme = fromLoopback && typeof proto === 'string' && proto.split(',')[0]!.trim().toLowerCase() === 'https' ? 'https' : 'http';
+  return `${scheme}://${host}`;
+};
 
 export function createApp(deps: Deps): Server {
   const play = deps.torbox && createPlay({
@@ -67,7 +76,7 @@ export function createApp(deps: Deps): Server {
       path = rest; prefix = `/${deps.accessKey}`;
     }
     /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
-    const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host); return o && o + prefix; };
+    const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host, LOOPBACK.has(req.socket.remoteAddress ?? ''), req.headers['x-forwarded-proto']); return o && o + prefix; };
     try {
       if (path === '/manifest.json') return send(200, deps.label
         ? { ...manifest, id: `${manifest.id}.${deps.label.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, name: `${manifest.name} (${deps.label})` }

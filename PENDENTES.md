@@ -233,3 +233,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente AD — Nyaa: ordinal de temporada + medição — ✅ feita 14/11 (`docs/MEDICAO-NYAA.md`)
 - ✅ `(1º/1° Temporada)` reconhecido (`match.ts` `SEASON`, `test/nyaa-ordinal.test.ts`). 2 dublados só do Nyaa em 6 animes; 0 legendas exclusivas.
 - 🔶 Sobra: ordinal com faixa de episódios "(13-22) - (3° Temporada)" não tratado.
+
+## Frente AH — hospedar na Oracle (14/11, branch `claude/frente-ah-oracle-0d5825`)
+- 👤 14/11: **Oracle Cloud Always Free, região São Paulo**, VM mantida fora do recolhimento por ociosidade com **keep-alive de carga (opção 2)**, ciente do risco de violar os termos e ter a conta encerrada. Agente prepara tudo; o usuário faz cadastro, cartão, termos, console e cola o que for preciso. Agente nunca cria conta, aceita termos, digita senha/cartão nem lê a chave do TorBox.
+- ✅ Código: `src/config.ts` (`ATLAS_PORT`/`PORT`, `ATLAS_HOST`, `ATLAS_DATA_DIR`, `ATLAS_ACCESS_KEY`, `ATLAS_TOKEN_SECRET`), `X-Forwarded-Proto` só de 127.0.0.1 (`server.ts`); `test/servidor.test.ts`.
+- ✅ Pacote `deploy/oracle/` (instalador, systemd, Caddy+DuckDNS, firewall, keep-alive 25%/núcleo) e guia `docs/DEPLOY-ORACLE.md`.
+- 🔶 `ATLAS_PREPARE=0` na VM por padrão (recomendação); ❓ confirmar com o usuário.
+- Falta: usuário criar a VM e rodar o guia; validar `/health`, fontes no IP de datacenter e tocar no Nuvio. Instalador não rodado numa VM real.

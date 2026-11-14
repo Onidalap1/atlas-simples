@@ -17,7 +17,11 @@ import { createTokens, loadSecret } from './tokens.js';
 import { loadAccessKey } from './access.js';
 import { createSubtitles } from './subtitles.js';
 
-const port = Number(process.env.PORT ?? 7100);
+import { serverConfig } from './config.js';
+
+// Frente AH: porta, interface, URL pública, pasta de dados e segredos pelo ambiente (padrão: o uso de casa).
+const config = serverConfig(process.env);
+const port = config.port;
 const sources = [comando, redetorrents, baixetorrent, therarbg, knaben, apibay, nyaa, aniraws];
 const search = createSearch({ sources });
 
@@ -26,7 +30,7 @@ const key = process.env.TORBOX_API_KEY?.trim();
 const prepare = process.env.ATLAS_PREPARE === '1';
 const prepareLimit = Number(process.env.ATLAS_PREPARE_LIMIT) > 0 ? Number(process.env.ATLAS_PREPARE_LIMIT) : 2;
 // Frente Y: o que o addon mandou baixar fica anotado (hash + id) para a limpeza que só o usuário aprova.
-const preparedFile = process.env.ATLAS_PREPARED_FILE ?? 'atlas-preparados.local.json';
+const preparedFile = config.preparedFile;
 const onPrepared = (e: { hash: string; torrentId?: number; at: number }) => {
   try {
     const list = existsSync(preparedFile) ? JSON.parse(readFileSync(preparedFile, 'utf8')) : [];
@@ -42,23 +46,23 @@ const cleanup = client && prepare ? createCleanup({
   onLog: line => log(line),
 }) : undefined;
 const torbox = client
-  ? { client, tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare, prepareLimit, onPrepared,
+  ? { client, tokens: createTokens(config.tokenSecret ?? loadSecret(config.secretFile)), prepare, prepareLimit, onPrepared,
       ...(cleanup ? { onAccount: (a: AccountTorrent[]) => { void cleanup(a); } } : {}) }
   : undefined;
 // Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
 const tmdbKey = process.env.TMDB_API_KEY?.trim();
 if (tmdbKey) setTmdb({ key: tmdbKey });
 // Chave de acesso no caminho (👤 13/11: gerada sozinha, arquivo local fora do Git). Nunca vai para o log.
-const accessKey = loadAccessKey(process.env.ATLAS_ACCESS_FILE ?? 'atlas-acesso.local.json');
-const publicUrl = process.env.ATLAS_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined;
+const accessKey = config.accessKey ?? loadAccessKey(config.accessFile);
+const publicUrl = config.publicUrl;
 
 function log(line: string) { console.log(new Date().toISOString().slice(11, 19), line); }
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
 createApp({ search, accessKey, ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
-  .listen(port, () => {
-    console.log(`Atlas Simples na porta ${port}: http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
+  .listen(port, config.host, () => {
+    console.log(`Atlas Simples na porta ${port} (${config.host}): http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
     console.log(torbox
       ? `Modo TorBox: ligado (/play resolve o episódio${prepare ? '; ATLAS_PREPARE=1: pode baixar o que não está em cache' : '; só o que já está em cache'})`
       : 'Modo TorBox: desligado (sem TORBOX_API_KEY; streams de torrent puro)');

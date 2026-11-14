@@ -1,0 +1,23 @@
+[Unit]
+Description=Atlas Simples (addon Stremio/Nuvio)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=atlas
+Group=atlas
+WorkingDirectory=/opt/atlas-simples
+EnvironmentFile=/etc/atlas/atlas.env
+ExecStart=/opt/atlas-simples/node_modules/.bin/tsx src/cli.ts
+Restart=always
+RestartSec=5
+# Prioridade do addon sobre o keep-alive.
+CPUWeight=1000
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/atlas
+
+[Install]
+WantedBy=multi-user.target
