@@ -235,8 +235,15 @@
 
 - ✅ **Mestre, 7100 (14/11 ~01h):** frente M no `main`. One Piece `kitsu:12:1` 12 → 6 (sem S30E01/S23E01) · Shippuden `kitsu:1555:33` 2 · Frieren 12 (só S01E01; "parcial" 7,5 s, o resto vai ao cache) · BB 2x3 3 · GoT 1x2 10 (sem regressão); chave 0 vez no log.
 
-## Ponto de parada (14/11/2026 ~01h, sessão mestre)
-Frentes A–M no `main` (M = temporada do anime nas fontes internacionais pela `asImdb`). ✅ `npm run check` verde (325 testes). 7100 rodando por `scripts/iniciar.sh`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado, legenda PT). Sobras registradas em `PENDENTES.md` "Frente M" (arcos com nome em inglês, subtítulo de outra entrada do Kitsu). **Próximo:** o que o usuário pedir.
+## Frente N — instância de TESTE para o simulador do NuvioOS (14/11/2026, branch `claude/frente-n-modo-teste-d37d2f`)
+- `npm run teste-nuvio` → **`http://127.0.0.1:7120/teste/manifest.json`** ("Atlas Simples (TESTE)", id `org.atlas.simples.teste`). Busca e metadados reais; **TorBox falso** (`src/teste/torbox-falso.ts`, ~2/3 ⚡ fixo por hash, arquivos inventados do release); o GET do `/play` passa pelo `play.ts` de verdade e dá 302 para um **MP4 H.264 local** (`scripts/video-teste.swift`, AVFoundation do macOS, sem ffmpeg nem download) com obra / temporada×episódio / arquivo escolhido na tela. Log por pedido em `teste-nuvio.log`. Tudo em `docs/TESTE-NUVIO.md`.
+- Travas com teste (`test/teste-nuvio.test.ts`, 12 testes): recusa `TORBOX_API_KEY` no ambiente; só 127.0.0.1; nunca 7100; não lê Chaveiro, TMDB nem os `*.local.json` da real.
+- ✅ **Conferido na 7120 por `curl`** (rede real): manifest ok · BB `tt0903747:2:3` 3 streams (2 ⚡) 6,3 s na 1ª ("parcial": o Comando chegou depois, já conhecido) · Apotecária `kitsu:50021:1` 12 (10 ⚡) 3,2 s · Chihiro `tt0245429` 1 (1 ⚡) 2,6 s, sem TMDB · `/play` HEAD 200 sem agir, GET 302 → `/teste/video/<n>.mp4` em ~0,4 s (gera o vídeo) · `Range: bytes=0-1` → 206 · fora do cache 503 · token inválido 403 · sem `/teste/` 404 · `/subtitles` BB com extras 13 legendas, Chihiro 1.
+- ✅ **Vídeo válido** (`video-teste --probe`, AVFoundation no lugar do ffprobe): `avc1` 1280×720, 20 s, `playable=true`; miniatura conferida (texto legível, acentos ok).
+- ⛔ Não tocado no simulador (a mestre manda o NuvioOS tocar). O que o teste não prova: `docs/TESTE-NUVIO.md`.
+
+## Ponto de parada (14/11/2026, frente N)
+Frente N pronta na branch `claude/frente-n-modo-teste-d37d2f` (falta a mestre juntar). ✅ `npm run check` verde (337 testes). **7120 rodando** (`npm run teste-nuvio`, só 127.0.0.1, TorBox falso) a partir do worktree da frente N: ao arquivar a sessão ela some; depois do merge, religar do `main`. 7100 não foi tocada. **Próximo:** a mestre manda o NuvioOS (simulador) abrir `http://127.0.0.1:7120/teste/manifest.json`, tocar BB 2x3 / Apotecária / Chihiro e cruza o relatório com `teste-nuvio.log`.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

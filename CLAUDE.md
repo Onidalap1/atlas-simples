@@ -42,6 +42,8 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Brasileiras: `comando.ts`, `redetorrents.ts`, `baixetorrent.ts` (buscam também por `q.altTitles`). Anime só por `Query.asImdb` (`animeViaImdb`; o Kitsu dá temporada/episódio do IMDb); release com `via: 'imdb'` é julgado por ela no rank e no `/play`.
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`. Anime: `nyaa.ts` (nome) e `aniraws.ts` (API JSON com as trilhas do arquivo); apelidos do Kitsu em `Query.aliases`.
 
+- Instância de TESTE (simulador NuvioOS): `npm run teste-nuvio` → `127.0.0.1:7120/teste/`; `teste-nuvio.ts` + `teste/` (TorBox falso, vídeo local por `scripts/video-teste.swift`, log `teste-nuvio.log`). Doc: `docs/TESTE-NUVIO.md`.
+
 - Legendas PT: `subtitles.ts` (rota `/subtitles`, OpenSubtitles v3 público sem chave; anime pelo IMDb que o Kitsu dá).
 
 - `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.

@@ -110,3 +110,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
 - ✅ `url` direta do provedor, sem proxy (CORS `*`, `.srt` já em UTF-8).
 - ✅ 13/11: no `main`, 7100 reiniciada e conferida pela mestre. Falta o usuário reinstalar no Nuvio do Windows e ver a legenda PT num episódio. 🔶 Extras (`videoHash`/`filename`) do Nuvio para Windows não verificados; a ordem por hash só foi vista em teste simulado.
+
+## Frente N — instância de TESTE para o simulador do NuvioOS — ✅ código feito 14/11 (`docs/TESTE-NUVIO.md`)
+- ⛔ Falta: o NuvioOS tocar no simulador (`http://127.0.0.1:7120/teste/manifest.json`) e a mestre cruzar o relatório com `teste-nuvio.log`.
+- 🔶 Sobras: sem TMDB nesta instância (de propósito: não lê chave); vídeo sem áudio; ⚡ e arquivos do pacote são falsos (não substituem o teste com TorBox real no Nuvio do Windows).
