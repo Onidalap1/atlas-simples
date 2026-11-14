@@ -244,8 +244,15 @@
 
 - ✅ **Mestre (14/11 ~02h30):** frente N no `main`; 7120 religada pelo `main` (`env -u TORBOX_API_KEY -u TMDB_API_KEY npm run teste-nuvio`) e conferida por curl: BB 2x3 3 (2 ⚡) · kitsu:50021 12 · Chihiro 1 · `/play` HEAD 200, GET 302 → vídeo 206 · legendas BB 13. NuvioOS avisado (mestre "Mestre 10 · Mac novo e F4 parte C"); o relatório dele volta para a mestre daqui.
 
-## Ponto de parada (14/11/2026 ~02h30, sessão mestre)
-Frentes A–N no `main` (N = instância de teste na 7120 para o simulador do NuvioOS, `docs/TESTE-NUVIO.md`). ✅ `npm run check` verde (337 testes). 7100 (real) e 7120 (teste) rodando. **Aguardando** o relatório do teste no simulador (NuvioOS) e o usuário tocar no Nuvio do Windows. **Próximo:** cruzar o relatório com `teste-nuvio.log`; o que falhar vira frente.
+- ✅ **Simulador do NuvioOS (14/11 ~02h30, tvOS 27.2, sem conta, sem Debrid), cruzado com `teste-nuvio.log`:**
+  - os 3 títulos **tocaram** pela 7120, cada um no episódio certo: BB 2x3 → `S02E03.mkv` do pacote; Apotecária `kitsu:50021:1` (3ª temporada no Kitsu) → `S03E01`; Chihiro → o filme;
+  - o ATS deixou passar o http em 127.0.0.1 sem exceção;
+  - o Nuvio pede anime como `series/kitsu:…` (o addon trata igual), **não manda HEAD** (só GET, duas vezes seguidas) e não manda `videoHash`/`filename` nas legendas;
+  - legenda PT: BB 13 · Chihiro 1 pt-BR (ligou sozinha) · Apotecária S3E1 **0** (nem o OpenSubtitles de fábrica tinha PT: falta no provedor, não é bug do addon);
+  - o "9,7 GB" na lista é conversão do app (anotado lá), não do addon.
+
+## Ponto de parada (14/11/2026 ~02h45, sessão mestre)
+Frentes A–N no `main`. ✅ 337 testes. 7100 (real) e 7120 (teste) rodando. ✅ Teste no simulador: os 3 tocaram no episódio certo. **Falta** o usuário tocar com TorBox real (Nuvio do Windows ou TV). O teste `AddonDeTesteUITests` do NuvioOS espera a aprovação do usuário para o commit lá. **Próximo:** o que o usuário pedir.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
