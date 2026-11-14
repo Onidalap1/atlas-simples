@@ -138,7 +138,7 @@ const SXE = /\bS(\d{1,2})\s?E(\d{1,3})(?:\s?-?\s?E?(\d{1,3}))?\b/i;
 const NXN = /\b(\d{1,2})x(\d{2,3})\b/;
 // "1ª a 5ª Temporada", "Temporadas 1-3", "S01-S05"
 const RANGE = /\b(\d{1,2})\s*[ªa]?\s*(?:a|à|ao|-|até)\s*(\d{1,2})\s*[ªa]?\s*temporadas?\b|\btemporadas?\s*(\d{1,2})\s*(?:a|à|ao|-|até)\s*(\d{1,2})\b|\bS(\d{1,2})\s*-\s*S?(\d{1,2})\b/i;
-const SEASON = /\b(?:S(\d{1,2})|season\s?(\d{1,2})|temporada\s?(\d{1,2})|(\d{1,2})\s*[ªa]?\s?temporada)\b/i;
+const SEASON = /\b(?:S(\d{1,2})|season\s?(\d{1,2})|temporada\s?(\d{1,2})|(\d{1,2})\s*[ªaº°]?\s?temporada)\b/i;
 
 /**
  * O release é do episódio pedido?
