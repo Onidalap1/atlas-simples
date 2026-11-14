@@ -321,8 +321,8 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - ⚠️ Lacunas: pelo IMDb, 3x6/3x7 dão 6 legendados e pelo Kitsu 12: o Aniraws pelo IMDb busca só "The Apothecary Diaries" (o romaji "Kusuriya no Hitorigoto" do Erai-raws/DKB vem do Kitsu). Não tocado no Nuvio. Anime pelo IMDb na Nyaa continua fora (a Nyaa atende só `anime`; deu 0 PT aqui).
 - ✅ **Bateria `2026-11-14-0435`** (vs 0322): PT na 1ª **55/57** (antes 54) · cache 55/57 (=) · episódio do 1º PT ✅ 49 / ❌ 0 (=) · mediana 2,8 s (=) · acima de 6 s: 0 (antes 3). Nenhum título piorou; os da lista são anime pelo Kitsu (sem mudança), então a bateria não mede o caminho novo (medido à parte acima).
 
-## Ponto de parada (14/11/2026, frente T)
-Frente T pronta na branch `claude/frente-t-apotecaria-aa9aac` (sem merge, sem push): anime japonês pelo IMDb mostra legenda PT abaixo do áudio PT (👤 14/11); Apotecária 3x5–3x7 sem áudio PT = ⛔ a fonte não tem. 404 testes, bateria 0435 sem piora. **Próximo:** mestre juntar no `main`, reiniciar 7100/7120 e o usuário reabrir a Apotecária 3x5 no Nuvio (deve vir legendado PT).
+## Ponto de parada (14/11/2026, sessão mestre)
+Frentes A–T no `main` (`cb2f7ef`, publicado), 404 testes, bateria `2026-11-14-0435` 55/57 PT, ❌ 0, mediana 2,8 s. 7100/7120 reiniciadas com a T e conferidas: Apotecária 3x5 12 legendados ⚡, 3x7 6, 3x4 2 dublados + 10 legendados, BB 2x3 3. Visto: 1ª consulta após reiniciar deu `metadados:TIMEOUT 4002ms` (Cinemeta lento; não cacheado, 2ª deu 12). Nenhuma frente aberta. **Próximo (usuário escolhe):** usuário reabrir Apotecária 3x5 no Nuvio (legendado PT) · DNS lembrado renovado em segundo plano (1ª busca após 30 min parado: 6,9 s) · romaji na busca do Aniraws pelo IMDb (3x6/3x7: 6 × 12) · cache curto por termo do Comando · sobras de anime · uso fora de casa.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
