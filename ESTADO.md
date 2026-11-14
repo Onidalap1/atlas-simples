@@ -371,6 +371,7 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 
 ## Ponto de parada (14/11/2026, sessão mestre)
 Frentes A–X no `main`, check verde. W: lista com 2 por grupo, dublado sempre em cima (⚡ → ⏳/⚠️, depois legendado), cache marcado antes do corte, legenda PT em filme/série, "Legendado" de espelho vence o Dual (👤). X: idioma pela página (Comando, RedeTorrents, Nyaa). Frente Y (branch própria, sem merge): estudo + proteções do `ATLAS_PREPARE` com teste simulado; esperando OK 👤 para 1 clique real numa porta de teste. Até o fim dela vale "só o que está em cache". **Próximo:** juntar Y · cache curto por termo do Comando · uso fora de casa (futuro, servidor).
+**Frente Y pronta na branch `claude/frente-y-preparar-554394` (👤 "Sim, liga" 14/11):** `iniciar.sh` liga `ATLAS_PREPARE=1`; aviso na lista; `CLAUDE.md` com a regra nova. Falta a mestre juntar, push e reiniciar a 7100. Aberto: limpeza (👤).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

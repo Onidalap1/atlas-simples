@@ -16,6 +16,8 @@ cd "$(dirname "$0")/.."
 export PATH=/opt/homebrew/opt/node@22/bin:$PATH
 SERVICO=atlas-simples-torbox
 PORTA=${PORT:-7100}
+# 👤 14/11 (frente Y): baixar o ⏳ ao abrir vem ligado. ATLAS_PREPARE=0 desliga.
+export ATLAS_PREPARE=${ATLAS_PREPARE:-1}
 
 if ! TORBOX_API_KEY=$(security find-generic-password -a "$USER" -s "$SERVICO" -w 2>/dev/null); then
   echo "Chave do TorBox não encontrada no Chaveiro. Guarde uma vez com:" >&2
