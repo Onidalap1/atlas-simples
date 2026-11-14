@@ -39,7 +39,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - `/painel` (teste, só leitura): página `painel.html` + `server.ts`; relatório por `runStream` (`handler.ts`), checagem do `/play` por `createPlayCheck` (`play.ts`)
 - Modo TorBox: `torbox.ts` cliente · `episode-file.ts` arquivo do episódio · `tokens.ts` HMAC + segredo local · `play.ts` rota `/play`
 - Chave de acesso: `access.ts` (`/<chave>/…`, arquivo `atlas-acesso.local.json`; links por `npm run endereco`). Só `/health` fica aberto.
-- Brasileiras: `comando.ts`, `redetorrents.ts`, `baixetorrent.ts` (buscam também por `q.altTitles`). Anime só por `Query.asImdb` (`animeViaImdb`; o Kitsu dá temporada/episódio do IMDb); release com `via: 'imdb'` é julgado por ela no rank e no `/play`.
+- Brasileiras: `comando.ts` (API REST do WordPress, recuo para HTML), `redetorrents.ts`, `baixetorrent.ts` (buscam também por `q.altTitles`). Anime só por `Query.asImdb` (`animeViaImdb`; o Kitsu dá temporada/episódio do IMDb); release com `via: 'imdb'` é julgado por ela no rank e no `/play`.
 - `sources/` uma fonte por arquivo, mesma interface `Source`. Teste de cada fonte em `test/`. Anime: `nyaa.ts` (nome) e `aniraws.ts` (API JSON com as trilhas do arquivo); apelidos do Kitsu em `Query.aliases`.
 
 - Instância de TESTE (simulador NuvioOS): `npm run teste-nuvio` → `127.0.0.1:7120/teste/`; `teste-nuvio.ts` + `teste/` (TorBox falso, vídeo local por `scripts/video-teste.swift`, log `teste-nuvio.log`). Doc: `docs/TESTE-NUVIO.md`.
@@ -75,6 +75,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Obra derivada com o mesmo nome ("ONE PIECE: A Série" live action, "LEGO One Piece", "Naruto Shippuden" para "Naruto", "One Piece Heroines"; em anime, arco "-hen" fora dos nomes pedidos): `derivedWork` em `match.ts`, lista curta; "A Série" também é nome legítimo, só conta com ano bem posterior.
 - Baixe Torrent: o "Título original" de anime vem em japonês (呪術廻戦): não serve para reprovar o post.
 - Título de UMA palavra ("Dark") casava como prefixo de outra obra ("DARK MOON…"): depois dele só vale marca de release (`contains` em `match.ts`; lista `RELEASE_TAG`).
+- Comando: a API `/wp-json/wp/v2/posts` só dá a ordem da busca HTML com `orderby=relevance` (sem isso é por data e o post certo some) e 12 por página; o título vem com entidade (`&#8211;`). Sem a API, recua para HTML + posts por 30 min.
 - `dn` do Comando pode vir com entidade HTML ("24&ordf; Temporada"): decodificar antes de ler temporada.
 - Post "Dual Áudio" de fonte BR pode ter arquivo YTS/ENG.LATINO (Thunderbolts* no Comando): o `dn` nega o PT do post (`fileDeniesPt`, `Release.file`); YTS só é PT com "Nacional".
 - A pasta raiz do torrent é o nome do release: não use para Extras/ano (`relativeTo` em `episode-file.ts`). Coleção de filmes: arquivo pelo ano pedido (`Want.year`), nunca o maior.
