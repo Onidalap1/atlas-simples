@@ -173,7 +173,8 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
         : fail(403, 'Link inválido. Abra o episódio de novo no seu aplicativo.');
     }
     const c = v.claim;
-    const key = [c.h, c.k, c.s, c.e].join(':');
+    // Tudo que muda o arquivo escolhido (wantOf) entra na chave: numa coleção, o ano decide o filme (frente Z).
+    const key = [c.h, c.k, c.s, c.e, c.x ? 1 : 0, c.y, c.a].join(':');
     const hit = done.get(key);
     if (hit && hit.until > now()) return hit.out;
     const current = running.get(key);
