@@ -193,3 +193,46 @@ describe('Baixe Torrent: "Original – PT" no nome do post', () => {
     expect(matchesWork('Wednesday – Wandinha Addams Especial (2025)', wandinha)).toBe(false);
   });
 });
+
+describe('Attack on Titan ep 1 (kitsu:7442:1): bateria 2026-11-14-0204', () => {
+  const aot: Query = { type: 'anime', id: 'kitsu:7442', title: 'Attack on Titan', aliases: ['Shingeki no Kyojin', 'AoT'], year: 2013, episode: 1 };
+
+  it('"The Final Season - 01" é outra temporada (o único "PT" de antes), não o ep 1', () => {
+    expect(matchesWork('Attack on Titan (Shingeki no Kyojin) The Final Season - 01 [1080p x264 AAC] [Multi-Audio] [Multi-Subs] [JP, EN, ES, PT-BR]', aot)).toBe(false);
+    // a entrada do Kitsu da Final Season continua casando
+    expect(matchesWork('Attack on Titan The Final Season - 01 [1080p]', { ...aot, id: 'kitsu:42422', title: 'Attack on Titan: The Final Season' })).toBe(true);
+    expect(matchesWork('[SubsPlease] Shingeki no Kyojin - 01 (1080p)', aot)).toBe(true);
+  });
+
+  it('o TMDB pt-BR diz "Attack on Titan" (igual ao original): vale o título alternativo do Brasil ("Ataque dos Titãs")', async () => {
+    const asked: string[] = [];
+    const f = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      asked.push(url.pathname);
+      if (url.hostname === 'v3-cinemeta.strem.io') return Response.json({ meta: { name: 'Attack on Titan', year: '2013–2023' } });
+      if (url.pathname.startsWith('/3/find/')) return Response.json({ tv_results: [{ id: 1429, name: 'Attack on Titan', first_air_date: '2013-04-07' }] });
+      if (url.pathname === '/3/tv/1429/alternative_titles') return Response.json({ results: [
+        { iso_3166_1: 'US', title: 'AoT' }, { iso_3166_1: 'BR', title: 'Ataque dos Titãs' }, { iso_3166_1: 'PT', title: 'Ataque dos Titãs' }, { iso_3166_1: 'BR', title: 'Shingeki' },
+      ] });
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const q = await resolveQuery('series', { kind: 'imdb', id: freshId(), season: 1, episode: 1 }, AbortSignal.timeout(2000), f, [200], { key: KEY, fetch: f });
+    // "Shingeki" (uma palavra, sem guarda) também entra: só casa com marca de release depois, como os outros
+    expect(q.altTitles).toEqual(['Ataque dos Titãs', 'Shingeki']);
+    expect(asked.filter(p => p.includes('alternative_titles'))).toHaveLength(1);
+  });
+
+  it('com o título pt-BR já diferente do original, não pede os alternativos', async () => {
+    const asked: string[] = [];
+    const f = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      asked.push(url.pathname);
+      if (url.hostname === 'v3-cinemeta.strem.io') return Response.json({ meta: { name: 'The Dark Knight', year: '2008' } });
+      if (url.pathname.startsWith('/3/find/')) return Response.json({ movie_results: [{ id: 155, title: 'Batman: O Cavaleiro das Trevas', release_date: '2008-07-16' }] });
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const q = await resolveQuery('movie', { kind: 'imdb', id: freshId() }, AbortSignal.timeout(2000), f, [200], { key: KEY, fetch: f });
+    expect(q.altTitles).toEqual(['Batman: O Cavaleiro das Trevas']);
+    expect(asked.some(p => p.includes('alternative_titles'))).toBe(false);
+  });
+});

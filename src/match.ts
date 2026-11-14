@@ -89,7 +89,8 @@ function derivedWork(release: string, q: Query): boolean {
   if (DERIVED.some(extra)) return true;
   // Anime (frente M): arco com nome próprio é outra entrada do Kitsu ("Kimetsu no Yaiba - Katanakaji no Sato-hen - 01",
   // "One Piece - Gyojin Tou-hen - 01") e casava com o ep 1 da obra principal pelo número solto.
-  if (q.type === 'anime' && extra('hen')) return true;
+  // "The Final Season - 01" para a 1ª temporada (kitsu:7442:1, bateria 0204): é outra entrada do Kitsu (frente Q).
+  if (q.type === 'anime' && (extra('hen') || extra('final season'))) return true;
   const years = [...release.matchAll(YEAR)].map(m => +m[0]);
   return !!q.year && years.length > 0 && years.every(y => y > Math.min(...yearsOf(q)) + 3) && ADAPTATION.some(extra);
 }
