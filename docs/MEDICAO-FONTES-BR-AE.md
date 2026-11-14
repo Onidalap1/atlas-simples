@@ -9,6 +9,17 @@ Só leitura, GET normal. Referência: lista do `felipemarinho97/torrent-indexer`
 | Starck Filmes `starckfilmes.fans` | DNS não resolve. `starckfilmes-v30.com` abre (200), mas o magnet do post fica atrás do encurtador `filmedl.com` (já visto na frente K). `.net` dá 403. | ⛔ sem magnet direto |
 | Vaca Torrent `vacatorrentmov.com` | 403 com `cf-mitigated: challenge` (desafio Cloudflare, como o BluDV). | ⛔ não insistir |
 
+## 1b. Endereços enviados pelo usuário (14/11, mesma sessão)
+| Endereço | Resultado |
+|---|---|
+| `comando1.com` | 200, 1,2 s — é o padrão atual do código (`COMANDO_URL`) |
+| `redestorrents.com` | 200, 0,3 s — é o padrão atual (`REDETORRENTS_URL`) |
+| `torrentdosfilmes-v2.xyz` | 200, 0,7 s — o medido acima |
+| `bludvfilmes1.xyz` | 403, `cf-mitigated: challenge` ⛔ |
+| `bludvplay1.xyz` | 403 → redireciona a `bludvplay2.xyz`, também desafio ⛔ |
+| `www.starck-oficial.com` | 200 → `starckfilmes-v30.com`; `?s=` devolve a home (sem busca); magnets só na home; ⛔ |
+| `vaqueirofilmes.com` (é o Vaqueiro, não "Vaca") | 200, 0,6 s, busca `?s=` ok, mas o post não tem magnet: só `/enc/go.php?id=…` (redirecionador cifrado) ⛔ |
+
 ## 2. Hashes exclusivos (só Torrent dos Filmes)
 Protótipo fora do repo: busca `?s=` + até 4 posts por consulta, comparado com os hashes crus de Comando + RedeTorrents + Baixe Torrent (mesma consulta, título EN + PT-BR). "PT" = título Dublado/Dual ou "Áudio : Português".
 
