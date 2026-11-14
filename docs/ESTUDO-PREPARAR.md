@@ -44,6 +44,8 @@ Pedido 👤 14/11: clicar num "⏳ fora do cache" faz o TorBox baixar. Até o us
 
 Em nenhum dos dois o Nuvio foi testado (os cliques foram feitos pelo agente, por HTTP): o que o Nuvio para Windows mostra com o 503 continua ❓.
 
+**Fim do Ruptura (14/11, ~10:49):** ficou pronto em ~40 min. Na lista do Nuvio (celular) virou ⚡ Em cache nas três qualidades e tocou (pela 7100, regra antiga: já em cache). Esse é o fluxo inteiro funcionando: ⏳ → pedido → baixa → ⚡ → toca. ✅
+
 ## 6. Testes reais pendentes (cada um com OK 👤, um por vez)
 1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
 2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).
