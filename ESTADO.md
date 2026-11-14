@@ -233,8 +233,10 @@
   - pacote de anime sem SxxEyy segue com o número do Kitsu no `/play`;
   - não tocado no Nuvio.
 
-## Ponto de parada (14/11/2026 ~01h, frente M na branch)
-Frente M pronta na branch `claude/frente-m-anime-temporada-9f6dd3`, sem push e sem merge: a mestre junta. ✅ `npm run check` verde (325 testes); medição antes/depois em `docs/MEDICAO-ANIME-TEMPORADA.md`. Falta: a mestre juntar e reiniciar a 7100, e o usuário tocar no Nuvio. **Próximo possível:** arco com nome em inglês ("… Arc - 01") em anime, que precisa de decisão sobre o risco.
+- ✅ **Mestre, 7100 (14/11 ~01h):** frente M no `main`. One Piece `kitsu:12:1` 12 → 6 (sem S30E01/S23E01) · Shippuden `kitsu:1555:33` 2 · Frieren 12 (só S01E01; "parcial" 7,5 s, o resto vai ao cache) · BB 2x3 3 · GoT 1x2 10 (sem regressão); chave 0 vez no log.
+
+## Ponto de parada (14/11/2026 ~01h, sessão mestre)
+Frentes A–M no `main` (M = temporada do anime nas fontes internacionais pela `asImdb`). ✅ `npm run check` verde (325 testes). 7100 rodando por `scripts/iniciar.sh`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado, legenda PT). Sobras registradas em `PENDENTES.md` "Frente M" (arcos com nome em inglês, subtítulo de outra entrada do Kitsu). **Próximo:** o que o usuário pedir.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
