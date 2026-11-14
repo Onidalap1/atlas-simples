@@ -91,6 +91,13 @@ describe('rodarBateria contra o painel (TorBox falso, só leitura)', () => {
     expect(rodada.titulos[0]!.fria).toMatchObject({ audioPt: 1, resultados: 1 });
   });
 
+  it('marca quando o título PT do TMDB faltou (fontes brasileiras só com o original)', () => {
+    const r = titulo({ audioPt: 0, releases: 20, resultados: 0, obra: 'Elite Squad 2', titulosPt: [] });
+    const rodada: Rodada = { versao: 1, nome: 'r', quando: '', torbox: true, totalMs: 1, titulos: [r] };
+    expect(oQueMelhorar(rodada)[0]!.causa).toMatch(/sem título PT do TMDB.*Elite Squad 2/);
+    expect(boletim(rodada)).toContain('⚠️ sem título PT');
+  });
+
   it('falha ao falar com o addon vira rótulo, não derruba a rodada', async () => {
     const rodada = await rodarBateria({
       titulos: TITULOS.slice(0, 1), torbox: false, repetir: false,

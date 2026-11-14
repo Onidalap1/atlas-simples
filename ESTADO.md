@@ -254,7 +254,7 @@
 ## Bateria de busca — frente O (14/11/2026, branch `claude/frente-o-bateria-busca-ed356d`; `docs/BATERIA.md`)
 - `npm run bateria`: sobe instância própria na **7121** (nunca 7100/7120, nunca `ATLAS_PREPARE`), roda `bateria/titulos.json` (57 títulos) pelo painel (`runStream`, TorBox **só** `checkcached`), para a instância e grava `bateria/rodadas/<data>.json` + `.md` e `bateria/ULTIMA.md`, comparando com a rodada anterior (✅/⚠️/↔️/⛔) e listando "o que melhorar" por peso. Código: `src/bateria.ts`, `scripts/bateria.ts`, `scripts/bateria.sh`; teste `test/bateria.test.ts` (13). `semSegredo` recusa gravar chave, token do `/play` ou endereço do addon.
 - ✅ **1ª rodada real** (`2026-11-13-2252`): 51/57 com áudio PT; episódio do 1º PT ✅ 40 · ❌ 5; mediana 4,7 s. Pior achado: **Dark 1x1 traz só "DARK MOON" (outra obra, Aniraws)**. Sem PT: Cidade de Deus, Interestelar, Pecadores, Wandinha 2x1, DBZ ep 1, AoT ep 1. Filme dentro de coleção (Poderoso Chefão, De Volta para o Futuro) sem arquivo identificado. Lista completa no boletim.
-- 🔶 "Episódio certo" = o arquivo existe na lista do cache do TorBox (mesma escolha do `/play`); não prova que toca nem o áudio. Amostra de 10 para o usuário ouvir: ⛔ resposta pendente.
+- 🔶 "Episódio certo" = o arquivo existe na lista do cache do TorBox (mesma escolha do `/play`); não prova que toca nem o áudio. 👤 Amostra no ouvido: 6 de 6 que tocaram tinham PT; Batman e Tropa 2 vazios no celular por TMDB lento (metadados 1502 ms = limite) → próxima frente.
 
 ## Episódio errado — frente P (14/11/2026, branch `claude/youthful-bassi-50ca3b`)
 Corrigido a partir da 1ª rodada da bateria, com a lista **real** de arquivos do TorBox (só leitura, pela checagem do painel, que agora mostra os arquivos no 404) copiada em `test/fixtures/frente-p-arquivos.json`; testes em `test/frente-p.test.ts`.
@@ -268,8 +268,8 @@ Corrigido a partir da 1ª rodada da bateria, com a lista **real** de arquivos do
 
 - ✅ **Mestre, 7100 (14/11 ~05h10):** frente P no `main`; 7100 e 7120 reiniciadas. Simpsons 5x1 2 · Poderoso Chefão 6 · Dark 1x1 0 (o falso "Dark Moon" saiu; Dark não tem release PT nas fontes) · BB 2x3 3; chave 0 vez no log. Bateria `2026-11-14-0103`: episódio do 1º PT ❌ 5 → 0, ✅ 40 → 44; ⚠️ só tempo (The Office, Lilo & Stitch).
 
-## Ponto de parada (14/11/2026 ~05h10, sessão mestre)
-Frentes A–P no `main` (O = bateria `npm run bateria`; P = episódio errado). ✅ 371 testes. 7100 (real) e 7120 (teste) rodando. **Aguardando** o usuário: ouvir a amostra de 10 (frente O, `bateria/rodadas/2026-11-13-2252.md` fim) e tocar no Nuvio. **Próximo da bateria:** "sem áudio PT" (Cidade de Deus, Interestelar, Pecadores, Wandinha, DBZ, AoT, Dark) ou lentidão do Comando — o usuário escolhe.
+## Ponto de parada (14/11/2026 ~05h30, sessão mestre)
+Frentes A–P no `main` (O = bateria + amostra ouvida; P = episódio errado). ✅ 371+ testes. 7100 (real) e 7120 (teste) rodando. 👤 Amostra: 6/6 que tocaram tinham PT, mas os prints mostraram arquivos "Dual" do Comando sem PT (YTS, ENG.LATINO): **bug de idioma pelo `dn`**. **Em andamento:** frente Q (títulos sem PT, incl. TMDB lento → título PT some e o vazio fica no cache). **Próximo:** frente do idioma pelo `dn` do Comando.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

@@ -45,7 +45,7 @@ Uma linha em [`bateria/titulos.json`](../bateria/titulos.json): `id` do Stremio 
 4. ❌ **Pacote de série sem o episódio reconhecido**: Os Simpsons ("1ª a 26ª Temporada") e Naruto Shippuden ep 33 ("2ª Temporada" do Comando); A Casa do Dragão tem 9 resultados em cache sem o episódio.
 5. 🐢 **Lento**: o Comando (~5 s) é o gargalo nos 8 títulos acima de 6 s.
 
-**Amostra para o ouvido**: os 10 do fim do boletim (mostrados ao usuário em 14/11; a resposta vai para `PENDENTES.md` → Frente O).
+**Amostra para o ouvido** (👤 14/11, no Nuvio do celular; detalhes em `PENDENTES.md` → Frente O): dos 10, **6 tocaram e os 6 tinham áudio PT** (1, 4, 5, 6, 8, 10); nenhum veio noutro idioma. Os outros 4 não tocaram: 2 com o TorBox indisponível/fora do cache, 9 fora do cache (PT ouvido noutro stream) e **3 e 7 sem stream no celular porque o TMDB passou do limite de 1,5 s na 7100**: sem o título PT, as fontes brasileiras buscaram só pelo inglês. Desde então a bateria marca "⚠️ sem título PT". 🔶 Depois, nos prints, o usuário viu que alguns arquivos do Comando marcados "Dual" (Thunderbolts*) são YTS/ENG.LATINO, sem PT: bug de idioma pelo `dn`.
 
 ## 2ª rodada — 2026-11-14-0103 (frente P; boletim: [`bateria/rodadas/2026-11-14-0103.md`](../bateria/rodadas/2026-11-14-0103.md))
 Depois da correção de "episódio errado". Episódio do 1º PT: ✅ 44 (antes 40) · ❌ 0 (antes 5). PT 51/57 (=). Mediana 4,5 s (antes 4,7). Os ↔️ "menos áudio PT" são os resultados errados que saíram (Simpsons 5 → 2, Casa do Dragão 12 → 8…); Dark 1x1 caiu para 0 (era outra obra). ⚠️ só de tempo (The Office, Lilo & Stitch: Comando/ApiBay mais lentos); repetidos à parte com `--so` (rodada parcial não gravada no Git): "=" e "✅".

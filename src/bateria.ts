@@ -27,6 +27,8 @@ export interface Medida {
   /** Título e ano que os metadados devolveram (para ver id trocado ou ano diferente do dos sites). */
   obra?: string;
   ano?: number;
+  /** Títulos pt-BR do TMDB usados na busca (só IMDb). Vazio = as fontes brasileiras buscaram só pelo título original. */
+  titulosPt?: string[];
   metadados: { ms: number; erro?: string };
   releases: number; resultados: number; audioPt: number; legendaPt: number; cache: number;
   episodio: { certo: number; errado: number; naoConferido: number; primeiroPt: Episodio };
@@ -69,6 +71,7 @@ export function medir(r: StreamReport): Medida {
     ms: r.totalMs,
     ...(r.query?.title ? { obra: r.query.title } : {}),
     ...(r.query?.year !== undefined ? { ano: r.query.year } : {}),
+    ...(r.query && r.query.type !== 'anime' ? { titulosPt: r.query.altTitles ?? [] } : {}),
     metadados: { ms: r.meta.ms, ...(r.meta.error ? { erro: r.meta.error } : {}) },
     releases: r.releases, resultados: r.items.length, audioPt: pts.length,
     legendaPt: r.items.filter(i => !i.audioPt && i.subPt).length,
@@ -223,7 +226,8 @@ export function causaSemPt(r: ResultadoTitulo): string {
   if (f.fontes.length && f.fontes.every(x => !x.ok)) return `todas as fontes falharam (${erros.join(' ')})`;
   const fim = c ?? f;
   const extra = erros.length ? `; fontes com erro: ${erros.join(' ')}` : '';
-  const ano = f.ano ? ` (metadados: "${f.obra}" ${f.ano}; conferir título/ano dos sites)` : '';
+  const semTituloPt = f.titulosPt && !f.titulosPt.length ? `; sem título PT do TMDB (metadados ${s(f.metadados.ms)}): as fontes brasileiras buscaram só "${f.obra}"` : '';
+  const ano = (f.ano ? ` (metadados: "${f.obra}" ${f.ano}; conferir título/ano dos sites)` : '') + semTituloPt;
   if (!fim.releases) return `nenhuma fonte achou release${ano}${extra}`;
   if (fim.resultados && fim.legendaPt) return `só legenda PT (${fim.legendaPt}); nenhum release com marca de áudio PT${extra}`;
   if (!fim.resultados) return `${fim.releases} releases, nenhum da obra/episódio certo com português (match.ts / language.ts)${ano}${extra}`;
@@ -326,7 +330,8 @@ export function boletim(atual: Rodada, anterior?: Rodada): string {
     const pt = t.fria.audioPt === 0 ? `⛔ 0 / ${m.audioPt}` : `${t.fria.audioPt} / ${m.audioPt}`;
     const fontes = Object.entries(m.porFonte).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—';
     const ruins = [...t.fria.pendentes.map(p => `${p} ⏳`), ...falhando(t.fria)].join(', ') || '—';
-    const obra = t.fria.obra ? ` <br><sub>${cel(t.fria.obra)}${t.fria.ano ? ` ${t.fria.ano}` : ''}</sub>` : '';
+    const nomePt = t.fria.titulosPt?.length ? ` · PT: ${t.fria.titulosPt.join(' / ')}` : t.fria.titulosPt ? ' · ⚠️ sem título PT' : '';
+    const obra = t.fria.obra ? ` <br><sub>${cel(t.fria.obra)}${t.fria.ano ? ` ${t.fria.ano}` : ''}${cel(nomePt)}</sub>` : '';
     linhas.push(`| ${ICONE[c.veredito]} | ${cel(t.nome)}${obra} | \`${t.id}\` | ${m.resultados} | ${pt} | ${m.cache} | ${EP[m.episodio.primeiroPt] || '—'} | ${s(t.fria.ms)} | ${cel(fontes)} | ${cel(ruins)} |`);
   }
   linhas.push('');
