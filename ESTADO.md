@@ -266,8 +266,10 @@ Corrigido a partir da 1ª rodada da bateria, com a lista **real** de arquivos do
 - ✅ **2ª rodada** (`2026-11-14-0103`, completa): episódio do 1º PT ✅ 40 → **44**, ❌ 5 → **0**; PT 51/57 (=); mediana 4,7 → 4,5 s. Os 5 casos (Dark, Simpsons, Shippuden 33, Poderoso Chefão, De Volta para o Futuro) e os pacotes sem episódio (Casa do Dragão 9 → 0, ST5x1 3 → 0, Rei Leão 2 → 0…) resolvidos. "Menos áudio PT" nesses títulos = os resultados errados que saíram. Dark 1x1 agora **⛔ 0 resultados** (os 7 eram outra obra). Dois ⚠️ só de tempo (Comando/ApiBay mais lentos; repetidos à parte: = e ✅).
 - Sobra (🔶, sem palpite): coleção sem ano nos arquivos ("De.Volta.Para.o.Futuro.1/.2/.3" DVDRip) e "Frieren 2nd Season" numerado 29… (o Kitsu dá ep 1, sem deslocamento conhecido): continuam "em cache sem o episódio".
 
-## Ponto de parada (14/11/2026 ~01h10, frente P)
-Frente P feita na branch `claude/youthful-bassi-50ca3b` (sem push/merge): episódio errado da bateria corrigido; 2ª rodada completa `2026-11-14-0103` (❌ 5 → 0). ✅ 371 testes. 7121 parada; 7100/7120 intocadas. **Próximo:** a mestre junta; próxima frente do boletim = sem áudio PT (Dark 1x1, Cidade de Deus, Interestelar, Pecadores, Wandinha 2x1, DBZ).
+- ✅ **Mestre, 7100 (14/11 ~05h10):** frente P no `main`; 7100 e 7120 reiniciadas. Simpsons 5x1 2 · Poderoso Chefão 6 · Dark 1x1 0 (o falso "Dark Moon" saiu; Dark não tem release PT nas fontes) · BB 2x3 3; chave 0 vez no log. Bateria `2026-11-14-0103`: episódio do 1º PT ❌ 5 → 0, ✅ 40 → 44; ⚠️ só tempo (The Office, Lilo & Stitch).
+
+## Ponto de parada (14/11/2026 ~05h10, sessão mestre)
+Frentes A–P no `main` (O = bateria `npm run bateria`; P = episódio errado). ✅ 371 testes. 7100 (real) e 7120 (teste) rodando. **Aguardando** o usuário: ouvir a amostra de 10 (frente O, `bateria/rodadas/2026-11-13-2252.md` fim) e tocar no Nuvio. **Próximo da bateria:** "sem áudio PT" (Cidade de Deus, Interestelar, Pecadores, Wandinha, DBZ, AoT, Dark) ou lentidão do Comando — o usuário escolhe.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
