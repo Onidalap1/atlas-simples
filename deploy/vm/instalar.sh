@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Instalador do Atlas Simples numa VM Oracle Always Free (Ubuntu 22.04/24.04, ARM A1 ou AMD Micro).
+# Instalador do Atlas Simples numa VM Ubuntu 22.04/24.04 (Google e2-micro, Oracle A1/Micro…).
+# Keep-alive de CPU só com ATLAS_KEEPALIVE=1 no .env (Oracle, que recolhe VM ociosa); Google não precisa.
 # Pode rodar quantas vezes quiser: cada rodada faz o que falta e diz o próximo passo.
 #   1ª rodada: instala Node 22, Caddy, usuário "atlas" e mostra a deploy key para pôr no GitHub.
 #   2ª rodada: clona o repositório e cria /etc/atlas/atlas.env para você preencher.
@@ -32,6 +33,13 @@ if ! command -v caddy >/dev/null; then
 fi
 echo "node $(node -v) · $(caddy version | cut -d' ' -f1)"
 
+# VM de 1 GB (e2-micro): 1 GB de swap para o npm ci não morrer por falta de memória.
+if [ "$(awk '/MemTotal/{print $2}' /proc/meminfo)" -lt 1500000 ] && ! swapon --show | grep -q .; then
+  passo "Swap de 1 GB (VM pequena)"
+  fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 passo "Usuário atlas e pastas"
 id atlas >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --create-home --shell /usr/sbin/nologin atlas
 install -d -m 700 -o atlas -g atlas "$DATA" "$DATA/.ssh"
@@ -43,7 +51,7 @@ passo "Firewall da VM: só SSH (22), 80 e 443"
 apt-get install -y iptables-persistent >/dev/null 2>&1 || true
 for p in 80 443; do
   iptables -C INPUT -p tcp --dport "$p" -m state --state NEW -j ACCEPT 2>/dev/null \
-    || iptables -I INPUT 5 -p tcp --dport "$p" -m state --state NEW -j ACCEPT
+    || iptables -I INPUT 1 -p tcp --dport "$p" -m state --state NEW -j ACCEPT
 done
 command -v netfilter-persistent >/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
 # A porta 7100 nunca é aberta: o addon escuta só em 127.0.0.1, atrás do Caddy.
@@ -102,10 +110,14 @@ sed "s/__QUOTA__/$QUOTA/" "$HERE/atlas-keepalive.service" > /etc/systemd/system/
 sed "s/__DOMINIO__/$DOMINIO/" "$HERE/Caddyfile" > /etc/caddy/Caddyfile
 systemctl daemon-reload
 systemctl start atlas-duckdns.service || echo "aviso: DuckDNS não respondeu (confira subdomínio e token)"
-systemctl enable --now atlas-duckdns.timer atlas.service atlas-keepalive.service >/dev/null
+systemctl enable --now atlas-duckdns.timer atlas.service >/dev/null
+if [ "$(get ATLAS_KEEPALIVE)" = 1 ]; then
+  systemctl enable --now atlas-keepalive.service >/dev/null; echo "keep-alive: ligado, CPUQuota=$QUOTA ($(nproc) núcleo(s))"
+else
+  systemctl disable --now atlas-keepalive.service >/dev/null 2>&1 || true; echo "keep-alive: desligado"
+fi
 systemctl restart atlas.service
 systemctl enable caddy >/dev/null; systemctl reload-or-restart caddy
-echo "keep-alive: CPUQuota=$QUOTA ($(nproc) núcleo(s))"
 
 passo "Conferência"
 sleep 4

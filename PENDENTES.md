@@ -241,3 +241,4 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 🔶 `ATLAS_PREPARE=0` na VM por padrão (recomendação); ❓ confirmar com o usuário.
 - ✅ Executável do Mac `deploy/oracle/subir-oracle.command` (OCI CLI: rede, VM com nova tentativa sem vaga, orçamento; gh: deploy key só leitura; .env pela entrada do ssh). 🔶 não testado com conta real.
 - Falta: usuário rodar o executável (ou o guia manual); validar `/health`, fontes no IP de datacenter e tocar no Nuvio. Instalador não rodado numa VM real.
+- ⛔ 14/11: cadastro da Oracle no Brasil exige CNPJ (só "Corporate"); usuário sem empresa. 👤 14/11: **Google Cloud e2-micro** (us-central1, sem keep-alive; MEI recusado). Executável `deploy/google/subir-google.command` + guia `docs/DEPLOY-GOOGLE.md`; comum em `deploy/vm/` (keep-alive só com `ATLAS_KEEPALIVE=1`). 🔶 IP externo da e2-micro: cobrança não confirmada em fonte oficial (alerta de 1 cobre). Não testado com conta real.
