@@ -168,6 +168,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Objetivos (perguntas da análise geral, 14/11; relatório em notas `analise-geral-2026-11-14.md`)
 - 👤 14/11: **quem usa = só o usuário** (uma chave de acesso basta; sem chave por pessoa nem limite por usuário).
 - 👤 14/11: **uso só em casa por enquanto**; no futuro, talvez hospedar num servidor para usar fora. Agora: nada de túnel/Tailscale; não fechar portas para o servidor (`ATLAS_PUBLIC_URL`, `X-Forwarded-Proto` ficam para essa frente).
+- 🔶 14/11 (frente AG): pesquisa de hospedagem grátis em `docs/HOSPEDAGEM.md` — principal Google Cloud e2-micro (cartão, alerta de R$ 1), reserva túnel Cloudflare do Mac; ❓ 3 perguntas ao usuário no §6; mudanças de código no §5 (nada feito).
 - 👤 14/11: **anime pesa muito** no uso: manter e refinar a parte de anime (não simplificar `asImdb`/`animeViaKitsu`); anime entra com peso na bateria.
 - 👤 14/11: no dia a dia abre mais **séries e filmes** (anime também pesa muito): bateria e fontes BR/internacionais de filme/série seguem prioridade junto com anime.
 - 👤 14/11: o que mais irritou = **versões repetidas** (várias da mesma fonte/resolução, ex. "6 versões em 1080 da mesma fonte"). Próxima frente candidata: agrupar variantes.
