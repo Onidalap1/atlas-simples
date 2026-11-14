@@ -103,3 +103,93 @@ describe('handler: título PT atrasado completa a busca em segundo plano', () =>
     expect(lines.at(-1)).toContain('(cache)');
   });
 });
+
+// ── Caso 2: títulos sem PT no boletim 2026-11-14-0103 ──────────────────────────────────────────────
+
+import { matchesWork, usableAltTitle } from '../src/match.js';
+import { pickPosts as pickRede } from '../src/sources/redetorrents.js';
+import { pickPosts as pickComando } from '../src/sources/comando.js';
+import { pickPosts as pickBaixe } from '../src/sources/baixetorrent.js';
+import { searchTerms } from '../src/sources/queries.js';
+
+describe('título PT de uma palavra ("Interestelar", "Pecadores", "Wandinha"): entra, com guarda', () => {
+  // Medido em 14/11: RedeTorrents, Baixe Torrent e Comando têm "Interestelar (2014)" e "Pecadores (2025) Dual Áudio",
+  // mas o meta.ts descartava o título PT de uma palavra e as fontes brasileiras nem buscavam por ele.
+  const interestelar: Query = { type: 'movie', id: 'tt0816692', title: 'Interstellar', year: 2014, altTitles: ['Interestelar'] };
+  const pecadores: Query = { type: 'movie', id: 'tt31193180', title: 'Sinners', year: 2025, altTitles: ['Pecadores'] };
+  const wandinha: Query = { type: 'series', id: 'tt13443470', title: 'Wednesday', season: 2, episode: 1, altTitles: ['Wandinha'] };
+
+  it('o meta.ts mantém o título de uma palavra com 6+ letras; "Ela", "Nós", "Corra!" seguem de fora', () => {
+    expect(usableAltTitle('Interestelar', 'Interstellar')).toBe(true);
+    expect(usableAltTitle('Pecadores', 'Sinners')).toBe(true);
+    for (const t of ['Ela', 'Nós', 'Corra!']) expect(usableAltTitle(t, 'Her')).toBe(false);
+  });
+
+  it('filme: casa só com o ano (±1) escrito e marca de release depois do nome', () => {
+    expect(matchesWork('Interestelar (2014) IMAX BluRay Ultra HD 1080p 6ch Dual Audio – Download Torrent', interestelar)).toBe(true);
+    expect(matchesWork('Interestelar (60 FPS) (2014)', interestelar)).toBe(true);
+    expect(matchesWork('Pecadores (2025) Dual Áudio 5.1 WEB-DL 720p | 1080p | 2160p 4K', pecadores)).toBe(true);
+    // outra obra com o mesmo nome PT, outro ano
+    expect(matchesWork('Pecadores (2023) Dual Áudio WEB-DL 1080p', pecadores)).toBe(false);
+    // mais palavras do nome depois: outra obra
+    expect(matchesWork('Pecadores - Baby Boy Baby Girl (2025) Dublado', pecadores)).toBe(false);
+    // sem ano escrito: não dá para confiar numa palavra só
+    expect(matchesWork('Pecadores Dual Áudio 1080p', pecadores)).toBe(false);
+  });
+
+  it('série: o nome + temporada casa; outra palavra depois do nome não', () => {
+    expect(matchesWork('Wandinha - 2ª Temporada (2025) Dual Áudio', wandinha)).toBe(true);
+    expect(matchesWork('Wandinha Addams e a Casa (2025)', wandinha)).toBe(false);
+  });
+
+  it('fontes brasileiras escolhem o post pelo título PT (cards reais de 14/11)', () => {
+    const rede = [
+      { url: 'https://r/1', title: 'Pecadores - Baby Boy Baby Girl', year: 2023, audio: 'Dublado', tipo: 'Filmes' },
+      { url: 'https://r/2', title: 'Pecadores', year: 2025, audio: 'Dual Áudio', tipo: 'Filmes' },
+      { url: 'https://r/3', title: 'Pecadores - Legendado', year: 2025, audio: 'Legendado', tipo: 'Filmes' },
+    ];
+    expect(pickRede(rede, pecadores).map(l => l.url)).toEqual(['https://r/2']);
+    const comando = [
+      { url: 'https://c/1', title: 'Pecadores (2023) Dual Áudio WEB-DL 1080p' },
+      { url: 'https://c/2', title: 'Pecadores (2025) Dual Áudio 5.1 WEB-DL 720p | 1080p | 2160p 4K' },
+    ];
+    expect(pickComando(comando, pecadores).map(l => l.url)).toEqual(['https://c/2']);
+    expect(pickBaixe([{ url: 'https://b/1', title: 'Interestelar (2014)', year: 2014 }], interestelar).map(l => l.url)).toEqual(['https://b/1']);
+  });
+});
+
+describe('Cidade de Deus: o Cinemeta dá 2004 (estreia nos EUA), o filme e os releases são de 2002', () => {
+  const cdd: Query = { type: 'movie', id: 'tt0317248', title: 'City of God', year: 2004, altYears: [2002], altTitles: ['Cidade de Deus'] };
+
+  it('o meta.ts guarda o ano do TMDB (release_date) em altYears quando difere', async () => {
+    const f = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'v3-cinemeta.strem.io') return Response.json({ meta: { name: 'City of God', year: '2004' } });
+      if (url.hostname === 'api.themoviedb.org') return Response.json({ movie_results: [{ title: 'Cidade de Deus', release_date: '2002-08-30' }] });
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const q = await resolveQuery('movie', { kind: 'imdb', id: freshId() }, AbortSignal.timeout(2000), f, [200], { key: KEY, fetch: f });
+    expect(q).toMatchObject({ title: 'City of God', year: 2004, altYears: [2002], altTitles: ['Cidade de Deus'] });
+  });
+
+  it('o ano do TMDB vale nos filtros de ano das fontes e do rank', () => {
+    expect(matchesWork('Cidade de Deus (2002) Dual Áudio BluRay 1080p', cdd)).toBe(true);
+    expect(pickRede([{ url: 'https://r/1', title: 'Cidade de Deus', year: 2002, audio: 'Dual Áudio', tipo: 'Filmes' }], cdd)).toHaveLength(1);
+    expect(pickComando([{ url: 'https://c/1', title: 'Cidade de Deus (2002) Nacional BluRay 1080p' }], cdd)).toHaveLength(1);
+    // a série derivada continua de fora (temporada no nome)
+    expect(pickRede([{ url: 'https://r/2', title: 'Cidade de Deus: A Luta Não Para - 2ª Temporada', year: 2026, audio: 'Nacional', tipo: 'Séries' }], cdd)).toHaveLength(0);
+  });
+
+  it('busca internacional sem o ano quando os anos divergem ("City of God 2004" não acha nada)', () => {
+    expect(searchTerms(cdd)).toEqual(['City of God']);
+    expect(searchTerms({ ...cdd, altYears: undefined })).toEqual(['City of God 2004']);
+  });
+});
+
+describe('Baixe Torrent: "Original – PT" no nome do post', () => {
+  it('"Wednesday – Wandinha 2ª Temporada (2025)" casa pelo título PT', () => {
+    const wandinha: Query = { type: 'series', id: 'tt13443470', title: 'Wednesday', season: 2, episode: 1, altTitles: ['Wandinha'] };
+    expect(matchesWork('Wednesday – Wandinha 2ª Temporada (2025)', wandinha)).toBe(true);
+    expect(matchesWork('Wednesday – Wandinha Addams Especial (2025)', wandinha)).toBe(false);
+  });
+});

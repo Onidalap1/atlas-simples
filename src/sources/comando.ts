@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, matchesWork } from '../match.js';
+import { episodeFit, matchesWork, yearsOf } from '../match.js';
 import { getText, sourceFetch, warmOrigin } from './http.js';
 
 /** O domínio do Comando muda de tempos em tempos; troque por COMANDO_URL sem mexer no código. */
@@ -58,7 +58,7 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
     if (fit !== 'exact' && fit !== 'pack') return false;
     if (q.type === 'movie' && q.year) {
       const years = [...l.title.matchAll(/\b(19|20)\d{2}\b/g)].map(m => +m[0]);
-      if (years.length && !years.includes(q.year)) return false;
+      if (years.length && !years.some(y => yearsOf(q).includes(y))) return false;
     }
     return true;
   }).slice(0, MAX_POSTS);

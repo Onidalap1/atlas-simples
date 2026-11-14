@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, matchesWork, normalize } from '../match.js';
+import { episodeFit, matchesWork, nearYear, normalize } from '../match.js';
 import { getText, sourceFetch, warmOrigin } from './http.js';
 
 /**
@@ -57,7 +57,7 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
     if (!matchesWork(l.title, q)) return [];
     const fit = episodeFit(l.title, q);
     if (fit !== 'exact' && fit !== 'pack') return [];
-    if (q.type === 'movie' && q.year && l.year && Math.abs(l.year - q.year) > 1) return [];
+    if (q.type === 'movie' && q.year && l.year && !nearYear(l.year, q)) return [];
     return [{ l, exact: fit === 'exact' }];
   });
   return ok.sort((a, b) => Number(b.exact) - Number(a.exact)).slice(0, MAX_POSTS).map(x => x.l);

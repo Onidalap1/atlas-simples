@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, matchesWork, titleMatches } from '../match.js';
+import { episodeFit, matchesWork, nearYear, titleMatches } from '../match.js';
 import { getText, sourceFetch, warmOrigin } from './http.js';
 
 /**
@@ -82,6 +82,8 @@ const MOVIE_TYPES = new Set(['Filmes', 'Desenhos']);
 const onlySubs = (s = '') => /legendad/i.test(s) && !/dublad|dual|nacional/i.test(s);
 /** O pedido casa com o card/post? Também na grafia do site ("&" → "e") e pelo título PT (TMDB). */
 const sameWork = (text: string, q: Query) => matchesWork(text, q) || titleMatches(text, siteTitle(q.title));
+/** O card e o h1 não trazem o ano (vem do JSON-LD): junto ao nome, para o título PT de uma palavra casar com o ano (frente Q). */
+const withYear = (title: string, year?: number) => (year && !/\b(?:19|20)\d{2}\b/.test(title) ? `${title} (${year})` : title);
 
 /**
  * Poucos posts: obra certa, temporada/filme certo, tipo certo, e nada só legendado (não traz áudio PT).
@@ -90,7 +92,7 @@ const sameWork = (text: string, q: Query) => matchesWork(text, q) || titleMatche
  */
 export function pickPosts(links: PostLink[], q: Query): PostLink[] {
   const ok = links.flatMap(l => {
-    if (!sameWork(l.title, q)) return [];
+    if (!sameWork(withYear(l.title, l.year), q)) return [];
     // O selo de áudio do card manda ("Deadpool Wolverine - Legendado" tem selo Dual Áudio); sem selo, o título.
     if (onlySubs(l.audio ?? l.title)) return [];
     if (l.tipo && !(q.type === 'movie' ? MOVIE_TYPES : SERIES_TYPES).has(l.tipo)) return [];
@@ -98,7 +100,7 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
     // Série/anime sem temporada no card ("Frieren e a Jornada para o Além"): abre por último; o rótulo de cada magnet decide (S01E01).
     const loose = fit === 'unknown' && q.type !== 'movie';
     if (fit !== 'exact' && fit !== 'pack' && !loose) return [];
-    if (q.type === 'movie' && q.year && l.year && Math.abs(l.year - q.year) > 1) return [];
+    if (q.type === 'movie' && q.year && l.year && !nearYear(l.year, q)) return [];
     return [{ l, order: fit === 'exact' ? 0 : fit === 'pack' ? 1 : 2 }];
   });
   return ok.sort((a, b) => a.order - b.order).slice(0, MAX_POSTS).map(x => x.l);
@@ -163,7 +165,8 @@ async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourc
   const links = ok.flatMap(html => parseSearch(html, origin)).filter(l => !seen.has(l.url) && !!seen.add(l.url));
   const posts = pickPosts(links, q);
   signal.throwIfAborted();
-  const opened = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)));
+  const opened = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)
+    .map(r => (q.type === 'movie' ? { ...r, title: withYear(r.title, p.year) } : r))));
   return opened.flatMap(r => (r.status === 'fulfilled' ? r.value : []))
     .map(r => (matchesWork(r.title, q) || !sameWork(r.title, q) ? r : { ...r, title: `${q.title} – ${r.title}` }));
 }

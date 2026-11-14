@@ -89,7 +89,8 @@ export interface ReportItem {
 /** O que a linha do log sabe, em JSON (painel). Só rótulos e números: nunca URL, mensagem de erro nem chave. */
 export interface StreamReport {
   id: string;
-  query?: Pick<Query, 'type' | 'title' | 'altTitles' | 'year' | 'season' | 'episode'>;
+  /** `altTitles`: os títulos PT que as fontes brasileiras usaram (no anime, os da `asImdb`; `semImdb` quando não há). */
+  query?: Pick<Query, 'type' | 'title' | 'altTitles' | 'year' | 'season' | 'episode' | 'ptMissing'> & { semImdb?: true };
   meta: { ms: number; error?: string };
   sources: SourceReport[];
   releases: number; candidates: number; complete: boolean; fromCache: boolean;
@@ -175,6 +176,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     const cache = marks.marks.get(c.hash);
     return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}) });
   });
+  const ptUsed = query.type === 'anime' ? query.asImdb?.altTitles : query.altTitles;
   const empty = candidates.length ? undefined
     : why ? why.trim()
     : !result.releases.length ? `nenhuma fonte achou release${result.complete ? '' : ' no prazo (o resto completa o cache em segundo plano)'}`
@@ -183,7 +185,8 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     streams,
     report: {
       id: label,
-      query: { type: query.type, title: query.title, ...(query.altTitles?.length ? { altTitles: query.altTitles } : {}), ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
+      query: { type: query.type, title: query.title, ...(ptUsed?.length ? { altTitles: ptUsed } : {}),
+        ...(query.ptMissing || query.asImdb?.ptMissing ? { ptMissing: true as const } : {}), ...(query.type === 'anime' && !query.asImdb ? { semImdb: true as const } : {}), ...(query.year !== undefined ? { year: query.year } : {}), ...(query.season !== undefined ? { season: query.season } : {}), ...(query.episode !== undefined ? { episode: query.episode } : {}) },
       meta: { ms: metaMs }, sources: result.reports, releases: result.releases.length, candidates: candidates.length,
       complete: result.complete, fromCache: result.fromCache, ...(result.pending?.length ? { pending: result.pending } : {}),
       ...(useTorbox ? { torbox: { ms: marks.ms, cached: cachedCount, ...(marks.error ? { error: marks.error } : {}) } } : {}),

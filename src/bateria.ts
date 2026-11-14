@@ -71,7 +71,7 @@ export function medir(r: StreamReport): Medida {
     ms: r.totalMs,
     ...(r.query?.title ? { obra: r.query.title } : {}),
     ...(r.query?.year !== undefined ? { ano: r.query.year } : {}),
-    ...(r.query && r.query.type !== 'anime' ? { titulosPt: r.query.altTitles ?? [] } : {}),
+    ...(r.query && !r.query.semImdb ? { titulosPt: r.query.altTitles ?? [] } : {}),
     metadados: { ms: r.meta.ms, ...(r.meta.error ? { erro: r.meta.error } : {}) },
     releases: r.releases, resultados: r.items.length, audioPt: pts.length,
     legendaPt: r.items.filter(i => !i.audioPt && i.subPt).length,

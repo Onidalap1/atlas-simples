@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { episodeFit, normalize, titleMatches } from '../match.js';
+import { episodeFit, normalize, titleMatches, yearsOf } from '../match.js';
 import { searchTerms } from './queries.js';
 import { getText, sourceFetch } from './http.js';
 
@@ -115,7 +115,7 @@ export function pickDetails(links: Listing[], q: Query): Listing[] {
     if (fit !== 'exact' && fit !== 'pack') return;
     if (q.type === 'movie' && q.year) {
       const years = [...link.title.matchAll(/\b(19|20)\d{2}\b/g)].map(m => +m[0]);
-      if (years.length && !years.includes(q.year)) return;
+      if (years.length && !years.some(y => yearsOf(q).includes(y))) return;
     }
     const tier = tierOf(link.title, q);
     if (tier !== undefined) scored.push({ link, tier, pack: fit === 'pack', i });

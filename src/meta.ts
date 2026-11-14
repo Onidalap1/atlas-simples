@@ -112,19 +112,21 @@ const TMDB_BG_MS = 8000;
 const PT_OK_MS = 7 * DAY;
 /** Falha do TMDB fica lembrada 5 min (sem título PT), para um TMDB fora não atrasar toda consulta. */
 const TMDB_FAIL_MS = 5 * 60 * 1000;
-const ptCache = new Map<string, { titles: string[]; until: number }>();
+const ptCache = new Map<string, PtInfo>();
 /** Pedidos ao TMDB a caminho (um por obra): a 2ª consulta e `ptReady` esperam o mesmo. */
-const ptInflight = new Map<string, Promise<string[]>>();
+const ptInflight = new Map<string, Promise<PtInfo>>();
+/** Título PT e ano de estreia do TMDB (release_date / first_air_date). */
+type PtInfo = { titles: string[]; year?: number; until: number };
 
 /** Chave v3 (32 hex) vai em `api_key=`; token de leitura v4 (JWT "eyJ…") vai em `Authorization: Bearer`. */
 export function tmdbAuth(key: string): { query?: Record<string, string>; headers?: Record<string, string> } {
   return /^eyJ[\w-]*\.[\w-]*\.[\w-]*$/.test(key) ? { headers: { authorization: `Bearer ${key}` } } : { query: { api_key: key } };
 }
 
-type TmdbFind = { movie_results?: { title?: string }[]; tv_results?: { name?: string }[] };
+type TmdbFind = { movie_results?: { title?: string; release_date?: string }[]; tv_results?: { name?: string; first_air_date?: string }[] };
 
-/** Título pt-BR do 1º resultado do `/find` por imdb_id. Lança com rótulo seguro (HTTP_401, TIMEOUT...). */
-async function fetchPtTitle(imdb: string, kind: 'movie' | 'tv', signal: AbortSignal, o: TmdbOptions): Promise<string | undefined> {
+/** Título pt-BR e ano do 1º resultado do `/find` por imdb_id. Lança com rótulo seguro (HTTP_401, TIMEOUT...). */
+async function fetchPtTitle(imdb: string, kind: 'movie' | 'tv', signal: AbortSignal, o: TmdbOptions): Promise<{ title?: string; year?: number }> {
   const url = new URL(`https://api.themoviedb.org/3/find/${imdb}`);
   url.searchParams.set('external_source', 'imdb_id');
   url.searchParams.set('language', 'pt-BR');
@@ -134,19 +136,24 @@ async function fetchPtTitle(imdb: string, kind: 'movie' | 'tv', signal: AbortSig
   if (!res.ok) { await res.body?.cancel(); throw new MetaError(`HTTP_${res.status}`); }
   let body: TmdbFind;
   try { body = (await res.json()) as TmdbFind; } catch { throw new MetaError('RESPOSTA_INVALIDA'); }
-  return kind === 'movie' ? body.movie_results?.[0]?.title : body.tv_results?.[0]?.name;
+  const hit = kind === 'movie' ? body.movie_results?.[0] : body.tv_results?.[0];
+  const date = hit && ('release_date' in hit ? hit.release_date : 'first_air_date' in hit ? hit.first_air_date : undefined);
+  const year = Number(/^\d{4}/.exec(date ?? '')?.[0]) || undefined;
+  return { title: hit && ('title' in hit ? hit.title : 'name' in hit ? hit.name : undefined), ...(year ? { year } : {}) };
 }
 
 /** Um pedido ao TMDB por obra, com prazo próprio (não o da consulta): o resultado vai para o cache quando chegar. */
-function ptFetch(key: string, imdb: string, kind: 'movie' | 'tv', o: TmdbOptions): Promise<string[]> {
+function ptFetch(key: string, imdb: string, kind: 'movie' | 'tv', o: TmdbOptions): Promise<PtInfo> {
   const running = ptInflight.get(key);
   if (running) return running;
   const t0 = Date.now();
   const job = (async () => {
-    let titles: string[] = [], ttl = PT_OK_MS;
+    let titles: string[] = [], ttl = PT_OK_MS, year: number | undefined;
     try {
-      const title = (await fetchPtTitle(imdb, kind, AbortSignal.timeout(o.timeoutMs ?? TMDB_BG_MS), o))?.replace(/\s+/g, ' ').trim();
+      const found = await fetchPtTitle(imdb, kind, AbortSignal.timeout(o.timeoutMs ?? TMDB_BG_MS), o);
+      const title = found.title?.replace(/\s+/g, ' ').trim();
       if (title) titles = [title];
+      year = found.year;
       const ms = Date.now() - t0;
       if (ms > (o.waitMs ?? TMDB_MS)) log?.(`tmdb: ${imdb} chegou depois ${ms}ms (${titles.length ? 'com' : 'sem'} título PT)`);
     } catch (error) {
@@ -154,8 +161,9 @@ function ptFetch(key: string, imdb: string, kind: 'movie' | 'tv', o: TmdbOptions
       ttl = TMDB_FAIL_MS;
     }
     if (ptCache.size >= 2000) ptCache.delete(ptCache.keys().next().value!);
-    ptCache.set(key, { titles, until: Date.now() + ttl });
-    return titles;
+    const info: PtInfo = { titles, ...(year ? { year } : {}), until: Date.now() + ttl };
+    ptCache.set(key, info);
+    return info;
   })().finally(() => ptInflight.delete(key));
   ptInflight.set(key, job);
   return job;
@@ -165,17 +173,17 @@ function ptFetch(key: string, imdb: string, kind: 'movie' | 'tv', o: TmdbOptions
  * Títulos PT utilizáveis para a obra, do cache ou do TMDB. Nunca lança: falha vira [] e `tmdb:<RÓTULO>` no log.
  * Passou da espera: `missing` (o pedido segue e completa o cache; a busca não pode guardar esse vazio como resposta).
  */
-async function ptTitles(imdb: string, kind: 'movie' | 'tv', o: TmdbOptions): Promise<{ titles: string[]; missing?: true }> {
+async function ptTitles(imdb: string, kind: 'movie' | 'tv', o: TmdbOptions): Promise<{ titles: string[]; year?: number; missing?: true }> {
   const key = `${kind}:${imdb}`;
   const hit = ptCache.get(key);
-  if (hit && hit.until > Date.now()) return { titles: hit.titles };
+  if (hit && hit.until > Date.now()) return hit;
   const t0 = Date.now();
   const job = ptFetch(key, imdb, kind, o);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), o.waitMs ?? TMDB_MS); });
-  const titles = await Promise.race([job, late]);
+  const info = await Promise.race([job, late]);
   clearTimeout(timer);
-  if (titles) return { titles };
+  if (info) return info;
   log?.(`tmdb:LENTO ${imdb} ${Date.now() - t0}ms (segue sem o título PT; completa em segundo plano)`);
   return { titles: [], missing: true };
 }
@@ -195,7 +203,7 @@ export async function ptReady(q: Query): Promise<void> {
  */
 export async function resolveQuery(type: string, id: ParsedId, signal: AbortSignal, f: Fetcher = metaFetch, attemptsMs = ATTEMPTS_MS, tmdb: TmdbOptions | undefined = tmdbDefault): Promise<Query> {
   const key = `${id.kind}:${id.id}`;
-  const pt = id.kind === 'imdb' && tmdb ? ptTitles(id.id, type === 'movie' ? 'movie' : 'tv', tmdb) : Promise.resolve({ titles: [] as string[] });
+  const pt = id.kind === 'imdb' && tmdb ? ptTitles(id.id, type === 'movie' ? 'movie' : 'tv', tmdb) : Promise.resolve({ titles: [] as string[] } as { titles: string[]; year?: number; missing?: true });
   let hit = cache.get(key);
   if (!hit || Date.now() - hit.at > DAY) {
     const url = id.kind === 'imdb'
@@ -208,7 +216,7 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     cache.set(key, hit);
   }
   const title = hit.title;
-  const ptResult: { titles: string[]; missing?: true } = await pt;
+  const ptResult = await pt;
   const altTitles = ptResult.titles.filter(t => usableAltTitle(t, title));
   const alt = { ...(altTitles.length ? { altTitles } : {}), ...(ptResult.missing ? { ptMissing: true as const } : {}) };
   if (id.kind === 'kitsu') {
@@ -217,7 +225,8 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     return { type: 'anime', id: key, title, ...(hit.aliases?.length ? { aliases: hit.aliases } : {}), year: hit.year, episode, ...(asImdb ? { asImdb } : {}) };
   }
   if (id.season !== undefined) return { type: 'series', id: id.id, title, ...alt, year: hit.year, season: id.season, episode: id.episode };
-  return { type: 'movie', id: id.id, title, ...alt, year: hit.year };
+  const altYears = ptResult.year && hit.year && ptResult.year !== hit.year ? { altYears: [ptResult.year] } : {};
+  return { type: 'movie', id: id.id, title, ...alt, year: hit.year, ...altYears };
 }
 
 /**
