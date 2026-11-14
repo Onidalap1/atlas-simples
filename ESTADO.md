@@ -214,8 +214,27 @@
 
 - ✅ **Mestre, 7100 (14/11 ~00h30):** frente L no `main`; aquecimento Baixe Torrent 652 ms na partida. Frieren `kitsu:46474:1` 12 streams 4,1 s (RedeTorrents 191 e Baixe Torrent 1 entraram) · One Piece `kitsu:12:1` 12 em 3,8 s · GoT 1x2 10 em 5,6 s · Chihiro (IMDb) 1 em 4,5 s; tudo completo, chave 0 vez no log.
 
-## Ponto de parada (14/11/2026 ~00h30, sessão mestre)
-Frentes A–L no `main` (L = aquecimento da Baixe Torrent + anime nas três brasileiras pela consulta IMDb do Kitsu). ✅ `npm run check` verde (314 testes). 7100 rodando por `scripts/iniciar.sh`. **Falta o usuário** reinstalar no Nuvio do Windows e tocar (série, anime dublado brasileiro, legenda PT). 🔶 Achado fora de escopo: nas fontes internacionais anime sem temporada ainda aceita episódio de outra temporada (`docs/MEDICAO-ANIME-BR.md`, fim). **Próximo:** o que o usuário pedir.
+## Frente M — temporada do anime nas fontes internacionais (14/11/2026, branch `claude/frente-m-anime-temporada-9f6dd3`)
+- **Problema (achado na frente L):** o anime do Kitsu vem sem temporada. Nas internacionais, "One Piece S30E01" entrava para o ep 1 e "Naruto Shippuden (Season 1)" para o ep 33.
+- **Correção:** `match.ts`, nas funções `animeSeasonFit` (chamada pelo `episodeFit`) e `numberedByImdb`, mais o `rank.ts`. Com `Query.asImdb`:
+  - temporada explícita no release tem de bater com a do IMDb ou a do título do Kitsu;
+  - na temporada do IMDb, vale o episódio do IMDb (AoT Part 2 ep 1 = S04E17; Mushoku II Part 2 ep 1 = S02E13), e o candidato ganha `via: 'imdb'` para o `/play` procurar esse arquivo;
+  - "S2 - 01" é temporada + número, não intervalo; "The Final Season 60" é episódio;
+  - sem marca de temporada, ou sem `asImdb`, nada muda.
+- **Obra derivada** (`derivedWork`): "heroines" e, só em anime, arco "-hen" fora dos nomes pedidos (Katanakaji no Sato-hen, Gyojin Tou-hen…).
+- ✅ **Medido com rede real** (`docs/MEDICAO-ANIME-TEMPORADA.md`): 18 consultas Kitsu, os 9 títulos da frente L e mais AoT Final Season (Part 1 e 2), Mushoku Tensei S2 (Part 1 e 2), Apotecária 2ª/3ª, Jujutsu S2, One Piece 1000 e Shippuden 200.
+  - Sobre os mesmos releases: cerca de 180 errados saíram, **0 certo saiu** e 4 certos entraram (Mushoku Part 2 S02E13).
+  - A 1ª versão tirava 3 certos ("S2 - 01" ×2 e "Final Season 60"); viraram teste e voltaram.
+- ✅ **Sem regressão:** A/B `main` × branch com todas as fontes. BB 2x3 3, GoT 1x2 10, El Camino 5 e Stranger Things 4x1 8: mesma contagem.
+- ✅ **Ponta a ponta na 7115** (TorBox + TMDB, parada no fim; a 7100 não foi tocada): One Piece 6 streams em 4,0 s, Shippuden 33 2 (só a 2ª temporada dublada) em 3,8 s, Jujutsu 12 em 3,0 s, Mushoku Part 2 9 em 3,1 s (os S02E13 ⚡ com arquivo achado; ⚡ 4 → 6), BB 3 em 5,6 s e El Camino 5 em 4,6 s. A chave apareceu 0 vez no log.
+- ⚠️ **Sobra (registrado, não corrigido):**
+  - arco com nome em inglês ("Mugen Train Arc - 01"…; no Demon Slayer ep 1 ocupa 9 dos 12, todos legendados);
+  - "One Piece - Barto no Himitsu no Heya - 01" e "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen - 01";
+  - pacote de anime sem SxxEyy segue com o número do Kitsu no `/play`;
+  - não tocado no Nuvio.
+
+## Ponto de parada (14/11/2026 ~01h, frente M na branch)
+Frente M pronta na branch `claude/frente-m-anime-temporada-9f6dd3`, sem push e sem merge: a mestre junta. ✅ `npm run check` verde (325 testes); medição antes/depois em `docs/MEDICAO-ANIME-TEMPORADA.md`. Falta: a mestre juntar e reiniciar a 7100, e o usuário tocar no Nuvio. **Próximo possível:** arco com nome em inglês ("… Arc - 01") em anime, que precisa de decisão sobre o risco.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
