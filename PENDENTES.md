@@ -141,8 +141,11 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ 14/11: mestre juntou no `main` (397 testes) e reiniciou a 7100.
 - ❓ Ideia não feita (muda o que se vê por alguns minutos, então é do usuário): guardar a busca do Comando por termo uns minutos, para o episódio seguinte da mesma série sair instantâneo nessa fonte.
 
-## Teste do usuário no Nuvio com TorBox real — em andamento
-- 👤 14/11 (pergunta da mestre): próximo passo = **o usuário toca no Nuvio para Windows** (7100, TorBox real), depois da frente S. A mestre lê o log da 7100 (`/play`: add em cache, HEAD, 409, link) e cruza com o que ele viu.
+## Teste do usuário no Nuvio com TorBox real — ✅ 14/11
+- 👤 14/11 (pergunta da mestre): próximo passo = o usuário toca no Nuvio para Windows (7100, TorBox real), depois da frente S.
+- ✅ 👤 Usuário: "todos deram PT real" (Breaking Bad 2x3, Interestelar, Apotecária). Log da 7100: 11 `/play` → `ok` (BB 2x3 ×3, Interestelar ×5, Apotecária 1x1, 3x1, 3x3 ×2), legendas PT em BB e Interestelar.
+- ❌ Apotecária (`tt26743760`, pelo IMDb) **3x5, 3x6, 3x7: 0 PT** (lançados 30/10, 6/11, 13/11); 3x1, 3x3 e 3x4 têm 2. Legendas da Apotecária: 0 em todos. → frente T.
+- 🔶 Visto no log: após ~47 min parado, todo host (o DNS lembrado venceu em 30 min) passou pelo DoH de novo e a 1ª busca levou 6,9 s (BB 2x3). Candidato a frente: renovar o DNS lembrado em segundo plano.
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
