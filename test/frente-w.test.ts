@@ -43,10 +43,10 @@ describe('frente W: legenda PT em filme e série', () => {
 describe('frente W: o que não toca no fim, marca antes do corte', () => {
   const cand = (n: number, audioPt = true): Candidate =>
     ({ ...rel(n, `x${n}`, `F${n}`), audioPt, subPt: !audioPt, pack: false, resolution: '1080p' });
-  it('finalize: ⚡ dub → ⚡ leg → ⏳/⚠️ dub → ⏳/⚠️ leg (👤 14/11)', () => {
+  it('finalize: ⚡ dub → ⏳/⚠️ dub → ⚡ leg → ⏳/⚠️ leg (👤 14/11, revisto: dublado sempre em cima)', () => {
     const marks = new Map([[H(1), 'uncached'], [H(2), 'missing-episode'], [H(3), 'cached'], [H(4), 'cached'], [H(5), 'uncached']] as const);
     const out = finalize([cand(1), cand(2), cand(3, false), cand(4), cand(5, false)], marks);
-    expect(out.map(c => c.hash)).toEqual([H(4), H(3), H(1), H(2), H(5)]);
+    expect(out.map(c => c.hash)).toEqual([H(4), H(1), H(2), H(3), H(5)]);
   });
 
   it('handler: um ⚡ que o rank põe em 14º não some no corte em 12 e vem em 1º; ⏳ no fim', async () => {

@@ -353,7 +353,7 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 ## Frente W — a lista (14/11/2026, branch `claude/frente-w-lista-9b55ae`)
 - ✅ `rank.ts`: `rankAll` (todos, ordenados) + `finalize` (ordem final, grupos, corte). `rank()` = os dois juntos (sem TorBox).
 - ✅ 👤 **2 versões por grupo** (fonte + resolução + pacote/avulso + dublado/legendado). Bateria 0825: 108 de 295 itens repetiam grupo; 0936: 0 grupos com mais de 2.
-- ✅ 👤 Ordem: **⚡ dublado → ⚡ legendado → ⏳/⚠️ dublado → ⏳/⚠️ legendado**. `handler.ts` marca o cache numa janela de 40 (`CHECK_WINDOW`) **antes** do corte em 12; o mesmo `checkcached` (só leitura), dentro do prazo. 0825: 17 títulos com ⚡ abaixo de ⏳; 0936: 0.
+- ✅ 👤 Ordem (revista): **⚡ dublado → ⏳/⚠️ dublado → ⚡ legendado → ⏳/⚠️ legendado**. `handler.ts` marca o cache numa janela de 40 (`CHECK_WINDOW`) **antes** do corte em 12; o mesmo `checkcached` (só leitura), dentro do prazo. 0825: 17 títulos com ⚡ abaixo de ⏳; 0936: 0.
 - ✅ 👤 Legenda PT explícita também em filme/série, no mesmo limite de 12, sempre abaixo do dublado do mesmo nível de cache (`acceptsSubPt` segue só para as fontes de anime pedirem legendados).
 - ✅ 👤 Mesmo hash em duas fontes (Comando × RedeTorrents são espelhos): "LEGENDADO" no arquivo vence "Dual Áudio" do post, em qualquer ordem. Ouvido pelo usuário (porta 7124): Casa do Dragão, Stranger Things 4, Pecadores = inglês. Eram 18 falsos "Áudio PT".
 - ✅ Frente X no rank: `hints.audioOther` ("Idioma: Inglês" no bloco do Comando) nega o Dual Áudio BR; `hints.subPt` já entra na legenda.

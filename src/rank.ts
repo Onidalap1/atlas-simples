@@ -22,13 +22,13 @@ export function rank(releases: Release[], q: Query): Candidate[] {
 }
 
 /**
- * Lista final (frente W, 👤 14/11): o que toca primeiro (⚡ ou sem marca), ⏳/⚠️ no fim; dentro de cada parte,
- * dublado acima do legendado e a ordem do rank. Depois, no máximo PER_GROUP por grupo e corte em MAX_RESULTS.
+ * Lista final (frente W, 👤 14/11, revisto): dublado sempre acima do legendado; dentro de cada um, o que toca
+ * (⚡ ou sem marca) antes de ⏳/⚠️, e depois a ordem do rank. Depois, no máximo PER_GROUP por grupo e corte em MAX_RESULTS.
  */
 export function finalize(ordered: Candidate[], marks: ReadonlyMap<string, CacheMark> = new Map()): Candidate[] {
   const blocked = (c: Candidate) => { const m = marks.get(c.hash); return m === 'uncached' || m === 'missing-episode'; };
   const sorted = ordered.map((c, i) => ({ c, i })).sort((a, b) =>
-    Number(blocked(a.c)) - Number(blocked(b.c)) || Number(b.c.audioPt) - Number(a.c.audioPt) || a.i - b.i).map(x => x.c);
+    Number(b.c.audioPt) - Number(a.c.audioPt) || Number(blocked(a.c)) - Number(blocked(b.c)) || a.i - b.i).map(x => x.c);
   const count = new Map<string, number>();
   const out: Candidate[] = [];
   for (const c of sorted) {
