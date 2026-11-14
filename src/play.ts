@@ -3,7 +3,10 @@ import { TorBox, TorBoxError, findInAccount, type AccountFile, type AccountTorre
 import type { PlayClaim, Tokens } from './tokens.js';
 
 export interface PlayRedirect { status: 302; location: string }
-export interface PlayFailure { status: number; message: string; retryAfterS?: number }
+/** Vídeos curtos de aviso em `avisos/` (12 s: o Nuvio não salva progresso de vídeo de até 2 min). */
+export type Notice = 'baixando' | 'procurando' | 'sem-seeders' | 'fila-cheia' | 'fora-do-cache' | 'sem-episodio';
+export const NOTICES: readonly Notice[] = ['baixando', 'procurando', 'sem-seeders', 'fila-cheia', 'fora-do-cache', 'sem-episodio'];
+export interface PlayFailure { status: number; message: string; retryAfterS?: number; notice?: Notice }
 export type PlayOutcome = PlayRedirect | PlayFailure;
 
 interface Options {
@@ -11,12 +14,41 @@ interface Options {
   tokens: Tokens;
   /** ATLAS_PREPARE=1: deixa baixar na conta o que NÃO está em cache. Sem isso, nada é baixado. */
   prepare?: boolean;
+  /** Frente Y: no máximo N downloads fora do cache ativos na conta ao mesmo tempo (padrão 2). Cheio = 503 sem adicionar. */
+  prepareLimit?: number;
+  /** Frente Y: avisa o que o addon mandou baixar (hash + id), para a limpeza que só o usuário aprova. Nunca apaga nada. */
+  onPrepared?: (entry: { hash: string; torrentId?: number; at: number }) => void;
   onLog?: (line: string) => void;
   now?: () => number;
 }
 
 const LINK_TTL_MS = 5 * 60_000;
-const fail = (status: number, message: string, retryAfterS?: number): PlayFailure => ({ status, message, ...(retryAfterS ? { retryAfterS } : {}) });
+/** Depois de mandar baixar um hash, não manda de novo por 6 h (a lista da conta pode vir velha). */
+const ASKED_TTL_MS = 6 * 3600_000;
+const STALLED = /stalled|no seeds|no peers/i;
+
+/** Item na conta baixando de verdade (não pronto, não expirado): conta para o limite de ativos. */
+// 👤 14/11: itens `incomplete` (sem arquivos, parados; não aparecem no site do TorBox) não contam.
+const active = (t: AccountTorrent) => !t.ready && t.state !== 'expired' && t.state !== 'incomplete' && !(t.finished === true);
+
+/** Aviso do 503 enquanto baixa: progresso e tempo quando o TorBox informa; Retry-After entre 30 s e 10 min. */
+/** Medido em 14/11 (Ruptura): "stalled (no seeds)" por ~1 min logo após o pedido e depois baixou a ~4%/min. Antes disso, não é veredito. */
+const STALL_GRACE_MS = 10 * 60_000;
+
+export function preparingMessage(item?: AccountTorrent, queued = false, sinceAskMs?: number): PlayFailure {
+  if (queued) return fail(503, '⏳ Na fila do TorBox (a conta já tem o máximo de downloads ativos). Volte em alguns minutos.', 300, 'fila-cheia');
+  if (item?.state && STALLED.test(item.state))
+    return sinceAskMs !== undefined && sinceAskMs < STALL_GRACE_MS
+      ? fail(503, '⏳ O TorBox ainda procura quem compartilhe este torrent. Volte em alguns minutos.', 120, 'procurando')
+      : fail(503, '⏳ O TorBox não acha quem compartilhe este torrent (sem seeders). Escolha outra fonte.', 600, 'sem-seeders');
+  const pct = item?.progress !== undefined ? ` ${Math.floor(item.progress * 100)}%` : '';
+  const eta = item?.etaS;
+  const min = eta ? Math.max(1, Math.round(eta / 60)) : undefined;
+  const when = min ? `volte em ~${min} min` : 'volte em alguns minutos';
+  return fail(503, `⏳ Baixando no TorBox${pct} (preparando): ${when} e abra de novo.`, eta ? Math.min(600, Math.max(30, eta)) : 60, 'baixando');
+}
+const fail = (status: number, message: string, retryAfterS?: number, notice?: Notice): PlayFailure =>
+  ({ status, message, ...(retryAfterS ? { retryAfterS } : {}), ...(notice ? { notice } : {}) });
 
 const wantOf = (c: PlayClaim): Want =>
   ({ type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x,
@@ -51,29 +83,53 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
   const now = o.now ?? Date.now;
   const done = new Map<string, { until: number; out: PlayRedirect }>();
   const running = new Map<string, Promise<PlayOutcome>>();
+  const asked = new Map<string, number>();
+  const limit = Math.max(1, o.prepareLimit ?? 2);
 
   async function resolve(c: PlayClaim): Promise<PlayOutcome> {
     const want = wantOf(c);
     const episodeName = c.e !== undefined ? `${c.s !== undefined ? 'S' + String(c.s).padStart(2, '0') : ''}E${String(c.e).padStart(2, '0')}` : 'filme';
-    const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`);
-    const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.');
-    const preparing = fail(503, 'O TorBox ainda está preparando este torrent. Tente de novo em alguns minutos.', 60);
+    const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`, undefined, 'sem-episodio');
+    const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.', undefined, 'fora-do-cache');
+    const full = fail(503, `⏳ Já há ${limit} downloads fora do cache na sua conta TorBox. Espere um terminar ou escolha uma fonte com ⚡.`, 300, 'fila-cheia');
 
     const seen = await look(o.torbox, c, want);
     let item = seen.step === 'account' ? seen.item : undefined;
     if (!item) {
       if (seen.step === 'cache') { if (!seen.file) { log(c, 'sem episódio'); return missing; } }
       else if (!o.prepare) { log(c, 'sem cache'); return notCached; }
-      let added: { torrentId?: number };
+      else {
+        // Fora do cache com ATLAS_PREPARE: um add por hash (lembrado 6 h) e no máximo `limit` ativos na conta.
+        const at = asked.get(c.h);
+        if (at !== undefined && now() - at < ASKED_TTL_MS) { log(c, 'preparando (já pedido)'); return preparingMessage(); }
+        const list = (await o.torbox.account()).filter(active);
+        const busy = list.length;
+        if (busy >= limit) {
+          // Só rótulos seguros (estado/flags), nunca nome: para ver o que a conta tem "ativo".
+          const kinds = new Map<string, number>();
+          for (const t of list) { const k = `${t.state ?? '?'}/p=${t.present ?? '?'}/f=${t.finished ?? '?'}`; kinds.set(k, (kinds.get(k) ?? 0) + 1); }
+          log(c, `fila cheia (${busy}: ${[...kinds].map(([k, n]) => `${k}×${n}`).join(', ')})`);
+          return full;
+        }
+      }
+      let added: { torrentId?: number; queued?: boolean };
       try { added = await o.torbox.add(c.h, !o.prepare); }
       catch (error) { if (error instanceof TorBoxError && error.reason === 'not-cached') { log(c, 'sem cache'); return notCached; } throw error; }
+      if (seen.step === 'none') {
+        if (asked.size >= 500) asked.delete(asked.keys().next().value!);
+        asked.set(c.h, now());
+        o.onPrepared?.({ hash: c.h, ...(added.torrentId !== undefined ? { torrentId: added.torrentId } : {}), at: now() });
+        log(c, added.queued ? 'baixar: na fila do TorBox' : 'baixar: pedido');
+        if (added.queued) return preparingMessage(undefined, true);
+      }
       // A lista inteira pode vir velha logo depois do add (medido na conta real); o item pelo id vem atualizado.
       item = (added.torrentId !== undefined ? await o.torbox.item(added.torrentId) : undefined) ?? findInAccount(await o.torbox.account(), c.h);
     }
     if (!item?.ready) {
       // Só estado seguro: nada de nome de arquivo, URL ou chave. Ajuda a ver por que um item "em cache" não ficou pronto.
       log(c, `preparando (conta=${item ? 'sim' : 'nao'}${item ? ` estado=${item.state ?? '?'} finished=${item.finished ?? '?'} present=${item.present ?? '?'}` : ''})`);
-      return preparing;
+      const at = asked.get(c.h);
+      return preparingMessage(item, false, at !== undefined ? now() - at : undefined);
     }
     const file = pickFile(item.files, want);
     if (!file) { log(c, 'sem episódio'); return missing; }
@@ -97,7 +153,7 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
       case 'access-denied': return fail(502, 'O TorBox recusou a chave. Confira TORBOX_API_KEY e as permissões da conta.');
       case 'service-unavailable': return fail(502, 'O TorBox está com problemas. Tente de novo em instantes.');
       case 'communication-failed': return fail(502, 'Não consegui falar com o TorBox. Confira a conexão e tente de novo.');
-      case 'not-cached': return fail(503, 'Este torrent não está no cache do TorBox.');
+      case 'not-cached': return fail(503, 'Este torrent não está no cache do TorBox.', undefined, 'fora-do-cache');
       default: return fail(502, 'O TorBox recusou a operação ou respondeu algo inesperado. Tente de novo; se repetir, confira a conta.');
     }
   }

@@ -58,7 +58,7 @@ describe('/stream com TORBOX_API_KEY', () => {
     expect((await t.streams())[0]!.title).toContain('sem o episódio');
     const u = await boot();
     expect((await u.streams())[0]!.title).toContain('fora do cache');
-    expect(u.fake.calls().every(c => c.path === '/torrents/checkcached')).toBe(true);
+    expect(u.fake.calls().every(c => c.path === '/torrents/checkcached' || c.path === '/torrents/mylist')).toBe(true); // só leitura
   });
 
   it('falha no TorBox durante a busca não derruba a lista (só some a marca)', async () => {

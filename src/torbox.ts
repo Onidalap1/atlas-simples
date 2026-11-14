@@ -26,6 +26,8 @@ export interface AccountTorrent {
   /** Pronto = os arquivos estão no servidor (`download_present`). Item expirado vem com finished=true e present=false. */
   ready: boolean;
   files: AccountFile[]; state?: string; finished?: boolean; present?: boolean;
+  /** Só para o aviso de "baixando" (frente Y): progresso 0–1, segundos que faltam e seeders, quando o TorBox informa. */
+  progress?: number; etaS?: number; seeds?: number;
 }
 
 /** Item da conta no formato real (conferido em 12/11/2026). Inválido = undefined. */
@@ -42,6 +44,9 @@ function toAccountTorrent(t: unknown): AccountTorrent | undefined {
     ...(typeof t.download_state === 'string' && /^[A-Za-z0-9 ()_.-]{1,40}$/.test(t.download_state) ? { state: t.download_state } : {}),
     ...(typeof t.download_finished === 'boolean' ? { finished: t.download_finished } : {}),
     ...(typeof t.download_present === 'boolean' ? { present: t.download_present } : {}),
+    ...(typeof t.progress === 'number' && t.progress >= 0 && t.progress <= 1 ? { progress: t.progress } : {}),
+    ...(typeof t.eta === 'number' && t.eta > 0 && t.eta < 30 * 86400 ? { etaS: Math.round(t.eta) } : {}),
+    ...(Number.isSafeInteger(t.seeds) && Number(t.seeds) >= 0 ? { seeds: t.seeds as number } : {}),
   };
 }
 
@@ -136,8 +141,8 @@ export class TorBox {
    * SÓ LEITURA: torrents da conta. Medido em 12/11/2026: `bypass_cache=true` devolveu a lista VELHA
    * (sem o item recém-criado por 20 s+); `bypass_cache=1` e a consulta por id vieram atualizadas.
    */
-  async account(): Promise<AccountTorrent[]> {
-    const data = await this.request('/torrents/mylist?bypass_cache=1');
+  async account(opts: { signal?: AbortSignal } = {}): Promise<AccountTorrent[]> {
+    const data = await this.request('/torrents/mylist?bypass_cache=1', opts.signal ? { signal: opts.signal } : {});
     if (!Array.isArray(data)) throw new TorBoxError('Resposta do TorBox ilegível.', 'invalid-response');
     return data.flatMap(t => toAccountTorrent(t) ?? []);
   }
@@ -153,12 +158,14 @@ export class TorBox {
   }
 
   /** ESCREVE na conta. `onlyIfCached` faz o próprio TorBox recusar (409) o que não está em cache. Devolve o id criado (ou o já existente). */
-  async add(hash: string, onlyIfCached: boolean): Promise<{ torrentId?: number }> {
+  async add(hash: string, onlyIfCached: boolean): Promise<{ torrentId?: number; queued?: boolean }> {
     const form = new URLSearchParams({ magnet: `magnet:?xt=urn:btih:${hash}`, ...(onlyIfCached ? { add_only_if_cached: 'true' } : {}) });
     try {
       const data = await this.request('/torrents/createtorrent', { method: 'POST', body: form });
       const id = obj(data) ? data.torrent_id : undefined;
-      return Number.isSafeInteger(id) && Number(id) > 0 ? { torrentId: id as number } : {};
+      if (Number.isSafeInteger(id) && Number(id) > 0) return { torrentId: id as number };
+      // Plano com o limite de ativos cheio: o TorBox põe na fila e devolve `queued_id` em vez de `torrent_id`.
+      return obj(data) && data.queued_id !== undefined ? { queued: true } : {};
     } catch (error) {
       if (error instanceof TorBoxError && error.status === 409) throw new TorBoxError('Fora do cache do TorBox.', 'not-cached', 409);
       throw error;

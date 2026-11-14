@@ -1,10 +1,10 @@
 import { parseId, type ParsedId } from './ids.js';
 import { ptReady, resolveQuery } from './meta.js';
 import { CHECK_WINDOW, finalize, rankAll } from './rank.js';
-import { toStream, type CacheMark } from './format.js';
+import { accountNote, toStream, type CacheMark } from './format.js';
 import { pickFile, type Want } from './episode-file.js';
 import { describeFailure } from './failure.js';
-import { TorBoxError, type TorBox } from './torbox.js';
+import { TorBoxError, findInAccount, type TorBox } from './torbox.js';
 import type { PlayClaim, Tokens } from './tokens.js';
 import type { Candidate, Query } from './types.js';
 import type { SearchResult, SourceReport } from './search.js';
@@ -14,6 +14,10 @@ export interface TorBoxDeps {
   tokens: Tokens;
   /** ATLAS_PREPARE=1 */
   prepare?: boolean;
+  /** Frente Y: limite de downloads fora do cache ativos (ATLAS_PREPARE_LIMIT, padrão 2). */
+  prepareLimit?: number;
+  /** Frente Y: anota hash + id do que foi mandado baixar (nunca apaga). */
+  onPrepared?: (entry: { hash: string; torrentId?: number; at: number }) => void;
 }
 
 export interface Deps {
@@ -26,6 +30,10 @@ export interface Deps {
   publicUrl?: string;
   /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */
   accessKey?: string;
+  /** Instância de teste (frente Y): nome e id próprios no manifest, para o Nuvio não confundir com a da 7100. */
+  label?: string;
+  /** Aviso em vídeo no lugar do 503/404. DESLIGADO por padrão: no Nuvio real o vídeo de 12 s chegou ao fim, marcou o episódio como assistido e ofereceu o próximo (14/11). */
+  noticeVideo?: boolean;
   /** Espera o título PT que o TMDB ainda vai entregar (frente Q). Padrão: `ptReady` do meta.ts. */
   ptReady?: (q: Query) => Promise<void>;
   /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */
@@ -40,24 +48,32 @@ const CHECK_MS = 2500;
 const CHECK_RESERVE_MS = 1500;
 const MARGIN_MS = 200;
 
-interface Marks { marks: Map<string, CacheMark>; ms: number; error?: string }
+interface Marks { marks: Map<string, CacheMark>; ms: number; error?: string; notes?: Map<string, string> }
 
 /** Anime achado pela consulta IMDb (fonte brasileira): o arquivo do pacote é o da temporada/episódio do IMDb ("2x01"). */
 const queryOf = (c: Candidate, q: Query): Query => (c.via === 'imdb' && q.asImdb ? q.asImdb : q);
 
 /** SÓ LEITURA no TorBox: marca o que já está em cache e confirma o episódio nos arquivos. Falha = sem marca, com rótulo no log. */
-async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, budgetMs: number): Promise<Marks> {
+async function cacheMarks(torbox: TorBox, candidates: Candidate[], q: Query, budgetMs: number, prepare = false): Promise<Marks> {
   const marks = new Map<string, CacheMark>();
   const t0 = Date.now();
   if (!candidates.length) return { marks, ms: 0 };
   try {
-    const cached = await torbox.cached(candidates.map(c => c.hash), { signal: AbortSignal.timeout(budgetMs) });
+    const signal = AbortSignal.timeout(budgetMs);
+    // A conta (mylist) vai junto, só leitura: o ⏳ diz se já está baixando. Falha dela não derruba as marcas.
+    const cached = await torbox.cached(candidates.map(c => c.hash), { signal });
+    const account = candidates.some(c => !cached.has(c.hash)) ? await torbox.account({ signal }).catch(() => undefined) : undefined;
+    const notes = new Map<string, string>();
     for (const c of candidates) {
       const entry = cached.get(c.hash);
       const want = wantOf(c, q);
       marks.set(c.hash, !entry ? 'uncached' : pickFile(entry.files, want) ? 'cached' : 'missing-episode');
+      if (!entry) {
+        const note = accountNote(account ? findInAccount(account, c.hash) : undefined, prepare);
+        if (note) notes.set(c.hash, note);
+      }
     }
-    return { marks, ms: Date.now() - t0 };
+    return { marks, ms: Date.now() - t0, notes };
   } catch (error) {
     // o TorBox falhou: a lista sai igual, só sem as marcas. O motivo (rótulo, nunca mensagem) vai para o log.
     return { marks, ms: Date.now() - t0, error: error instanceof TorBoxError ? error.reason : describeFailure(error) };
@@ -162,7 +178,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   const why = anyOk ? '' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
 
   const marks: Marks = useTorbox
-    ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)))
+    ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)), !!deps.torbox!.prepare)
     : { marks: new Map(), ms: 0 };
   // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
   // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).
@@ -177,7 +193,8 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   deps.onLog?.(log);
   const streams = !useTorbox ? candidates.map(c => toStream(c)) : candidates.map(c => {
     const cache = marks.marks.get(c.hash);
-    return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}) });
+    const note = marks.notes?.get(c.hash);
+    return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}), ...(note ? { note } : {}) });
   });
   const ptUsed = query.type === 'anime' ? query.asImdb?.altTitles : query.altTitles;
   const empty = candidates.length ? undefined

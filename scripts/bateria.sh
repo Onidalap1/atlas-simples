@@ -19,7 +19,7 @@ trap parar EXIT
 
 mkdir -p bateria
 # Saída redirecionada: o iniciar.sh não imprime os links com a chave quando não há terminal.
-env -u ATLAS_PREPARE PORT="$PORTA" ./scripts/iniciar.sh > bateria/servidor.log 2>&1 &
+ATLAS_PREPARE=0 PORT="$PORTA" ./scripts/iniciar.sh > bateria/servidor.log 2>&1 &
 SERVIDOR=$!
 for _ in $(seq 1 60); do
   curl -sf -m 1 "http://127.0.0.1:$PORTA/health" > /dev/null 2>&1 && break
