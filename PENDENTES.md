@@ -105,6 +105,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 🔶 Sobra: subtítulo de outra entrada do Kitsu sem marca ("One Piece - Barto no Himitsu no Heya", "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen"); pacote de anime sem SxxEyy segue com o número do Kitsu no `/play`.
 - ✅ 14/11: no `main`, 7100 reiniciada e conferida pela mestre. Falta tocar no Nuvio (usuário).
 
+## Frente O — bateria de busca (qualidade dos resultados) — aprovada 14/11
+- 👤 14/11 (perguntado pela mestre): **aprovado** o plano da bateria: lista fixa (~40 títulos: séries, filmes BR/título PT, anime dublado antigo e novo, lançamentos), medindo por título nº de resultados, áudio PT, ⚡, episódio certo pela lista de arquivos do TorBox (só leitura), tempo e fonte; boletim comparado com a rodada anterior (melhorou/piorou/sem PT) → lista "o que melhorar"; simulador do NuvioOS só no fim com 3–4 títulos. Palavras do usuário: "se o objetivo final for sempre melhroar com o erro anterior ta otimo aprovo sim".
+- 👤 Na 1ª rodada, amostra de ~10 resultados para o usuário confirmar o áudio no ouvido (calibra a confiança no boletim). Roda sob pedido; agendado fica para depois.
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
