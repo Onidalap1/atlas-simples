@@ -49,3 +49,6 @@ Uma linha em [`bateria/titulos.json`](../bateria/titulos.json): `id` do Stremio 
 
 ## 2ª rodada — 2026-11-14-0103 (frente P; boletim: [`bateria/rodadas/2026-11-14-0103.md`](../bateria/rodadas/2026-11-14-0103.md))
 Depois da correção de "episódio errado". Episódio do 1º PT: ✅ 44 (antes 40) · ❌ 0 (antes 5). PT 51/57 (=). Mediana 4,5 s (antes 4,7). Os ↔️ "menos áudio PT" são os resultados errados que saíram (Simpsons 5 → 2, Casa do Dragão 12 → 8…); Dark 1x1 caiu para 0 (era outra obra). ⚠️ só de tempo (The Office, Lilo & Stitch: Comando/ApiBay mais lentos); repetidos à parte com `--so` (rodada parcial não gravada no Git): "=" e "✅".
+
+## 3ª rodada — 2026-11-14-0208 (frente Q; boletim: [`bateria/rodadas/2026-11-14-0208.md`](../bateria/rodadas/2026-11-14-0208.md))
+Depois da correção de "títulos sem PT". PT na 1ª **53/57** (antes 51), com cache **55/57**; episódio do 1º PT ✅ 49 (antes 44) · ❌ 0. Ganharam PT: Cidade de Deus, Interestelar, Pecadores, Wandinha 2x1; Attack on Titan agora com o episódio certo. ⚠️ Mediana 4,5 → 5,7 s (Comando mais lento na hora + mais posts abertos + 2º pedido ao TMDB). Dark 1x1 e Dragon Ball Z ep 1: a fonte não tem. Uma rodada seguinte (0218) ficou fora do Git: o Comando estava quase em TIMEOUT (15 s) o tempo todo. Detalhes em `ESTADO.md` "Frente Q".

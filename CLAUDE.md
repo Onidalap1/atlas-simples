@@ -77,3 +77,6 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Título de UMA palavra ("Dark") casava como prefixo de outra obra ("DARK MOON…"): depois dele só vale marca de release (`contains` em `match.ts`; lista `RELEASE_TAG`).
 - `dn` do Comando pode vir com entidade HTML ("24&ordf; Temporada"): decodificar antes de ler temporada.
 - A pasta raiz do torrent é o nome do release: não use para Extras/ano (`relativeTo` em `episode-file.ts`). Coleção de filmes: arquivo pelo ano pedido (`Want.year`), nunca o maior.
+- TMDB lento (frente Q): o pedido segue em segundo plano (8 s), a consulta espera só 1,5 s e marca `ptMissing`; a chave do cache da busca inclui o título PT e o handler refaz a busca quando ele chega. Nunca cachear por 10 min um resultado buscado sem o título PT.
+- Título PT de uma palavra ("Interestelar", "Pecadores", "Wandinha") é válido com 6+ letras; só casa com marca de release logo depois e, no filme, com o ano escrito (±1). pt-BR do TMDB igual ao original ("Attack on Titan"): usar os alternativos do Brasil ("Ataque dos Titãs").
+- O ano do Cinemeta pode ser o da estreia nos EUA (Cidade de Deus = 2004; o filme é de 2002): o ano do TMDB vai em `altYears` e todo filtro de ano usa `yearsOf`/`nearYear` (`match.ts`). RedeTorrents traz o ano no JSON-LD, não no nome: `withYear`.

@@ -126,6 +126,11 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - Sobra (🔶): coleção sem ano nos nomes dos arquivos e anime de 2ª temporada numerado em absoluto sem deslocamento conhecido ("Frieren 2nd Season - 29").
 - Dark 1x1 ficou sem resultado (os 7 de antes eram "DARK MOON", outra obra): entra na frente "sem áudio PT".
 
+## Frente Q — títulos sem PT (bateria 0103) — ✅ 14/11 (branch; ver `ESTADO.md` "Frente Q")
+- 👤 14/11 (via mestre): "Títulos sem PT" agora; sempre melhorar a partir do erro da rodada anterior.
+- ✅ TMDB lento, Interestelar, Pecadores, Wandinha, Cidade de Deus, Attack on Titan: corrigidos no addon. ⛔ Dark 1x1 e Dragon Ball Z ep 1: a fonte não tem (não é bug).
+- ⚠️ Falta: repetir a bateria com o Comando normal (a 0218 ficou fora: Comando em TIMEOUT) e conferir o tempo da 1ª consulta (mediana 4,5 → 5,7 s na 0208).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
