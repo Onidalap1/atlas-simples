@@ -175,6 +175,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 14/11: **"Dual Áudio" de site BR sem prova no arquivo: manter como está.** Ideia do usuário: fazer como o TheRARBG (lê o MediaInfo da página de detalhe, `therarbg.ts:85`) e procurar prova de idioma na página inteira das outras fontes (hoje só TheRARBG e Aniraws leem além do nome; Comando/RedeTorrents/Baixe abrem o post mas usam só título e `dn`). Medir antes o custo em tempo (abrir mais páginas) e o ganho (falsos PT a menos, PT novos).
 
 ## Frente W — lista: ⚡ primeiro, repetidas agrupadas, legenda PT em filme/série — em andamento (sessão `frente-w-lista`)
+- 👤 14/11 (perguntado por esta sessão, com os dados da bateria 0825: 108 de 295 resultados repetiam grupo): **2 versões por grupo** (mesma fonte + resolução + pacote/avulso + dublado/legendado); recomendação era 1.
+- 👤 14/11: ordem = **⚡ dublado → ⚡ legendado → ⏳/⚠️ dublado → ⏳/⚠️ legendado** (o que toca primeiro).
+- 👤 14/11: legendado de filme/série entra **no mesmo limite de 12**.
 - 👤 14/11 (pergunta da mestre): próxima frente = a lista (três respostas dos Objetivos juntas: versões repetidas; não toca marcado no fim; legenda PT abaixo do dublado em filme/série). Depois: prova pela página/MediaInfo em todas as fontes (ler trilhas do arquivo pelo TorBox exigiria adicionar à conta na busca: proibido).
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
