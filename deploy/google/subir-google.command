@@ -29,6 +29,8 @@ sim() { local r; printf '%s [%s] ' "$1" "${2:-s/n}"; read -r r; r="${r:-$3}"; [[
 le() { sed -n "s/^$1=//p" "$ESTADO" | tail -1; }
 grava() { grep -v "^$1=" "$ESTADO" > "$ESTADO.tmp" || true; echo "$1=$2" >> "$ESTADO.tmp"; mv "$ESTADO.tmp" "$ESTADO"; }
 vazio() { [ -z "$1" ] || [ "$1" = "null" ]; }
+# O Google às vezes responde 429 ("Quota exceeded … per minute") à cota compartilhada do gcloud: espera e repete.
+de_novo() { local i; for i in 1 2 3 4 5 6; do "$@" && return 0; echo "Google ocupado; tento de novo em 30 s ($i/6)…"; sleep 30; done; return 1; }
 
 # ---------------------------------------------------------------- 1. ferramentas
 passo "Ferramentas (gcloud, gh)"
@@ -69,8 +71,8 @@ if vazio "$P"; then
   gcloud projects create "$P" --name="Atlas Simples" --quiet
   grava PROJETO "$P"
 fi
-gcloud billing projects link "$P" --billing-account="$CONTA_FAT" --quiet >/dev/null
-gcloud services enable compute.googleapis.com billingbudgets.googleapis.com --project "$P" --quiet
+de_novo gcloud billing projects link "$P" --billing-account="$CONTA_FAT" --quiet >/dev/null
+de_novo gcloud services enable compute.googleapis.com billingbudgets.googleapis.com --project "$P" --quiet
 echo "projeto $P"
 
 # ---------------------------------------------------------------- 4. alerta de orçamento
@@ -89,12 +91,12 @@ else echo "já existe"; fi
 # ---------------------------------------------------------------- 5. firewall e VM
 passo "Firewall (80/443; o 22 já vem aberto na rede padrão)"
 gcloud compute firewall-rules describe atlas-web --project "$P" >/dev/null 2>&1 \
-  || gcloud compute firewall-rules create atlas-web --project "$P" --network default \
+  || de_novo gcloud compute firewall-rules create atlas-web --project "$P" --network default \
        --allow tcp:80,tcp:443 --target-tags atlas --quiet >/dev/null
 passo "VM e2-micro ($ZONA)"
 [ -f "$CHAVE_SSH" ] || ssh-keygen -q -t ed25519 -N '' -C atlas-google -f "$CHAVE_SSH"
 if ! gcloud compute instances describe atlas --zone "$ZONA" --project "$P" >/dev/null 2>&1; then
-  gcloud compute instances create atlas --project "$P" --zone "$ZONA" --machine-type e2-micro \
+  de_novo gcloud compute instances create atlas --project "$P" --zone "$ZONA" --machine-type e2-micro \
     --image-family ubuntu-2404-lts-amd64 --image-project ubuntu-os-cloud \
     --boot-disk-size 30GB --boot-disk-type pd-standard --tags atlas \
     --metadata-from-file ssh-keys=<(printf 'ubuntu:%s\n' "$(cat "$CHAVE_SSH.pub")") --quiet
