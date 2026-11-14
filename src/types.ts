@@ -13,6 +13,11 @@ export interface Query {
    * (`titleMatches`, mesma regra de temporada); o Aniraws busca por eles. Ninguém mais busca por eles.
    */
   aliases?: string[];
+  /**
+   * O TMDB não respondeu dentro da espera: a consulta seguiu sem o título PT, que completa em segundo plano
+   * (frente Q). A busca guarda esse resultado por pouco tempo e o handler refaz a busca quando o título chega.
+   */
+  ptMissing?: true;
   year?: number;
   season?: number;
   episode?: number;

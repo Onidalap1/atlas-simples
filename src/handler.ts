@@ -1,5 +1,5 @@
 import { parseId, type ParsedId } from './ids.js';
-import { resolveQuery } from './meta.js';
+import { ptReady, resolveQuery } from './meta.js';
 import { rank } from './rank.js';
 import { toStream, type CacheMark } from './format.js';
 import { pickFile, type Want } from './episode-file.js';
@@ -26,6 +26,8 @@ export interface Deps {
   publicUrl?: string;
   /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */
   accessKey?: string;
+  /** Espera o título PT que o TMDB ainda vai entregar (frente Q). Padrão: `ptReady` do meta.ts. */
+  ptReady?: (q: Query) => Promise<void>;
   /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */
   subtitles?: (type: string, rawId: string, rawExtras?: string) => Promise<{ subtitles: { id: string; url: string; lang: string }[] }>;
 }
@@ -103,6 +105,20 @@ export interface StreamReport {
 }
 type Stream = ReturnType<typeof toStream>;
 
+/**
+ * TMDB lento (frente Q): quando o título PT chega depois, refaz a busca com ele em segundo plano. O resultado vai
+ * para o cache (a chave da busca inclui o título PT), e a próxima abertura já sai completa. Nunca lança.
+ */
+function completeWithPt(type: string, id: ParsedId, label: string, query: Query, deps: Deps) {
+  void (async () => {
+    await (deps.ptReady ?? ptReady)(query);
+    const q = await (deps.resolve ?? resolveQuery)(type, id, AbortSignal.timeout(META_MS));
+    if (!q || (!q.altTitles?.length && !q.asImdb?.altTitles?.length)) return;
+    const r = await deps.search(q);
+    deps.onLog?.(`${label} título PT chegou depois: busca refeita em segundo plano (${r.releases.length} releases${r.complete ? '' : ', completa o cache'})`);
+  })().catch(() => undefined);
+}
+
 /** id do Stremio -> lista de streams. `origin` é o endereço pelo qual o cliente chegou (para montar o /play). */
 export async function handleStream(type: string, rawId: string, deps: Deps, origin = deps.publicUrl) {
   return { streams: (await runStream(type, rawId, deps, origin)).streams };
@@ -134,6 +150,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
       `${label} -> 0 streams: metadados:SEM_TITULO ${elapsed()}ms (sem título, nada buscado)`);
   }
   const metaMs = elapsed();
+  if (query.ptMissing || query.asImdb?.ptMissing) completeWithPt(type, id, label, query, deps);
 
   const useTorbox = deps.torbox && origin;
   const searchBudget = TOTAL_MS - metaMs - MARGIN_MS - (useTorbox ? CHECK_RESERVE_MS : 0);
