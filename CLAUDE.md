@@ -76,4 +76,5 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Baixe Torrent: o "Título original" de anime vem em japonês (呪術廻戦): não serve para reprovar o post.
 - Título de UMA palavra ("Dark") casava como prefixo de outra obra ("DARK MOON…"): depois dele só vale marca de release (`contains` em `match.ts`; lista `RELEASE_TAG`).
 - `dn` do Comando pode vir com entidade HTML ("24&ordf; Temporada"): decodificar antes de ler temporada.
+- Post "Dual Áudio" de fonte BR pode ter arquivo YTS/ENG.LATINO (Thunderbolts* no Comando): o `dn` nega o PT do post (`fileDeniesPt`, `Release.file`); YTS só é PT com "Nacional".
 - A pasta raiz do torrent é o nome do release: não use para Extras/ano (`relativeTo` em `episode-file.ts`). Coleção de filmes: arquivo pelo ano pedido (`Want.year`), nunca o maior.

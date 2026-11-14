@@ -25,6 +25,33 @@ export function detectLanguage(title: string, origin: Origin = 'internacional'):
   return { audioPt, subPt };
 }
 
+// Nome do ARQUIVO (dn do magnet): marca explícita de português nele.
+const FILE_PT = /\b(?:pt[ -]?br|ptbr|por|portugu[eê]s|portuguese|brazilian|dublad[oa]s?|dublagem|nacional)\b/;
+// Idiomas de áudio que não são português nem inglês (o par de um "dual" que não é PT).
+const FILE_OTHER = /\b(?:jap|jpn|kor|spa|esp|lat|fre|fra|ger|ita|rus|chi|hin|tam|tel|japanese|korean|spanish|latino|castellano|french|german|italian|russian|chinese|hindi|tamil|telugu|espanhol|japon[eê]s|franc[eê]s|alem[aã]o|italiano)\b/;
+const FILE_ENG = /\b(?:eng|english|ingl[eê]s)\b/;
+// Grupos que publicam só o áudio original do filme (YTS/YIFY): português só em filme nacional.
+const ORIGINAL_ONLY = /\b(?:yts|yify)\b/;
+// O nome da obra vem antes do ano/temporada/resolução: "Johnny English 2003" não diz idioma nenhum.
+const NAME_END = /\b(?:(?:19|20)\d{2}|s\d{1,2}(?:e\d{1,3})?|\d{3,4}p|4k)\b/;
+
+/**
+ * O nome do arquivo NEGA o áudio português que o post/rótulo prometia? (frente R: post "Dual Áudio" do
+ * Comando com arquivos YTS e ENG.LATINO.) Marca PT explícita no arquivo sempre vale (nunca nega).
+ * Nega quando o arquivo lista idiomas sem português (LATINO, SPA, HINDI…; inglês só sem "dual", porque
+ * em fonte brasileira "DUAL.ENG" é PT + inglês) ou é de grupo só com o áudio original (YTS/YIFY), salvo
+ * "Nacional" no contexto (post/rótulo: filme brasileiro, o original é português). Sem marca, não nega.
+ */
+export function fileDeniesPt(file: string, context = ''): boolean {
+  const t = file.toLowerCase().replace(/[._()[\]]+/g, ' ');
+  if (FILE_PT.test(t)) return false;
+  const at = t.search(NAME_END);
+  const tail = at > 0 ? t.slice(at) : t;
+  const dual = /\bdual\b/.test(tail);
+  if (FILE_OTHER.test(tail) || (!dual && FILE_ENG.test(tail))) return true;
+  return ORIGINAL_ONLY.test(t) && !/\bnacional\b/i.test(context);
+}
+
 export function detectResolution(title: string): string | undefined {
   const m = /\b(2160p|4k|1080p|720p|480p)\b/i.exec(title);
   return m ? m[1]!.toLowerCase().replace('4k', '2160p') : undefined;

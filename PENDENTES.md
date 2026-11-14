@@ -120,6 +120,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - Próximo achado vindo da amostra (prioridade alta): **TMDB lento → título PT some → filme brasileiro/título PT vira 0 e fica no cache**. Ideias para a frente: dar mais tempo ao TMDB ou buscar sem ele e completar depois; não cachear o vazio quando o título PT faltou; a bateria marcar "sem título PT".
 - Próximas frentes sugeridas pela 1ª rodada (ordem do boletim): obra errada (Dark 1x1 → "DARK MOON", Aniraws) · sem PT (Cidade de Deus com 0 releases, ano 2004 do Cinemeta; Interestelar; Pecadores; Wandinha 2x1; DBZ; AoT) · filme dentro de coleção sem arquivo identificado · pacotes de série sem o episódio (Simpsons 1ª–26ª, Shippuden ep 33) · Comando lento (~5 s).
 
+## Frente R — idioma pelo nome do arquivo (dn) — ✅ 14/11 (branch `claude/elegant-yalow-776310`)
+- ✅ Post "Dual Áudio" das fontes brasileiras não vale para arquivo YTS/YIFY ou com idiomas sem PT (ENG.LATINO, KOREAN…). Bateria `2026-11-14-0151` → `0156`: 12 falsos PT do Comando saíram, nenhum legítimo. Ver `ESTADO.md` "Frente R".
+- Falta: mestre juntar e reiniciar a 7100; o usuário pode reabrir Thunderbolts* no Nuvio (deve sobrar só o que tem PT no arquivo ou sem marca).
+
 ## Frente P — episódio errado (1ª rodada da bateria) — ✅ 14/11
 - 👤 14/11 (via mestre): entre as frentes do boletim, **"Episódio errado" primeiro**; objetivo: sempre melhorar a partir do erro da rodada anterior.
 - ✅ 2ª rodada `2026-11-14-0103`: episódio do 1º PT ❌ 5 → 0, ✅ 40 → 44, nenhuma piora de resultado (2 ⚠️ só de tempo da rede, repetidos à parte sem piora). Ver `ESTADO.md` "Frente P".

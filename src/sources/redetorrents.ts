@@ -144,7 +144,7 @@ export function parsePost(html: string, post: Pick<PostLink, 'url' | 'title'>): 
     const file = dn ? cleanDn(dn) : '';
     const detail = [label, file].filter(Boolean).join(' · ') || undefined;
     const title = LANG_WORD.test(label) ? tidy(bareTitle.replace(LANG_WORDS, ' ')) : bareTitle;
-    out.push({ title, ...(detail ? { detail } : {}), hash, magnet, source: 'RedeTorrents', origin: 'brasileira', ...(sizeBytes ? { sizeBytes } : {}) });
+    out.push({ title, ...(detail ? { detail } : {}), ...(file ? { file } : {}), hash, magnet, source: 'RedeTorrents', origin: 'brasileira', ...(sizeBytes ? { sizeBytes } : {}) });
   });
   return out;
 }

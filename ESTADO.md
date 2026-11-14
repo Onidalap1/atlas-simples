@@ -268,8 +268,16 @@ Corrigido a partir da 1ª rodada da bateria, com a lista **real** de arquivos do
 
 - ✅ **Mestre, 7100 (14/11 ~05h10):** frente P no `main`; 7100 e 7120 reiniciadas. Simpsons 5x1 2 · Poderoso Chefão 6 · Dark 1x1 0 (o falso "Dark Moon" saiu; Dark não tem release PT nas fontes) · BB 2x3 3; chave 0 vez no log. Bateria `2026-11-14-0103`: episódio do 1º PT ❌ 5 → 0, ✅ 40 → 44; ⚠️ só tempo (The Office, Lilo & Stitch).
 
-## Ponto de parada (14/11/2026 ~05h30, sessão mestre)
-Frentes A–P no `main` (O = bateria + amostra ouvida; P = episódio errado). ✅ 371+ testes. 7100 (real) e 7120 (teste) rodando. 👤 Amostra: 6/6 que tocaram tinham PT, mas os prints mostraram arquivos "Dual" do Comando sem PT (YTS, ENG.LATINO): **bug de idioma pelo `dn`**. **Em andamento:** frente Q (títulos sem PT, incl. TMDB lento → título PT some e o vazio fica no cache). **Próximo:** frente do idioma pelo `dn` do Comando.
+## Idioma pelo arquivo — frente R (14/11/2026, branch `claude/elegant-yalow-776310`)
+Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudio 5.1 BluRay 720p | 1080p | 4K" com arquivos (`dn`) YTS e ENG.LATINO, todos "🇧🇷 Áudio PT". Teste vermelho com os `dn` reais (`test/idioma-arquivo.test.ts`), depois verde.
+- `fileDeniesPt` (`language.ts`): em **fonte brasileira**, o nome do arquivo (`dn`) ou o rótulo do magnet **nega** o "Dual Áudio" do post quando lista idiomas sem português (LATINO, SPA, HINDI, KOREAN…; ENG só sem "DUAL", porque "DUAL.ENG" em fonte BR é PT + inglês) ou é YTS/YIFY (só o áudio original), salvo "Nacional" no post/rótulo (filme brasileiro). Marca PT explícita no arquivo (DUBLADO, PT-BR, POR, Portuguese, NACIONAL) sempre vale; arquivo sem marca nenhuma segue o post. O nome da obra (antes do ano/SxxEyy/resolução) não conta ("Johnny English 2003").
+- `rank.ts` aplica a `detail` e ao novo `Release.file` (dn), e nesse caso o indício da página (`hints`) também não soma. RedeTorrents e Baixe Torrent passam o `dn` em `file` (na Rede o rótulo "Dublado" não mascara um arquivo ENG.LATINO).
+- ✅ Bateria antes `2026-11-14-0151` → depois `2026-11-14-0156`. **Saíram 12 falsos PT, todos do Comando**: Thunderbolts* 3 (YTS.MX, 2× ENG.LATINO BEN.THE.MEN) · Como Treinar o Seu Dragão 3 (2× YTS.MX, ENG.LATINO.HINDI) · Lilo & Stitch 1 (YTS.MX) · F1 1 (YTS.MX) · Jurassic World: Recomeço 1 (YTS.MX) · La Casa de Papel 1x1 3 (`Money.Heist.Korea…KOREAN…SMURF`, outra obra e coreano). Nenhum legítimo sumiu; nada da RedeTorrents/Baixe caiu. Episódio do 1º PT ✅ 44 = · ❌ 0 =.
+- Os 2 ⚠️ da rodada são rede, conferidos com `--so` (parcial, fora do Git): Game of Thrones 1x2 teve metadados `TIMEOUT` na 1ª consulta (repetição: 7 PT); Central do Brasil teve TMDB 1501 ms (sem título PT a Rede achou 0: frente Q); na repetição 3 PT, com o YTS "NACIONAL" mantido.
+- 🔶 Sobras: grupos só-inglês além de YTS/YIFY não estão na lista (de propósito, curta); arquivo sem marca nenhuma num post "Dual" continua PT pelo post (o usuário ouviu PT em 6/6, mas não prova todos). Não testado tocando.
+
+## Ponto de parada (14/11/2026 ~07h, sessão da frente R)
+Frente R feita na branch `claude/elegant-yalow-776310` (arquivo YTS/ENG.LATINO não herda o "Dual Áudio" do post; 12 falsos PT saíram, nenhum legítimo): falta a mestre juntar no `main` e reiniciar a 7100. Frente Q (títulos sem PT / TMDB lento) segue em paralelo.
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶
