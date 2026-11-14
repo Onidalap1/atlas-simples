@@ -27,7 +27,7 @@ describe('host recuperado por DoH fica lembrado além do TTL', () => {
       await net.fetch(uri);
       expect(normal).toHaveBeenCalledTimes(1);
       expect(resolve).toHaveBeenCalledTimes(2); // o endereço é renovado pelo TTL
-      now += 31 * 60_000; // muito tempo sem uso: volta a tentar o DNS da rede primeiro
+      now += 24 * 60 * 60_000 + 1; // 24 h sem uso (👤 14/11; antes 30 min): volta a tentar o DNS da rede primeiro
       await net.fetch(uri);
       expect(normal).toHaveBeenCalledTimes(2);
     } finally { await net.close(); }
@@ -41,14 +41,19 @@ describe('host recuperado por DoH fica lembrado além do TTL', () => {
       return { addresses: ['104.21.76.220'], ttl: 30, provider: 'falso' };
     });
     let dnsOk = false;
+    let ipOk = true;
     const f = vi.fn(async (_i: unknown, init?: Init) => {
       if (!init?.dispatcher && !dnsOk) throw dnsError();
+      if (init?.dispatcher && !ipOk) throw new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNREFUSED' }) });
       return new Response(init?.dispatcher ? 'ip' : 'normal');
     });
     const net = createSourceNetwork({ resolve, now: () => now, fetch: f as typeof fetch });
     try {
       expect(await (await net.fetch(uri)).text()).toBe('ip');
       now += 60_000; doh = false; dnsOk = true;
+      // Frente U: o IP antigo ainda responde → é usado (a renovação falha em segundo plano, sem atrasar).
+      expect(await (await net.fetch(uri)).text()).toBe('ip');
+      ipOk = false; // o IP antigo saiu do ar e o DoH segue fora: tenta o DNS normal
       expect(await (await net.fetch(uri)).text()).toBe('normal');
     } finally { await net.close(); }
   });

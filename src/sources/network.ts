@@ -1,3 +1,4 @@
+import { lookup as systemDns } from 'node:dns';
 import { isIP, type LookupFunction } from 'node:net';
 import { Agent } from 'undici';
 
@@ -36,10 +37,20 @@ interface Options {
 const NEVER = /(^|\.)torbox\.app$/i;
 const RESET_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
 /**
- * Host que já precisou de DoH fica lembrado por 30 min desde o último uso (não só pelo TTL do DNS):
- * medido na rede do usuário, o getaddrinfo às vezes leva ~3 s só para dizer ENOTFOUND.
+ * Host que já precisou de DoH fica lembrado por 24 h desde o último uso (👤 14/11; antes 30 min), não só pelo TTL:
+ * medido na rede do usuário, o getaddrinfo às vezes leva ~3 s só para dizer ENOTFOUND, e depois de ~47 min parado
+ * todas as fontes voltaram a pagar a sondagem (1ª busca 6,9 s). Dentro da janela, com o TTL vencido, a busca usa o
+ * IP antigo e renova em segundo plano (uma consulta por host). Nada roda sem busca: parado, zero tráfego.
  */
-const KNOWN_MS = 30 * 60_000;
+const KNOWN_MS = 24 * 60 * 60_000;
+/** Erros de conexão que podem significar "o IP antigo saiu do ar": aí vale esperar o endereço novo e tentar uma vez. */
+const STALE_CODES = new Set(['ECONNREFUSED', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT', 'ERR_TLS_CERT_ALTNAME_INVALID']);
+function connectFailure(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== 'object' || depth > 4) return false;
+  const e = error as { code?: unknown; cause?: unknown; errors?: unknown[] };
+  if (typeof e.code === 'string' && STALE_CODES.has(e.code)) return true;
+  return connectFailure(e.cause, depth + 1) || (Array.isArray(e.errors) && e.errors.some(x => connectFailure(x, depth + 1)));
+}
 
 /** A conexão caiu antes da resposta (reset, socket fechado do outro lado)? Olha dentro de `cause` e de `errors`. */
 export function connectionReset(error: unknown, depth = 0): boolean {
@@ -100,10 +111,15 @@ export function createSourceNetwork(options: Options = {}) {
   const now = options.now ?? Date.now;
   const cache = new Map<string, DnsAnswer & { until: number }>();
   const pending = new Map<string, Promise<DnsAnswer>>();
+  const probing = new Map<string, Promise<'ok' | 'doh'>>();
   const recoveredUntil = new Map<string, number>();
   let bootstrap: Agent | undefined;
 
+  // Um redirecionamento seguido por este agente (v3-cinemeta → cinemeta-live, bateria 14/11) chega aqui com OUTRO nome:
+  // fora da lista (e TorBox sempre) vai ao DNS do sistema, nunca ao DoH.
+  const allowed = (hostname: string) => !NEVER.test(hostname) && (!options.hosts || options.hosts.includes(hostname));
   const lookup: LookupFunction = (hostname, settings, callback) => {
+    if (!allowed(hostname)) return systemDns(hostname, settings, callback);
     resolve(hostname).then(answer => {
       if (settings.family === 6) return callback(Object.assign(new Error('Sem IPv6 na recuperação.'), { code: 'ENOTFOUND' }), '');
       if (settings.all) callback(null, answer.addresses.map(address => ({ address, family: 4 })));
@@ -126,9 +142,11 @@ export function createSourceNetwork(options: Options = {}) {
         const url = new URL(`https://${r.host}${r.path}`);
         url.searchParams.set('name', hostname); url.searchParams.set('type', 'A');
         const init: RequestInit = { signal: AbortSignal.timeout(2500), headers: { Accept: 'application/dns-json' }, redirect: 'error' };
+        // Pelo IP oficial primeiro: o DNS do sistema pode estar lento para TUDO (log de 14/11), inclusive dns.google.
+        // Se o IP fixo não conectar (rede que o bloqueia), tenta pelo nome.
         let res: Response;
-        try { res = await request(url, init); }
-        catch (error) { if (!dnsFailure(error, r.host)) throw error; res = await request(url, { ...init, dispatcher: bootstrapAgent() } as RequestInit); }
+        try { res = await request(url, { ...init, dispatcher: bootstrapAgent() } as RequestInit); }
+        catch (error) { if (init.signal?.aborted) throw error; res = await request(url, { ...init, signal: AbortSignal.timeout(2500) }); }
         if (!res.ok) { await res.body?.cancel(); continue; }
         const data = await res.json() as { Status?: number; Answer?: { type?: number; data?: string; TTL?: number }[] };
         if (data.Status !== 0 || !Array.isArray(data.Answer)) continue;
@@ -142,9 +160,16 @@ export function createSourceNetwork(options: Options = {}) {
     throw new DnsRecoveryError();
   }
 
+  /** Host lembrado com TTL vencido: devolve o endereço antigo e renova em segundo plano (stale-while-revalidate). */
   function resolve(hostname: string): Promise<DnsAnswer> {
     const hit = cache.get(hostname);
     if (hit && hit.until > now()) return Promise.resolve(hit);
+    if (hit && (recoveredUntil.get(hostname) ?? 0) > now()) { void refresh(hostname).catch(() => {}); return Promise.resolve(hit); }
+    return refresh(hostname);
+  }
+
+  /** Uma consulta DoH por host de cada vez, juntando quem chegar enquanto ela roda. */
+  function refresh(hostname: string): Promise<DnsAnswer> {
     let job = pending.get(hostname);
     if (!job) {
       job = (options.resolve ?? queryDns)(hostname).then(answer => {
@@ -158,22 +183,28 @@ export function createSourceNetwork(options: Options = {}) {
   }
 
   /** 'ok' = siga o caminho normal; 'doh' = o DNS do sistema falhou ou está lento demais. */
-  async function probeSystem(hostname: string, signal?: AbortSignal | null): Promise<'ok' | 'doh'> {
-    if (!options.systemLookup) return 'ok';
-    const limit = options.slowDnsMs ?? 1000;
-    let timer: NodeJS.Timeout | undefined;
-    const slow = new Promise<'slow'>(done => { timer = setTimeout(done, limit, 'slow'); });
-    const probe = options.systemLookup(hostname).then(() => 'ok' as const, error => (dnsFailure(error, hostname) ? 'doh' as const : 'ok' as const));
-    try {
-      const result = await withAbort(Promise.race([probe, slow]), signal);
-      if (result === 'slow') { options.onSlowDns?.(hostname, limit); return 'doh'; }
-      return result;
-    } finally { clearTimeout(timer); }
+  // Uma sondagem por host de cada vez (o log de 14/11 tinha o mesmo aviso várias vezes por fonte, em paralelo).
+  function probeSystem(hostname: string, signal?: AbortSignal | null): Promise<'ok' | 'doh'> {
+    const lookupSystem = options.systemLookup;
+    if (!lookupSystem) return Promise.resolve('ok');
+    let job = probing.get(hostname);
+    if (!job) {
+      const limit = options.slowDnsMs ?? 1000;
+      let timer: NodeJS.Timeout | undefined;
+      const slow = new Promise<'slow'>(done => { timer = setTimeout(done, limit, 'slow'); });
+      const probe = lookupSystem(hostname).then(() => 'ok' as const, error => (dnsFailure(error, hostname) ? 'doh' as const : 'ok' as const));
+      job = Promise.race([probe, slow]).then(result => {
+        if (result === 'slow') { options.onSlowDns?.(hostname, limit); return 'doh' as const; }
+        return result;
+      }).finally(() => { clearTimeout(timer); probing.delete(hostname); });
+      probing.set(hostname, job);
+    }
+    return withAbort(job, signal);
   }
 
   const sourceFetch: Fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
-    if (url.protocol !== 'https:' || isIP(url.hostname) || NEVER.test(url.hostname) || (options.hosts && !options.hosts.includes(url.hostname))) return request(input, init);
+    if (url.protocol !== 'https:' || isIP(url.hostname) || !allowed(url.hostname)) return request(input, init);
     const known = (recoveredUntil.get(url.hostname) ?? 0) > now();
     // O caminho normal só é pulado se o host é conhecido ou o DNS do sistema falhou/está lento.
     const triedNormal = !known && await probeSystem(url.hostname, init?.signal) === 'ok';
@@ -183,6 +214,8 @@ export function createSourceNetwork(options: Options = {}) {
     }
     init?.signal?.throwIfAborted();
     let answer: DnsAnswer;
+    const cached = cache.get(url.hostname);
+    const stale = known && !!cached && cached.until <= now();
     try { answer = await withAbort(resolve(url.hostname), init?.signal); }
     catch (error) {
       // DoH fora do ar e o caminho normal foi pulado (host conhecido ou DNS lento): a rede pode responder, tenta.
@@ -196,6 +229,14 @@ export function createSourceNetwork(options: Options = {}) {
     const send = (dispatcher: Agent) => request(input, { ...init, dispatcher } as RequestInit);
     try { return await send(agent); }
     catch (error) {
+      if (stale && connectFailure(error)) {
+        // O IP antigo pode ter saído do ar: espera a renovação (já em andamento) e tenta uma vez pelo endereço novo.
+        const now0 = cache.get(url.hostname);
+        const fresh = now0 && now0.until > now() ? now0 : await withAbort(refresh(url.hostname), init?.signal).catch(() => undefined);
+        init?.signal?.throwIfAborted();
+        if (!fresh) { recoveredUntil.delete(url.hostname); return request(input, init); } // DoH fora do ar: a rede pode ter voltado
+        return send(agent);
+      }
       const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
       if (!connectionReset(error) || (method !== 'GET' && method !== 'HEAD')) throw error;
       // Reset antes da resposta: 1) conexão nova no mesmo IP (nada de socket reaproveitado); 2) o outro IP.
