@@ -136,3 +136,71 @@ describe('anime pelo IMDb: romaji do TMDB vira apelido', () => {
     expect(asked.some(p => p.includes('alternative_titles'))).toBe(false);
   });
 });
+
+/**
+ * Frente T, 3ª parte (👤 14/11 "faz a correção, para todos"): pelo IMDb o anime era série, e o legendado de fansub
+ * vem só com o número ("Shingeki no Kyojin - 01"): numa série esse episódio incerto some (AoT 1x1: 2 pelo IMDb, 5 pelo
+ * Kitsu; Demon Slayer 1x1: 2 e 12). O anime-kitsu dá, por episódio do IMDb, o `kitsu_id` e o `kitsuEpisode` (medido
+ * em 14/11 em 7 animes): o anime aberto pelo IMDb vira a consulta do Kitsu, a mesma de quem abre pelo catálogo de anime.
+ */
+describe('anime pelo IMDb segue o caminho do Kitsu', () => {
+  const imdb = (k: number) => `tt${String(9_300_000 + k)}`;
+  function fake(tt: string, opts: { animeKitsu?: 'ok' | 'fora' } = {}) {
+    const asked: string[] = [];
+    const f = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      asked.push(`${url.hostname}${url.pathname}`);
+      if (url.hostname === 'v3-cinemeta.strem.io') return Response.json({ meta: { name: 'Attack on Titan', year: '2013–2023', genres: ['Animation', 'Action'], country: 'Japan' } });
+      if (url.hostname === 'anime-kitsu.strem.fun' && url.pathname === `/meta/series/${tt}.json`) {
+        if (opts.animeKitsu === 'fora') return new Response('', { status: 503 });
+        return Response.json({ meta: { name: 'Attack on Titan', imdb_id: tt, videos: [
+          { season: 1, episode: 1, kitsu_id: '7442', kitsuEpisode: 1 },
+          { season: 4, episode: 17, kitsu_id: '44240', kitsuEpisode: 1 },
+        ] } });
+      }
+      if (url.hostname === 'anime-kitsu.strem.fun' && url.pathname === '/meta/anime/kitsu:7442.json') return Response.json({ meta: { name: 'Attack on Titan', year: '2013', type: 'series', aliases: ['Shingeki no Kyojin'],
+        videos: [{ episode: 1, imdb_id: tt, imdbSeason: 1, imdbEpisode: 1 }] } });
+      if (url.hostname === 'anime-kitsu.strem.fun' && url.pathname === '/meta/anime/kitsu:44240.json') return Response.json({ meta: { name: 'Shingeki no Kyojin: The Final Season Part 2', year: '2022', type: 'series', aliases: [],
+        videos: [{ episode: 1, imdb_id: tt, imdbSeason: 4, imdbEpisode: 17 }] } });
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    return { f, asked };
+  }
+
+  it('AoT 1x1 pelo IMDb = kitsu:7442 ep 1, com a consulta IMDb junto', async () => {
+    const tt = imdb(1);
+    const { f } = fake(tt);
+    const q = await resolveQuery('series', { kind: 'imdb', id: tt, season: 1, episode: 1 }, AbortSignal.timeout(2000), f, [500], undefined);
+    expect(q).toMatchObject({ type: 'anime', id: 'kitsu:7442', episode: 1, aliases: ['Shingeki no Kyojin'], asImdb: { type: 'series', id: tt, season: 1, episode: 1, anime: true } });
+    // e o legendado só com o número volta a aparecer
+    const sub = rel('[SubsPlease] Shingeki no Kyojin - 01 (1080p) [ABCD1234]', 9, { audioPt: false, subPt: true, source: 'page-label' });
+    expect(rank([sub], q).map(c => c.hash)).toEqual([H(9)]);
+  });
+
+  it('4x17 (Final Season Part 2 ep 1): a entrada certa do Kitsu, não a 1ª', async () => {
+    const tt = imdb(2);
+    const q = await resolveQuery('series', { kind: 'imdb', id: tt, season: 4, episode: 17 }, AbortSignal.timeout(2000), fake(tt).f, [500], undefined);
+    expect(q).toMatchObject({ type: 'anime', id: 'kitsu:44240', episode: 1, asImdb: { season: 4, episode: 17 } });
+  });
+
+  it('anime-kitsu fora do ar ou episódio sem par: segue como série (anime pelo IMDb, como antes)', async () => {
+    const tt = imdb(3);
+    const q = await resolveQuery('series', { kind: 'imdb', id: tt, season: 1, episode: 1 }, AbortSignal.timeout(2000), fake(tt, { animeKitsu: 'fora' }).f, [500], undefined);
+    expect(q).toMatchObject({ type: 'series', id: tt, season: 1, episode: 1, anime: true });
+    const tt2 = imdb(4);
+    const q2 = await resolveQuery('series', { kind: 'imdb', id: tt2, season: 2, episode: 9 }, AbortSignal.timeout(2000), fake(tt2).f, [500], undefined);
+    expect(q2).toMatchObject({ type: 'series', id: tt2, season: 2, episode: 9, anime: true });
+  });
+
+  it('série que não é anime nem pergunta ao anime-kitsu', async () => {
+    const asked: string[] = [];
+    const f = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      asked.push(url.hostname);
+      return Response.json({ meta: { name: 'Breaking Bad', genres: ['Crime'], country: 'United States' } });
+    }) as typeof fetch;
+    const q = await resolveQuery('series', { kind: 'imdb', id: imdb(5), season: 2, episode: 3 }, AbortSignal.timeout(2000), f, [500], undefined);
+    expect(q.type).toBe('series');
+    expect(asked).toEqual(['v3-cinemeta.strem.io']);
+  });
+});

@@ -271,7 +271,7 @@ export async function ptReady(q: Query): Promise<void> {
  * (anime/Kitsu: as fontes brasileiras recebem `asImdb`, a consulta IMDb que o Kitsu informa, com o pt-BR dela).
  * Falha do Cinemeta vira exceção com rótulo (describeFailure) e NUNCA vai para o cache; falha do TMDB não derruba nada.
  */
-export async function resolveQuery(type: string, id: ParsedId, signal: AbortSignal, f: Fetcher = metaFetch, attemptsMs = ATTEMPTS_MS, tmdb: TmdbOptions | undefined = tmdbDefault, opts: { romaji?: boolean } = {}): Promise<Query> {
+export async function resolveQuery(type: string, id: ParsedId, signal: AbortSignal, f: Fetcher = metaFetch, attemptsMs = ATTEMPTS_MS, tmdb: TmdbOptions | undefined = tmdbDefault, opts: { romaji?: boolean; viaKitsu?: boolean } = {}): Promise<Query> {
   const key = `${id.kind}:${id.id}`;
   const pt = id.kind === 'imdb' && tmdb ? ptTitles(id.id, type === 'movie' ? 'movie' : 'tv', tmdb) : Promise.resolve<PtResult>({ titles: [] });
   let hit = cache.get(key);
@@ -286,6 +286,11 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     cache.set(key, hit);
   }
   const title = hit.title;
+  // Anime pelo IMDb (frente T): a mesma consulta de quem abre pelo catálogo de anime (Kitsu), se o anime-kitsu der o par.
+  if (hit.anime && opts.viaKitsu !== false && id.kind === 'imdb' && id.season !== undefined && id.episode !== undefined) {
+    const viaKitsu = await animeViaKitsu(id.id, id.season, id.episode, signal, f, attemptsMs, tmdb);
+    if (viaKitsu) return viaKitsu;
+  }
   const ptResult = await pt;
   let altTitles = ptResult.titles.filter(t => usableAltTitle(t, title));
   let missing = ptResult.missing;
@@ -331,12 +336,50 @@ async function animeAsImdb(hit: { title: string; year?: number; aliases?: string
   if (m.kind === 'series' && !pair) return undefined;
   const t0 = Date.now();
   try {
-    const q = await resolveQuery(m.kind, { kind: 'imdb', id: m.id, ...(pair ? { season: pair[0], episode: pair[1] } : {}) }, signal, f, attemptsMs.slice(0, 1), tmdb, { romaji: false });
+    const q = await resolveQuery(m.kind, { kind: 'imdb', id: m.id, ...(pair ? { season: pair[0], episode: pair[1] } : {}) }, signal, f, attemptsMs.slice(0, 1), tmdb, { romaji: false, viaKitsu: false });
     const seen = new Set([normalize(q.title)]);
     const aliases = [hit.title, ...(hit.aliases ?? [])].filter(a => !seen.has(normalize(a)) && !!seen.add(normalize(a)) && usableAltTitle(a, q.title));
     return { ...q, ...(aliases.length ? { aliases } : {}), ...(m.kind === 'movie' && hit.year ? { year: hit.year } : {}) };
   } catch (error) {
     log?.(`metadados: anime→imdb:${describeFailure(error)} ${m.id} ${Date.now() - t0}ms`);
+    return undefined;
+  }
+}
+
+/** IMDb → Kitsu por episódio ("s:e" → [kitsu_id, kitsuEpisode]), lembrado por um dia. Falha não vai para o cache. */
+const kitsuOfImdb = new Map<string, { eps: Record<string, [string, number]>; at: number }>();
+
+/**
+ * Anime aberto pelo IMDb → a consulta do Kitsu (frente T, 👤 14/11 "para todos"). Pelo IMDb o anime é série, e o
+ * legendado de fansub vem só com o número ("Shingeki no Kyojin - 01"): numa série esse episódio incerto some (AoT
+ * 1x1: 2 pelo IMDb, 5 pelo Kitsu; Demon Slayer 1x1: 2 e 12). O anime-kitsu dá, por episódio do IMDb, o `kitsu_id`
+ * e o `kitsuEpisode` (medido em 14/11: AoT, Demon Slayer, Jujutsu S2, Frieren, Solo Leveling S2, One Piece,
+ * Apotecária S3). A consulta do Kitsu já leva a do IMDb em `asImdb` (fontes brasileiras, /play).
+ * Nunca lança: anime-kitsu fora, episódio sem par ou Kitsu falhando, segue a série do IMDb.
+ */
+async function animeViaKitsu(imdb: string, season: number, episode: number, signal: AbortSignal, f: Fetcher, attemptsMs: number[], tmdb: TmdbOptions | undefined): Promise<Query | undefined> {
+  const t0 = Date.now();
+  try {
+    let map = kitsuOfImdb.get(imdb);
+    if (!map || Date.now() - map.at > DAY) {
+      const meta = await fetchMeta(`https://anime-kitsu.strem.fun/meta/series/${imdb}.json`, signal, f, attemptsMs.slice(0, 1));
+      const videos = Array.isArray(meta.videos) ? (meta.videos as { season?: unknown; episode?: unknown; kitsu_id?: unknown; kitsuEpisode?: unknown }[]) : [];
+      const eps: Record<string, [string, number]> = {};
+      for (const v of videos) {
+        const s = Number(v.season), e = Number(v.episode), k = String(v.kitsu_id ?? ''), ke = Number(v.kitsuEpisode);
+        if (s > 0 && e > 0 && /^\d{1,8}$/.test(k) && ke > 0) eps[`${s}:${e}`] = [k, ke];
+      }
+      map = { eps, at: Date.now() };
+      kitsuOfImdb.set(imdb, map);
+    }
+    const pair = map.eps[`${season}:${episode}`];
+    if (!pair) return undefined;
+    const q = await resolveQuery('anime', { kind: 'kitsu', id: pair[0], episode: pair[1] }, signal, f, attemptsMs, tmdb);
+    // O Kitsu tem de devolver este mesmo episódio do IMDb; senão a consulta do IMDb é a certa.
+    if (q.asImdb?.id !== imdb || q.asImdb.season !== season || q.asImdb.episode !== episode) return undefined;
+    return q;
+  } catch (error) {
+    log?.(`metadados: imdb→kitsu:${describeFailure(error)} ${imdb} ${Date.now() - t0}ms`);
     return undefined;
   }
 }
