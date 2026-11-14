@@ -336,8 +336,8 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - **Achado na bateria:** o Cinemeta redireciona alguns pedidos para `cinemeta-live.strem.io`, e o agente do DoH resolvia esse nome por DoH sem ele estar na lista (já acontecia antes, quando o v3 era recuperado). Agora o `lookup` só usa DoH para nomes permitidos; fora da lista e TorBox → DNS do sistema (teste no mesmo arquivo). A bateria rodou antes dessa trava (só muda o nome redirecionado).
 
 ## Frente X — prova de idioma pela página (14/11/2026, branch `claude/frente-x-prova-f7b147`)
-- Medição (HTML real, só leitura, porta própria): Comando tem `Idioma:`/`Legenda:` no bloco "»INFORMAÇÕES«" (custo 0: o conteúdo já está em mãos); Baixe Torrent e RedeTorrents não têm (0/8); Knaben/ApiBay/Nyaa sem bloco, página extra ~1–2 s sem ganho. Detalhes em `PENDENTES.md` "Frente X".
-- Código: `pageLanguage` em `language.ts`; `parsePost` do Comando preenche `Release.hints` (`audioPt`, `subPt`, novo `audioOther`). Teste: `test/prova-pagina.test.ts` (2 páginas reais em `test/fixtures/comando-post-*`).
+- Medição (HTML real ao vivo, só leitura): Comando (`Idioma:`/`Legenda:`) e RedeTorrents (cartão "Idioma / Áudio", 12/12) têm bloco com custo 0; Nyaa tem `Audio:`/`Subtitles:` em ~7/10 páginas de release multi (~0,5 s, até 4 em paralelo); Baixe Torrent, Knaben e ApiBay não têm. Detalhes em `PENDENTES.md` "Frente X".
+- Código: `pageLanguage` em `language.ts`; hints (`audioPt`, `subPt`, novo `audioOther`) em `comando.ts`, `redetorrents.ts` e `nyaa.ts` (`parseView`/`pickViews`). Testes: `test/prova-pagina.test.ts` (fixtures reais de Comando, RedeTorrents e Nyaa).
 - Falta no rank (arquivo da frente W): negar PT de fonte BR quando `hints.audioOther`.
 
 ## Frente V — TMDB lento na 1ª consulta (14/11/2026, branch `claude/frente-v-tmdb-b26f74`)
@@ -351,7 +351,7 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - Lacunas: a **1ª** vez que o DNS do TMDB fica lento ainda custa ~1,7 s (> espera de 1,5 s: essa consulta sai sem PT e completa em segundo plano); depois o host fica lembrado 24 h. Reiniciar o addon zera a memória (o aquecimento cobre a partida). `cinemeta-live.strem.io` (redirecionamento do Cinemeta) sofre o mesmo DNS lento e não está na lista: ❓ decidir se entra (outra frente).
 
 ## Ponto de parada (14/11/2026, sessão de trabalho `frente-x-prova`)
-Frente X feita na branch `claude/frente-x-prova-f7b147` (commits, sem merge nem push): hints de idioma do Comando (`pageLanguage`); 431 testes; bateria `2026-11-14-0902` ❌ 0, cache 55/57 (=), 1ª 54/57 (antes 55: 3% só TheRARBG lento, flutuação de fonte). **Próximo:** mestre juntar; rank usar `hints.audioOther` (junto da frente W).
+Frente X feita na branch `claude/frente-x-prova-f7b147` (commits, sem merge nem push): hints de idioma do Comando (`pageLanguage`); 431 testes; bateria `2026-11-14-0917` ❌ 0, 1ª 55/57, cache 55/57, mediana 3,2 s (hints também em RedeTorrents e Nyaa). **Próximo:** mestre juntar; rank usar `hints.audioOther` (junto da frente W).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

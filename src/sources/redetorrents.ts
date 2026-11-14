@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
 import { episodeFit, matchesWork, nearYear, titleMatches } from '../match.js';
+import { pageLanguage } from '../language.js';
 import { getText, sourceFetch, warmOrigin } from './http.js';
 
 /**
@@ -129,6 +130,11 @@ export function parsePost(html: string, post: Pick<PostLink, 'url' | 'title'>): 
   const $ = cheerio.load(html);
   const h1 = $('h1.movie-title').first().text().replace(/\s+/g, ' ').trim() || post.title;
   const bareTitle = tidy(h1.replace(/\b(?:torrent|download)\b/gi, ' '));
+  // Frente X: o cartão "Idioma / Áudio" da página (12 de 12 posts medidos); a página já está aberta, custo 0.
+  const card = $('main, article, body').first().text().replace(/\s+/g, ' ');
+  const at = card.search(/Idioma\s*\/\s*[ÁA]udio/i);
+  const page = at >= 0 ? pageLanguage(card.slice(at, at + 400)) : {};
+  const hints: Release['hints'] | undefined = Object.keys(page).length ? { ...page, source: 'page-label' } : undefined;
   const out: Release[] = [];
   const seen = new Set<string>(); // o primeiro link de cada hash é o que tem o rótulo
   $('a[href^="magnet:"]').each((_, a) => {
@@ -146,7 +152,7 @@ export function parsePost(html: string, post: Pick<PostLink, 'url' | 'title'>): 
     const file = dn ? cleanDn(dn) : '';
     const detail = [label, file].filter(Boolean).join(' · ') || undefined;
     const title = LANG_WORD.test(label) ? tidy(bareTitle.replace(LANG_WORDS, ' ')) : bareTitle;
-    out.push({ title, ...(detail ? { detail } : {}), ...(file ? { file } : {}), hash, magnet, source: 'RedeTorrents', origin: 'brasileira', ...(sizeBytes ? { sizeBytes } : {}) });
+    out.push({ title, ...(detail ? { detail } : {}), ...(file ? { file } : {}), hash, magnet, source: 'RedeTorrents', origin: 'brasileira', ...(sizeBytes ? { sizeBytes } : {}), ...(hints ? { hints } : {}) });
   });
   return out;
 }
