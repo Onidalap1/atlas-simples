@@ -179,6 +179,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 
 ## Frente X — prova de idioma pela página/MediaInfo em todas as fontes — em andamento (sessão `frente-x-prova`)
 - 👤 14/11 (pergunta da mestre): seguir já, em paralelo com a W: ler MediaInfo/texto do post em toda fonte que o mostra, junto com as trilhas do Aniraws; medir custo em tempo antes. Sem mexer na conta TorBox.
+- ✅ 14/11 medição (HTML real, só leitura): **Comando** traz bloco "»INFORMAÇÕES«" com `Idioma:`/`Legenda:` em todo post de filme/série visto (5 de 5 termos; `Idioma: Português | Inglês`, `Idioma: Inglês` + `Legenda: Português`); o conteúdo já vem na API REST ou na página aberta: **custo 0 ms a mais**. **Baixe Torrent** e **RedeTorrents**: 0 de 8 posts salvos têm bloco (só "Dual Áudio:" no rótulo/título): nada a ganhar. **Knaben/ApiBay**: só lista (sem página com idioma); **Nyaa**: descrição livre, sem MediaInfo. Abrir página a mais custa ~1–2 s cada: **não compensa** onde não há bloco.
+- ✅ Feito: `pageLanguage` (`language.ts`) + Comando vira `Release.hints` (`audioPt`, `subPt`, novo `audioOther`). Dual Áudio do site BR sem prova continua PT (não mudou).
+- ❓ Para a mestre/W (`rank.ts`, fora do meu escopo): usar `hints.audioOther` para NEGAR o PT de fonte BR (como `fileSaysNoPt`), e `hints.subPt` já entra na regra de legenda.
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
