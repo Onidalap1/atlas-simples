@@ -30,17 +30,19 @@ function setup(registry: PreparedEntry[]) {
   return { state, fake, torbox, cleanup, logs, saved: () => saved };
 }
 
-const reg = (hash: string, torrentId?: number): PreparedEntry => ({ hash, ...(torrentId ? { torrentId } : {}), at: ago(40) });
+// Por padrão o addon já viu o item parado há 30 h, olhando a cada 10 min (frente AB: conta desde o visto parado).
+const reg = (hash: string, torrentId?: number, stalledH = 30): PreparedEntry => ({ hash, ...(torrentId ? { torrentId } : {}), at: ago(40), stalledSince: ago(stalledH), stalledSeen: ago(0.2) });
 
 describe('limpeza do que o addon adicionou (👤 14/11: só parados sem seeders há 24 h, automático)', () => {
   it('apaga só o item do registro parado há mais de 24 h e tira do registro', async () => {
-    const s = setup([reg(H1, 1), reg(H2, 2), reg(H4, 4)]);
+    const s = setup([reg(H1, 1), reg(H2, 2, 3), reg(H4, 4)]);
     await s.cleanup(await s.torbox.account());
     const deletes = s.fake.callsTo('/torrents/controltorrent');
     expect(deletes).toHaveLength(1);
     expect(JSON.parse(String(deletes[0]!.init!.body))).toEqual({ torrent_id: 1, operation: 'delete' });
     expect(s.state.account.map(t => t.id)).toEqual([2, 3, 4]);
     expect(s.saved().map(e => e.hash)).toEqual([H2, H4]);
+    expect(s.saved()[1]!.stalledSince).toBeUndefined(); // pronto: contagem zerada
     expect(s.logs.join('\n')).toContain('limpeza 11111111');
     expect(s.logs.join('\n')).not.toContain(FAKE_KEY);
   });
@@ -64,10 +66,10 @@ describe('limpeza do que o addon adicionou (👤 14/11: só parados sem seeders 
   });
 
   it('confere no máximo a cada 10 min (sem rajada de chamadas)', async () => {
-    const s = setup([reg(H2, 2)]);
+    const s = setup([reg(H2, 2, 3)]);
     const list = await s.torbox.account();
     await s.cleanup(list);
-    s.state.account[1]!.created_at = ago(30);
+    s.saved()[0]!.stalledSince = ago(30);
     await s.cleanup(await s.torbox.account());
     expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(0);
   });
@@ -77,6 +79,54 @@ describe('limpeza do que o addon adicionou (👤 14/11: só parados sem seeders 
     s.state.fail = p => (p === '/torrents/controltorrent' ? new Response('x', { status: 500 }) : undefined);
     await expect(s.cleanup(await s.torbox.account())).resolves.toBeUndefined();
     expect(s.saved().map(e => e.hash)).toEqual([H1]);
+  });
+});
+
+describe('frente AB: 24 h contam desde que o addon VIU parado (👤 14/11)', () => {
+  const at = (h: number) => NOW + h * 3600_000;
+  function run(registry: PreparedEntry[], failWrite = false) {
+    const s = setup(registry);
+    let t = NOW; let saved = registry;
+    const cleanup = createCleanup({ torbox: s.torbox, read: () => structuredClone(saved), write: e => { if (failWrite) throw new Error('x'); saved = e; }, now: () => t });
+    return { ...s, cleanup, set: (ms: number) => { t = ms; }, saved: () => saved };
+  }
+  const fresh = (hash: string, id: number): PreparedEntry => ({ hash, torrentId: id, at: ago(40) });
+
+  it('entrou na conta há 30 h mas só agora foi visto parado: não apaga, anota', async () => {
+    const s = run([fresh(H1, 1)]);
+    await s.cleanup(await s.torbox.account());
+    expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(0);
+    expect(s.saved()[0]!.stalledSince).toBe(new Date(NOW).toISOString());
+  });
+
+  it('visto parado sem parar por mais de 24 h: apaga', async () => {
+    const s = run([fresh(H1, 1)]);
+    for (let h = 0; h <= 25; h += 1) { s.set(at(h)); await s.cleanup(await s.torbox.account()); }
+    expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(1);
+  });
+
+  it('voltou a andar no meio: zera e recomeça', async () => {
+    const s = run([fresh(H1, 1)]);
+    for (let h = 0; h <= 30; h += 1) {
+      s.state.account[0]!.download_state = h === 12 ? 'downloading' : 'stalled (no seeds)';
+      s.set(at(h)); await s.cleanup(await s.torbox.account());
+    }
+    expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(0);
+  });
+
+  it('sem olhar a conta por mais de 2 h: a contagem recomeça (não prova contínuo)', async () => {
+    const s = run([fresh(H1, 1)]);
+    s.set(at(0)); await s.cleanup(await s.torbox.account());
+    s.set(at(26)); await s.cleanup(await s.torbox.account());
+    expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(0);
+  });
+
+  it('registro não grava: conta em memória e ainda apaga só após 24 h', async () => {
+    const s = run([fresh(H1, 1)], true);
+    for (let h = 0; h <= 23; h += 1) { s.set(at(h)); await s.cleanup(await s.torbox.account()); }
+    expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(0);
+    s.set(at(24.5)); await s.cleanup(await s.torbox.account());
+    expect(s.fake.callsTo('/torrents/controltorrent')).toHaveLength(1);
   });
 });
 

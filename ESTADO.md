@@ -378,6 +378,7 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 Com `ATLAS_PREPARE`, `cleanup.ts` apaga da conta só item do registro local parado sem seeders há mais de 24 h (👤); pronto e item do usuário ficam. Gatilho: a conta lida pela lista (`cacheMarks`) ou pelo `/play`, no máximo a cada 10 min; log `limpeza <hash8> -> apagado`. Não rodado com a conta real.
 
 ## Ponto de parada (14/11/2026, sessão mestre — troca de mestre por contexto 38%)
+**Frente AB (14/11, branch `claude/frente-ab-idioma-11fce3`, 481 testes, não juntada):** limpeza conta 24 h desde o "visto parado" (👤); Dual Áudio com página só em inglês perde o PT (👤, teste novo). Ver `PENDENTES.md` Frente AB. Falta: mestre juntar e reiniciar a 7100.
 Frentes A–Y no `main` + correção da fila cheia (`6b595c3`), 463 testes. `ATLAS_PREPARE` ligado na 7100 (👤): até 2 ativos, parado sem seeders há 30 min sai do limite, fila cheia aparece no ⏳; nada é apagado da conta. Bateria e 7120 sempre sem `ATLAS_PREPARE`. Regra de modelo/esforço no `CLAUDE.md` (conferir esforço com `get_session` depois de abrir). Objetivos 👤 em `PENDENTES.md` "Objetivos". 7100 e 7120 rodando. Nenhuma frente aberta. **Próximo (recomendado):** frente "consertos da análise" — cache do `/play` sem ano (coleção pode dar o filme errado em 5 min, `play.ts` chave `[h,k,s,e]`) e busca com fonte em TIMEOUT guardada 10 min (`search.ts`); depois limpeza do que o addon adicionou (❓), docs enxutos, Nyaa. Análise: notas `analise-geral-2026-11-14.md`.
 
 ## Limites conhecidos (não esconder)
