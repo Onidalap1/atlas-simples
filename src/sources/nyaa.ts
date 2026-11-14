@@ -1,6 +1,9 @@
-import type { Release, Source } from '../types.js';
+import type { Query, Release, Source } from '../types.js';
 import { buildMagnet, normalizeHash } from '../magnet.js';
-import { getText } from './http.js';
+import * as cheerio from 'cheerio';
+import { episodeFit, matchesWork } from '../match.js';
+import { pageLanguage } from '../language.js';
+import { getText, sourceFetch } from './http.js';
 import { searchTerms } from './queries.js';
 
 const tag = (item: string, name: string) =>
@@ -18,12 +21,56 @@ export function parseNyaa(raw: string): Release[] {
   return out;
 }
 
-export const nyaa: Source = {
+/** Endereço da página de detalhe (`/view/<id>`) de cada item do RSS, na ordem de `parseNyaa`. */
+export function viewUrls(raw: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const item of raw.split('<item>').slice(1)) {
+    const hash = normalizeHash(tag(item, 'nyaa:infoHash') ?? ''), id = /<guid[^>]*>[^<]*\/view\/(\d+)/.exec(item)?.[1]; // <guid isPermaLink="true">
+    if (hash && id) out[hash] = `https://nyaa.si/view/${id}`;
+  }
+  return out;
+}
+
+/**
+ * Frente X: só a descrição de grupos que escrevem "Audio: ... Subtitles: ..." (ToonsHub e afins; 7 de 10 páginas
+ * medidas, ~0,5 s cada). Lista de outro formato ("INFOS AUDIO ... FRENCH....") não é lida: sem indício.
+ */
+export function parseView(html: string): Release['hints'] | undefined {
+  const text = cheerio.load(html)('#torrent-description').text().replace(/[*_`]/g, '').replace(/\s+/g, ' ');
+  const at = text.search(/(?<![\p{L}])(?:Audio|Languages?)\s*:/iu);
+  if (at < 0) return undefined;
+  const page = pageLanguage(text.slice(at, at + 1500));
+  return Object.keys(page).length ? { ...page, source: 'page-label' } : undefined;
+}
+
+const MULTI = /multi|dual|dub|\bpor\b|portugu|pt-?br/i;
+const MAX_VIEWS = 4;
+
+/** Candidatos à página: obra e episódio certos e marca de multi/dual no nome, mais semeados primeiro. */
+export function pickViews(releases: Release[], q: Query): Release[] {
+  return releases
+    .filter(r => MULTI.test(r.title) && matchesWork(r.title, q) && ['exact', 'pack'].includes(episodeFit(r.title, q)))
+    .sort((a, b) => (b.seeders ?? 0) - (a.seeders ?? 0))
+    .slice(0, MAX_VIEWS);
+}
+
+async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
+  const url = `https://nyaa.si/?page=rss&f=0&c=1_0&q=${encodeURIComponent(searchTerms(q)[0]!)}`;
+  const raw = await getText(url, signal, 'application/rss+xml, application/xml', undefined, f);
+  const releases = parseNyaa(raw), views = viewUrls(raw);
+  const hints = new Map<string, NonNullable<Release['hints']>>();
+  await Promise.allSettled(pickViews(releases, q).map(async r => {
+    const v = views[r.hash];
+    const h = v ? parseView(await getText(v, signal, 'text/html', undefined, f)) : undefined;
+    if (h) hints.set(r.hash, h);
+  }));
+  return releases.map(r => (hints.has(r.hash) ? { ...r, hints: hints.get(r.hash)! } : r));
+}
+
+export const nyaa: Source & { searchWith: typeof searchWith } = {
   id: 'nyaa',
   origin: 'internacional',
   types: ['anime'],
-  async search(q, signal) {
-    const url = `https://nyaa.si/?page=rss&f=0&c=1_0&q=${encodeURIComponent(searchTerms(q)[0]!)}`;
-    return parseNyaa(await getText(url, signal, 'application/rss+xml, application/xml'));
-  },
+  search: (q, signal) => searchWith(q, signal),
+  searchWith,
 };
