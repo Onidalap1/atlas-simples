@@ -64,7 +64,7 @@ describe('rodarBateria contra o painel (TorBox falso, só leitura)', () => {
 
     // Só leitura: nada foi adicionado à conta, nenhum link pedido.
     const rotas = (t.fake.api as unknown as { mock: { calls: unknown[][] } }).mock.calls.map(c => new URL(String(c[0])).pathname);
-    expect(rotas.every(p => p.endsWith('/torrents/checkcached'))).toBe(true);
+    expect(rotas.every(p => p.endsWith('/torrents/checkcached') || p.endsWith('/torrents/mylist'))).toBe(true); // só leitura (mylist: aviso do ⏳, frente Y)
 
     // O que é gravado: sem chave de acesso, chave do TorBox, segredo, token nem URL do addon.
     const gravado = JSON.stringify(rodada) + boletim(rodada);

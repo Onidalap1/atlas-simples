@@ -77,3 +77,35 @@ describe('ATLAS_PREPARE (frente Y)', () => {
     expect(preparingMessage({ id: 1, hash: HASH, alternatives: [], ready: false, files: [], state: 'stalled (no seeds)' }, false, 3 * 60_000).message).toMatch(/ainda procura/);
   });
 });
+
+describe('aviso na lista (👤 14/11): o ⏳ diz em que pé está o download', () => {
+  const base = { id: 1, hash: HASH, alternatives: [], files: [] };
+  it('baixando com progresso e tempo; preparando; sem seeders; fora da conta', async () => {
+    const { accountNote } = await import('../src/format.js');
+    expect(accountNote({ ...base, ready: false, state: 'downloading', progress: 0.354, etaS: 700 }, false)).toBe('⏳ Baixando no TorBox 35% · volte em ~12 min');
+    expect(accountNote({ ...base, ready: false, state: 'metaDL' }, false)).toBe('⏳ TorBox preparando · volte em alguns minutos');
+    expect(accountNote({ ...base, ready: false, state: 'stalled (no seeds)' }, false)).toMatch(/sem seeders/);
+    expect(accountNote(undefined, false)).toBeUndefined();
+    expect(accountNote(undefined, true)).toMatch(/abrir manda o TorBox baixar/);
+    expect(accountNote({ ...base, ready: false, state: 'incomplete' }, false)).toBeUndefined();
+  });
+
+  it('na lista: o ⏳ de um torrent baixando na conta mostra o progresso (busca só lê)', async () => {
+    const { createApp } = await import('../src/server.js');
+    const { createSearch } = await import('../src/search.js');
+    const state = newState();
+    state.account.push({ id: 9, hash: HASH, download_present: false, download_finished: false, download_state: 'downloading', progress: 0.4, eta: 300, files: [] });
+    const fake = fakeTorbox(state);
+    const release = { title: 'Breaking Bad 2ª Temporada Dublado', hash: HASH, magnet: `magnet:?xt=urn:btih:${HASH}`, source: 't' };
+    const app = createApp({ search: createSearch({ sources: [{ id: 't', search: async () => [release] }] }),
+      resolve: async () => ({ type: 'series' as const, id: 'tt0903747', title: 'Breaking Bad', season: 2, episode: 3 }),
+      torbox: { client: new TorBox(FAKE_KEY, fake.api), tokens: createTokens('d'.repeat(64)) } });
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    try {
+      const port = (app.address() as { port: number }).port;
+      const { streams } = await (await fetch(`http://127.0.0.1:${port}/stream/series/tt0903747:2:3.json`)).json() as { streams: { title: string }[] };
+      expect(streams[0]!.title).toContain('⏳ Baixando no TorBox 40% · volte em ~5 min');
+      expect(fake.calls().map(c => c.path).sort()).toEqual(['/torrents/checkcached', '/torrents/mylist']);
+    } finally { app.closeAllConnections(); app.close(); }
+  });
+});

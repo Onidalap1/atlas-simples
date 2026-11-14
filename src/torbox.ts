@@ -141,8 +141,8 @@ export class TorBox {
    * SÓ LEITURA: torrents da conta. Medido em 12/11/2026: `bypass_cache=true` devolveu a lista VELHA
    * (sem o item recém-criado por 20 s+); `bypass_cache=1` e a consulta por id vieram atualizadas.
    */
-  async account(): Promise<AccountTorrent[]> {
-    const data = await this.request('/torrents/mylist?bypass_cache=1');
+  async account(opts: { signal?: AbortSignal } = {}): Promise<AccountTorrent[]> {
+    const data = await this.request('/torrents/mylist?bypass_cache=1', opts.signal ? { signal: opts.signal } : {});
     if (!Array.isArray(data)) throw new TorBoxError('Resposta do TorBox ilegível.', 'invalid-response');
     return data.flatMap(t => toAccountTorrent(t) ?? []);
   }

@@ -62,6 +62,11 @@ Em nenhum dos dois o Nuvio foi testado (os cliques foram feitos pelo agente, por
 - Ação: aviso em vídeo **desligado por padrão** (`ATLAS_AVISO_VIDEO=1` liga; `noticeVideo`). O `/play` volta ao 503. Os vídeos ficam em `avisos/` até a decisão.
 - Saídas possíveis: (a) aviso **na lista** (o título do ⏳ diz "baixando 35% · ~12 min", lido do `mylist`, só leitura) e o clique continua 503; (b) vídeo **ao vivo** (HLS sem fim: não tem duração, não acaba, não oferece o próximo; o Android não salva progresso de ao vivo 🔶), mais trabalho e não testado; (c) vídeo muito longo (horas): não marca, mas entra no "Continuar assistindo".
 
+## Aviso na lista (👤 14/11 "Aviso na lista") — feito
+- A busca lê também o `mylist` (só leitura; só quando há algum ⏳) e o ⏳ diz o estado: "⏳ Baixando no TorBox 35% · volte em ~12 min", "⏳ TorBox preparando · volte em alguns minutos", "⏳ TorBox: sem seeders por enquanto (pode não baixar)". Com `ATLAS_PREPARE=1` e fora da conta: "⏳ Fora do cache · abrir manda o TorBox baixar". `accountNote` em `format.ts`.
+- O clique continua 503 (tela de erro genérica do Nuvio): volta-se à lista para ler. Nada toca, nada marca assistido.
+- Conferido na conta real (7122, 14/11): Black Clover 1x1 mostra "sem seeders por enquanto".
+
 ## 6. Testes reais pendentes (cada um com OK 👤, um por vez)
 1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
 2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).
