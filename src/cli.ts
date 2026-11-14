@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createApp } from './server.js';
 import { createSearch, warmSources } from './search.js';
 import { knaben } from './sources/knaben.js';
@@ -22,8 +23,17 @@ const search = createSearch({ sources });
 // A chave só existe aqui, vinda do ambiente. Nunca é impressa nem gravada.
 const key = process.env.TORBOX_API_KEY?.trim();
 const prepare = process.env.ATLAS_PREPARE === '1';
+const prepareLimit = Number(process.env.ATLAS_PREPARE_LIMIT) > 0 ? Number(process.env.ATLAS_PREPARE_LIMIT) : 2;
+// Frente Y: o que o addon mandou baixar fica anotado (hash + id) para a limpeza que só o usuário aprova.
+const preparedFile = process.env.ATLAS_PREPARED_FILE ?? 'atlas-preparados.local.json';
+const onPrepared = (e: { hash: string; torrentId?: number; at: number }) => {
+  try {
+    const list = existsSync(preparedFile) ? JSON.parse(readFileSync(preparedFile, 'utf8')) : [];
+    writeFileSync(preparedFile, JSON.stringify([...(Array.isArray(list) ? list : []), { ...e, at: new Date(e.at).toISOString() }].slice(-500), null, 1));
+  } catch { /* anotação é ajuda, não pode derrubar o /play */ }
+};
 const torbox = key
-  ? { client: new TorBox(key), tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare }
+  ? { client: new TorBox(key), tokens: createTokens(loadSecret(process.env.ATLAS_SECRET_FILE ?? 'atlas-secret.local.json')), prepare, prepareLimit, onPrepared }
   : undefined;
 // Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
 const tmdbKey = process.env.TMDB_API_KEY?.trim();

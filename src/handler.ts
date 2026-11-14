@@ -14,6 +14,10 @@ export interface TorBoxDeps {
   tokens: Tokens;
   /** ATLAS_PREPARE=1 */
   prepare?: boolean;
+  /** Frente Y: limite de downloads fora do cache ativos (ATLAS_PREPARE_LIMIT, padrão 2). */
+  prepareLimit?: number;
+  /** Frente Y: anota hash + id do que foi mandado baixar (nunca apaga). */
+  onPrepared?: (entry: { hash: string; torrentId?: number; at: number }) => void;
 }
 
 export interface Deps {

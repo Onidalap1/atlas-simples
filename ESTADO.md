@@ -360,8 +360,13 @@ Bug dos prints do usuário (frente O): post do Comando "Thunderbolts* Dual Áudi
 - Bateria `2026-11-14-0936` × `0825`: títulos com PT 55 = 55, nenhum perdeu PT; ❌ 0; títulos com ⚡ 54 → 55; itens com áudio PT 281 → 217 (repetidos e falsos PT saíram), legendados 68 → 115; mediana 2,9 → 3,0 s, máx. 6,9 → 4,9 s.
 - Testes: `test/frente-w.test.ts` (9) + ajustes nos que esperavam "legendado some em filme/série"; 440 verdes.
 
+## Frente Y — estudo do `ATLAS_PREPARE` (14/11/2026, branch `claude/frente-y-preparar-554394`)
+- Estudo: `docs/ESTUDO-PREPARAR.md` (TorBox: 60 adds/h fora do cache ✅, fila com `queued_id` 🔶; Nuvio não repete sozinho o 503 🔶, addons de debrid usam vídeo curto de aviso).
+- Código (só vale com `ATLAS_PREPARE=1`, **desligado na 7100**): um add por hash (lembrado 6 h), limite de ativos `ATLAS_PREPARE_LIMIT` (padrão 2; cheio = 503 sem adicionar), aviso com % e tempo (`preparingMessage`, `Retry-After` = eta 30 s–10 min), "sem seeders", "na fila"; registro `atlas-preparados.local.json` (hash+id, fora do Git). Nada apaga. Campos `progress`/`eta`/`seeds` lidos em `torbox.ts` se vierem válidos.
+- Teste: `test/preparar.test.ts` (6, simulado). Falta: 1 clique real com OK 👤 (medir campos e se o Nuvio mostra o texto), decidir vídeo de aviso, limpeza e a troca da regra no `CLAUDE.md`.
+
 ## Ponto de parada (14/11/2026, sessão mestre)
-Frentes A–X no `main`, check verde. W: lista com 2 por grupo, dublado sempre em cima (⚡ → ⏳/⚠️, depois legendado), cache marcado antes do corte, legenda PT em filme/série, "Legendado" de espelho vence o Dual (👤). X: idioma pela página (Comando, RedeTorrents, Nyaa). Nenhuma frente aberta. **Próximo:** frente Y — estudo para ligar `ATLAS_PREPARE` com eficiência (👤 14/11; até ela terminar vale "só o que está em cache") · cache curto por termo do Comando · uso fora de casa (futuro, servidor).
+Frentes A–X no `main`, check verde. W: lista com 2 por grupo, dublado sempre em cima (⚡ → ⏳/⚠️, depois legendado), cache marcado antes do corte, legenda PT em filme/série, "Legendado" de espelho vence o Dual (👤). X: idioma pela página (Comando, RedeTorrents, Nyaa). Frente Y (branch própria, sem merge): estudo + proteções do `ATLAS_PREPARE` com teste simulado; esperando OK 👤 para 1 clique real numa porta de teste. Até o fim dela vale "só o que está em cache". **Próximo:** juntar Y · cache curto por termo do Comando · uso fora de casa (futuro, servidor).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

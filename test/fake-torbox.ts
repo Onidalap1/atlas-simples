@@ -7,13 +7,15 @@ export interface FakeState {
   /** hash -> arquivos do torrent que o TorBox já tem em cache. */
   cached: Map<string, FakeFile[]>;
   /** torrents já na conta (mylist). */
-  account: { id: number; hash: string; download_present: boolean; download_finished: boolean; download_state?: string; alternative_hashes?: string[]; files: { id: number; name: string; short_name?: string; size: number }[] }[];
+  account: { id: number; hash: string; download_present: boolean; download_finished: boolean; download_state?: string; alternative_hashes?: string[]; progress?: number; eta?: number; seeds?: number; files: { id: number; name: string; short_name?: string; size: number }[] }[];
   /**
    * Formato real medido em 12/11/2026: `mylist?bypass_cache=true` devolveu a lista VELHA (sem o item recém-criado)
    * por 20 s+, enquanto `mylist?id=<torrent_id>` já trazia o item pronto. Com isso ligado, a lista inteira congela
    * no estado de quando o teste começou e só a consulta por id vê o que foi adicionado.
    */
   staleList?: boolean;
+  /** createtorrent fora do cache cai na fila do TorBox (responde `queued_id`, sem `torrent_id`). */
+  queueUncached?: boolean;
   /** força uma resposta de erro em qualquer rota (ex.: 429). */
   fail?: (path: string) => Response | undefined;
 }
@@ -47,6 +49,7 @@ export function fakeTorbox(state: FakeState) {
       const hash = /btih:([a-f0-9]{40})/i.exec(form.get('magnet') ?? '')![1]!.toLowerCase();
       const cached = state.cached.get(hash);
       if (form.get('add_only_if_cached') === 'true' && !cached) return Response.json({ success: false, error: 'DOWNLOAD_SERVER_ERROR' }, { status: 409 });
+      if (!cached && state.queueUncached) return ok({ hash, queued_id: nextId++ });
       const id = nextId++;
       state.account.push({
         id, hash, download_present: !!cached, download_finished: !!cached, download_state: cached ? 'cached' : 'downloading',

@@ -1,0 +1,34 @@
+# Estudo — ligar o `ATLAS_PREPARE` com eficiência (frente Y, 14/11/2026)
+
+Pedido 👤 14/11: clicar num "⏳ fora do cache" faz o TorBox baixar. Até o usuário aprovar o fim desta frente vale "só o que está em cache" e a 7100 segue **sem** `ATLAS_PREPARE`.
+
+## 1. O que se sabe do TorBox (fontes)
+| Fato | Confiança | Fonte |
+|---|---|---|
+| `createtorrent` fora do cache: **60 por hora**; em cache: 300/min | ✅ | changelog oficial, torbox.featurebase.app/changelog |
+| Plano com slots ativos cheios: o item vai para a **fila** (conferida de hora em hora para Usenet/Web; para torrent 🔶) | 🔶 | mesmo changelog |
+| Fila mora em `/queued` (rotas `getqueued`/`controlqueued` saíram em jan/2025); `createtorrent` aceita `as_queued` | ✅ | changelog v62 |
+| Resposta da fila traz `queued_id` em vez de `torrent_id` | 🔶 (SDK, não medido) | — |
+| Semear ocupa um slot ativo; há ajuste para não semear | ✅ | changelog |
+| Campos `progress` (0–1), `eta` (s), `seeds`, `download_state` ("downloading", "stalled (no seeds)", "metaDL"…) no `mylist` | 🔶 | não medido; o código só usa se vierem válidos |
+| Quantos ativos cada plano permite, por quanto tempo o pronto fica, remoção de travados | ❓ | doc oficial não abriu sem navegador; medir com leitura do `mylist` |
+| Magnet só com o hash (sem trackers) baixa pelo DHT | 🔶 | sem doc; torrent com poucos seeders pode travar em "metaDL" |
+
+## 2. O que o Nuvio/Stremio faz com 503
+- Nenhuma evidência de que o player **tente de novo sozinho** com `Retry-After` 🔶: ele mostra erro e o usuário reabre.
+- Os addons de debrid conhecidos (Torrentio, Comet, StremThru) respondem **302 para um vídeo curto** ("baixando…") em vez de erro 🔶. Assim o player abre algo e a mensagem aparece na tela.
+- Consequência: o texto do 503 talvez nem apareça no Nuvio para Windows. **Medir** com um clique real (precisa do OK 👤) e, se não aparecer, a frente seguinte faz o vídeo de aviso (gerado localmente, como `scripts/video-teste.swift`).
+
+## 3. Proposta (o que está implementado ✅ com teste simulado, `test/preparar.test.ts`)
+1. ✅ **Só GET age** (HEAD já não age; `server.ts`).
+2. ✅ **Um add por hash**: depois de pedir, o addon lembra o hash por 6 h e não pede de novo, mesmo com a lista da conta velha.
+3. ✅ **Limite de ativos**: antes de adicionar, conta os itens da conta baixando (não prontos, não expirados). No limite (`ATLAS_PREPARE_LIMIT`, padrão **2**) responde 503 "Já há 2 downloads…" sem adicionar. Protege o slot da conta e o limite de 60/h.
+4. ✅ **Aviso com progresso**: "⏳ Baixando no TorBox 35% (preparando): volte em ~12 min e abra de novo."; `Retry-After` = eta (30 s–10 min). Sem seeders: "escolha outra fonte". Na fila: "Na fila do TorBox".
+5. ✅ **Registro local** `atlas-preparados.local.json` (hash, id, hora; fora do Git): é a lista do que o *addon* adicionou. Nada é apagado.
+6. ❓ **Limpeza**: proibido apagar/pausar/alterar item existente. Proposta para o usuário decidir: o addon apagar **só** o que ele mesmo adicionou (está no registro), **depois de assistido ou 7 dias** — só com OK 👤. Sem OK: o registro fica para o usuário apagar à mão.
+7. 🔶 **O que baixar**: só o que o usuário clicou (nunca pré-baixar o próximo episódio). Pacote de temporada baixa inteiro (o TorBox não baixa um arquivo só): o aviso pode dizer o tamanho.
+8. 🔶 **Trackers no magnet**: o token não leva trackers; acrescentar uma lista pública fixa melhora torrent pouco semeado. Frente pequena se a medição mostrar "metaDL" parado.
+
+## 4. Testes reais pendentes (cada um com OK 👤, um por vez)
+1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
+2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).
