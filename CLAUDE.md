@@ -64,7 +64,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Falha de metadados nunca vira "vazio" silencioso nem vai para o cache: `resolveQuery` lança com rótulo e o handler loga `metadados:<RÓTULO> <ms>ms`.
 - Tudo (manifest, stream, play, painel) mora debaixo de `/<chave>/`: a chave nunca vai para log nem Git; no painel, `fetch` só relativo. Comparar a chave em tempo constante e responder 404 genérico.
 - O `/play` não pode agir em HEAD (players sondam com HEAD): só o GET adiciona torrent ou pede link.
-- O `getaddrinfo` da operadora às vezes leva ~3 s só para dizer `ENOTFOUND`: nas fontes ele tem limite de 1 s antes do DoH (`systemLookup` em `http.ts`), o host recuperado fica lembrado 30 min e o Comando é aquecido na partida (`Source.warm`).
+- O `getaddrinfo` da operadora às vezes leva ~3 s só para dizer `ENOTFOUND`: nas fontes, metadados e legendas ele tem limite de 1 s antes do DoH (`systemLookup` em `http.ts`, `meta.ts`, `subtitles.ts`), o host recuperado fica lembrado 24 h e o Comando é aquecido na partida (`Source.warm`).
 - O log de fonte mostra só o rótulo da causa (`describeFailure`: `DNS_ERROR`, `BLOQUEADO`, `ECONNREFUSED`…), nunca URL, mensagem nem dados do usuário.
 - RedeTorrents: a busca é `index.php?busca=` (o `?s=` devolve a home) e é ruim com termo curto: busque também a frase entre aspas, em paralelo ("El Camino" só aparece assim; "Breaking Bad" entre aspas volta vazio).
 - Aniraws: o filtro de idioma é obrigatório (`audio=PT-BR`, `audio=POR`, `subtitles=…`: um por consulta, repetido dá 400); sem ele as 100 primeiras quase nunca têm PT. Nomes alternativos vão em `q=(a|b)`. AnimeTosho: o feed JSON/RSS dá 403 "Feed disabled" e a busca não mostra áudio (não vale fonte).
