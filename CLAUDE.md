@@ -74,3 +74,6 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Anime nas fontes internacionais (frente M): com `asImdb`, release com temporada explícita só entra se bater com a do IMDb (ou a do título do Kitsu); na temporada do IMDb o episódio do SxxEyy é o do IMDb (AoT Part 2 ep 1 = S04E17) e o rank marca `via: 'imdb'` para o `/play` achar o arquivo. "S2 - 01" não é intervalo; "The Final Season 60" é episódio. Medição: `docs/MEDICAO-ANIME-TEMPORADA.md`.
 - Obra derivada com o mesmo nome ("ONE PIECE: A Série" live action, "LEGO One Piece", "Naruto Shippuden" para "Naruto", "One Piece Heroines"; em anime, arco "-hen" fora dos nomes pedidos): `derivedWork` em `match.ts`, lista curta; "A Série" também é nome legítimo, só conta com ano bem posterior.
 - Baixe Torrent: o "Título original" de anime vem em japonês (呪術廻戦): não serve para reprovar o post.
+- Título de UMA palavra ("Dark") casava como prefixo de outra obra ("DARK MOON…"): depois dele só vale marca de release (`contains` em `match.ts`; lista `RELEASE_TAG`).
+- `dn` do Comando pode vir com entidade HTML ("24&ordf; Temporada"): decodificar antes de ler temporada.
+- A pasta raiz do torrent é o nome do release: não use para Extras/ano (`relativeTo` em `episode-file.ts`). Coleção de filmes: arquivo pelo ano pedido (`Want.year`), nunca o maior.

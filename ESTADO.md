@@ -256,8 +256,18 @@
 - ✅ **1ª rodada real** (`2026-11-13-2252`): 51/57 com áudio PT; episódio do 1º PT ✅ 40 · ❌ 5; mediana 4,7 s. Pior achado: **Dark 1x1 traz só "DARK MOON" (outra obra, Aniraws)**. Sem PT: Cidade de Deus, Interestelar, Pecadores, Wandinha 2x1, DBZ ep 1, AoT ep 1. Filme dentro de coleção (Poderoso Chefão, De Volta para o Futuro) sem arquivo identificado. Lista completa no boletim.
 - 🔶 "Episódio certo" = o arquivo existe na lista do cache do TorBox (mesma escolha do `/play`); não prova que toca nem o áudio. Amostra de 10 para o usuário ouvir: ⛔ resposta pendente.
 
-## Ponto de parada (14/11/2026 ~03h, frente O)
-Frente O feita na branch `claude/frente-o-bateria-busca-ed356d` (sem push/merge): `npm run bateria` + 1ª rodada (`bateria/ULTIMA.md`). ✅ 350 testes. 7121 parada; 7100/7120 intocadas. **Falta:** resposta do usuário sobre a amostra de 10 (ouvido). **Próximo:** a mestre junta; a próxima frente sai do "o que melhorar" (obra errada em Dark 1x1 primeiro).
+## Episódio errado — frente P (14/11/2026, branch `claude/youthful-bassi-50ca3b`)
+Corrigido a partir da 1ª rodada da bateria, com a lista **real** de arquivos do TorBox (só leitura, pela checagem do painel, que agora mostra os arquivos no 404) copiada em `test/fixtures/frente-p-arquivos.json`; testes em `test/frente-p.test.ts`.
+- **Obra errada** (`match.ts`): título de uma palavra só casa se o que vem depois for marca de release (temporada, ano, qualidade, "Completa", "Clássico"…). "Dark" não casa mais com "DARK MOON THE BLOOD ALTAR"; "Friends - The Complete Series", "3% 1ª Temporada", "Naruto Clássico" seguem.
+- **Comando**: o `dn` vinha com entidade HTML ("Os Simpsons 24&ordf; Temporada"): sem decodificar, a temporada não era lida e o pacote da 24ª passava no 5x1.
+- **Rótulo do magnet** (`episodeFit`): "Episódio 02", "EPISÓDIOS 05/07", "01º AO 28º EPISÓDIO" decidem o episódio; pacote "Parte 2"/"Volume 02"/"PART. 02" não tem o ep 1 (salvo obra com "Part" no nome). Casa do Dragão tinha 9 avulsos de outros episódios como "pacote".
+- **Arquivo do episódio** (`episode-file.ts`): a pasta raiz do torrent não conta como Extras (Death Note "(Complete Series, ReLights, and Extras)" virava tudo extra); pasta com temporada + "Nome - 01" / "033.mp4" / "Naruto Classico 01.mkv"; "1º.Temporada"; pasta numerada em absoluto (não começa no 1) usa o número do Kitsu (Shippuden "2ª Temporada/033.mp4" = S02E01).
+- **Filme em coleção**: com anos diferentes nos caminhos, só o arquivo do ano pedido (sem ano = nada, nunca "o maior"). O token do `/play` leva `y` (ano) e `a` (número absoluto); busca e `/play` usam o mesmo `wantOf` (`handler.ts`).
+- ✅ **2ª rodada** (`2026-11-14-0103`, completa): episódio do 1º PT ✅ 40 → **44**, ❌ 5 → **0**; PT 51/57 (=); mediana 4,7 → 4,5 s. Os 5 casos (Dark, Simpsons, Shippuden 33, Poderoso Chefão, De Volta para o Futuro) e os pacotes sem episódio (Casa do Dragão 9 → 0, ST5x1 3 → 0, Rei Leão 2 → 0…) resolvidos. "Menos áudio PT" nesses títulos = os resultados errados que saíram. Dark 1x1 agora **⛔ 0 resultados** (os 7 eram outra obra). Dois ⚠️ só de tempo (Comando/ApiBay mais lentos; repetidos à parte: = e ✅).
+- Sobra (🔶, sem palpite): coleção sem ano nos arquivos ("De.Volta.Para.o.Futuro.1/.2/.3" DVDRip) e "Frieren 2nd Season" numerado 29… (o Kitsu dá ep 1, sem deslocamento conhecido): continuam "em cache sem o episódio".
+
+## Ponto de parada (14/11/2026 ~01h10, frente P)
+Frente P feita na branch `claude/youthful-bassi-50ca3b` (sem push/merge): episódio errado da bateria corrigido; 2ª rodada completa `2026-11-14-0103` (❌ 5 → 0). ✅ 371 testes. 7121 parada; 7100/7120 intocadas. **Próximo:** a mestre junta; próxima frente do boletim = sem áudio PT (Dark 1x1, Cidade de Deus, Interestelar, Pecadores, Wandinha 2x1, DBZ).
 
 ## Limites conhecidos (não esconder)
 - **HEAD no `/play` responde 200 vazio (só confere o token).** Não testado com um player real: se algum player exigir o redirecionamento já no HEAD, aparece como falha ao abrir. 🔶

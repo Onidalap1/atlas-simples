@@ -112,6 +112,12 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ⛔ 14/11: **amostra de 10 apresentada ao usuário** (tabela no fim de `bateria/rodadas/2026-11-13-2252.md`). Resposta (quais têm áudio PT de verdade): pendente — registrar aqui com 👤 quando vier.
 - Próximas frentes sugeridas pela 1ª rodada (ordem do boletim): obra errada (Dark 1x1 → "DARK MOON", Aniraws) · sem PT (Cidade de Deus com 0 releases, ano 2004 do Cinemeta; Interestelar; Pecadores; Wandinha 2x1; DBZ; AoT) · filme dentro de coleção sem arquivo identificado · pacotes de série sem o episódio (Simpsons 1ª–26ª, Shippuden ep 33) · Comando lento (~5 s).
 
+## Frente P — episódio errado (1ª rodada da bateria) — ✅ 14/11
+- 👤 14/11 (via mestre): entre as frentes do boletim, **"Episódio errado" primeiro**; objetivo: sempre melhorar a partir do erro da rodada anterior.
+- ✅ 2ª rodada `2026-11-14-0103`: episódio do 1º PT ❌ 5 → 0, ✅ 40 → 44, nenhuma piora de resultado (2 ⚠️ só de tempo da rede, repetidos à parte sem piora). Ver `ESTADO.md` "Frente P".
+- Sobra (🔶): coleção sem ano nos nomes dos arquivos e anime de 2ª temporada numerado em absoluto sem deslocamento conhecido ("Frieren 2nd Season - 29").
+- Dark 1x1 ficou sem resultado (os 7 de antes eram "DARK MOON", outra obra): entra na frente "sem áudio PT".
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
