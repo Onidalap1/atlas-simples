@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
 import { episodeFit, matchesWork, yearsOf } from '../match.js';
-import { getText, sourceFetch, warmOrigin } from './http.js';
+import { getText, SourceError, sourceFetch, warmOrigin } from './http.js';
 
 /** O domínio do Comando muda de tempos em tempos; troque por COMANDO_URL sem mexer no código. */
 const base = () => (process.env.COMANDO_URL ?? 'https://comando1.com').replace(/\/+$/, '');
@@ -64,22 +64,78 @@ export function pickPosts(links: PostLink[], q: Query): PostLink[] {
   }).slice(0, MAX_POSTS);
 }
 
+/** Post vindo da API REST: link, título e o HTML do conteúdo (onde ficam os magnets). */
+export interface RestPost extends PostLink { content: string }
+
+/**
+ * Resposta de `/wp-json/wp/v2/posts`: só posts do próprio domínio, título com entidades decodificadas
+ * (a API manda "&#8211;"; a busca HTML já vinha decodificada). Não é a lista esperada? Lança e o chamador volta ao HTML.
+ */
+export function parseRest(json: string, origin: string): RestPost[] {
+  const data = JSON.parse(json) as unknown;
+  if (!Array.isArray(data)) throw new SourceError('API_INVALIDA');
+  const host = new URL(origin).origin;
+  const out: RestPost[] = [];
+  for (const item of data as { link?: unknown; title?: { rendered?: unknown }; content?: { rendered?: unknown } }[]) {
+    const link = item?.link, title = item?.title?.rendered, content = item?.content?.rendered;
+    if (typeof link !== 'string' || typeof title !== 'string') continue;
+    try {
+      const url = new URL(link, origin);
+      if (url.origin !== host) continue;
+      const text = cheerio.load(`<p>${title}</p>`)('p').text().replace(/\s+/g, ' ').trim();
+      if (text) out.push({ url: url.href, title: text, content: typeof content === 'string' ? content : '' });
+    } catch { /* link inválido */ }
+  }
+  return out;
+}
+
+// Frente S: a API REST pública do WordPress, ordenada por relevância e com 12 por página, devolve a mesma lista
+// da busca HTML e já traz o conteúdo dos posts: uma etapa em vez de duas (medido: busca ~2,3 s + posts ~1,2 s).
+// Se a API não responder com a lista (404, desligada, HTML no lugar), a fonte volta à busca HTML por 30 min.
+const PER_PAGE = 12;
+const REST_OFF_MS = 30 * 60_000;
+let restOffUntil = 0;
+/** Testes: esquece que a API estava fora. */
+export function resetComandoRest() { restOffUntil = 0; }
+
+async function viaRest(origin: string, term: string, signal: AbortSignal, f: typeof fetch): Promise<RestPost[] | undefined> {
+  if (restOffUntil > Date.now()) return undefined;
+  const url = `${origin}/wp-json/wp/v2/posts?search=${encodeURIComponent(term)}&orderby=relevance&per_page=${PER_PAGE}&_fields=link,title,content`;
+  try {
+    return parseRest(await getText(url, signal, 'application/json', undefined, f), origin);
+  } catch (error) {
+    if (signal.aborted || !(error instanceof SourceError || error instanceof SyntaxError)) throw error;
+    restOffUntil = Date.now() + REST_OFF_MS; // 404, 403 só da API, JSON quebrado: o caminho de sempre (HTML)
+    return undefined;
+  }
+}
+
+async function searchTerm(origin: string, term: string, signal: AbortSignal, f: typeof fetch): Promise<(PostLink & { content?: string })[]> {
+  const rest = await viaRest(origin, term, signal, f);
+  if (rest) return rest;
+  return parseSearch(await getText(`${origin}/?s=${encodeURIComponent(term)}`, signal, 'text/html', undefined, f), origin);
+}
+
 /**
  * Busca pelo título original e, em paralelo, por cada título PT (TMDB): o Comando publica filmes com o nome
  * traduzido ("Batman – O Cavaleiro das Trevas"). Uma busca falhar não derruba as outras; todas, sim.
- * Junta os posts mantendo o primeiro de cada link (a busca pelo original vem antes).
+ * Junta os posts mantendo o primeiro de cada link (a busca pelo original vem antes). O post que veio pela API
+ * com magnet no conteúdo não é aberto; sem magnet (ou pela busca HTML), abre a página como antes.
  */
 async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
   const origin = base();
   const terms = [q.title, ...(q.altTitles ?? [])];
-  const pages = await Promise.allSettled(terms.map(t => getText(`${origin}/?s=${encodeURIComponent(t)}`, signal, 'text/html', undefined, f)));
+  const pages = await Promise.allSettled(terms.map(t => searchTerm(origin, t, signal, f)));
   const ok = pages.flatMap(p => (p.status === 'fulfilled' ? [p.value] : []));
   if (!ok.length) throw (pages[0] as PromiseRejectedResult).reason;
   const seen = new Set<string>();
-  const links = ok.flatMap(html => parseSearch(html, origin)).filter(l => !seen.has(l.url) && !!seen.add(l.url));
-  const posts = pickPosts(links, q);
+  const links = ok.flat().filter(l => !seen.has(l.url) && !!seen.add(l.url));
+  const posts = pickPosts(links, q) as (PostLink & { content?: string })[];
   signal.throwIfAborted();
-  const opened = await Promise.allSettled(posts.map(async p => parsePost(await getText(p.url, signal, 'text/html', undefined, f), p)));
+  const opened = await Promise.allSettled(posts.map(async p => {
+    const inline = p.content && /href=["']magnet:/i.test(p.content) ? parsePost(p.content, p) : [];
+    return inline.length ? inline : parsePost(await getText(p.url, signal, 'text/html', undefined, f), { url: p.url, title: p.title });
+  }));
   return opened.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
 }
 
