@@ -135,6 +135,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ TMDB lento, Interestelar, Pecadores, Wandinha, Cidade de Deus, Attack on Titan: corrigidos no addon. ⛔ Dark 1x1 e Dragon Ball Z ep 1: a fonte não tem (não é bug).
 - ⚠️ Falta: repetir a bateria com o Comando normal (a 0218 ficou fora: Comando em TIMEOUT) e conferir o tempo da 1ª consulta (mediana 4,5 → 5,7 s na 0208).
 
+## Frente S — tempo do Comando — em andamento (sessão de trabalho `frente-s-comando`)
+- 👤 14/11 (pergunta da mestre): próxima frente = **tempo do Comando** (2 atrasos/57 na `2026-11-14-0229`; mediana 4,5 → 5,7 s na 0208; 0218 descartada com o Comando no TIMEOUT).
+
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.
 - 👤 13/11: **legendas de anime entram** (kitsu → IMDb do episódio pelo Kitsu).
