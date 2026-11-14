@@ -54,13 +54,16 @@ const YEAR = /\b(?:19|20)\d{2}\b/g;
  * "A Série"/"Live Action" também é o nome brasileiro de séries legítimas (adaptação de filme/livro): só contam como
  * derivado quando todo ano do release é mais de 3 anos depois da obra pedida (One Piece 1999 × 2023/2026).
  */
-const DERIVED = ['lego', 'shippuden', 'shippuuden', 'boruto', 'next generations'];
+const DERIVED = ['lego', 'shippuden', 'shippuuden', 'boruto', 'next generations', 'heroines'];
 const ADAPTATION = ['a serie', 'live action'];
 function derivedWork(release: string, q: Query): boolean {
   const r = ` ${normalize(release)} `;
   const wanted = [q.title, ...(q.aliases ?? []), ...(q.altTitles ?? [])].map(t => ` ${normalize(t)} `);
   const extra = (d: string) => r.includes(` ${d} `) && !wanted.some(w => w.includes(` ${d} `));
   if (DERIVED.some(extra)) return true;
+  // Anime (frente M): arco com nome próprio é outra entrada do Kitsu ("Kimetsu no Yaiba - Katanakaji no Sato-hen - 01",
+  // "One Piece - Gyojin Tou-hen - 01") e casava com o ep 1 da obra principal pelo número solto.
+  if (q.type === 'anime' && extra('hen')) return true;
   const years = [...release.matchAll(YEAR)].map(m => +m[0]);
   return !!q.year && years.length > 0 && years.every(y => y > q.year! + 3) && ADAPTATION.some(extra);
 }
@@ -105,6 +108,8 @@ export function episodeFit(release: string, q: Query): EpisodeFit {
   const t = release.replace(/[._]+/g, ' ');
   if (q.type === 'movie') return SXE.test(t) || NXN.test(t) || RANGE.test(t) || SEASON.test(t) ? 'wrong' : 'exact';
   if (q.episode === undefined) return 'exact';
+  const byImdb = animeSeasonFit(t, q);
+  if (byImdb) return byImdb;
   const sxe = SXE.exec(t) ?? NXN.exec(t);
   if (sxe) {
     const s = +sxe[1]!, e = +sxe[2]!, e2 = sxe[3] ? +sxe[3] : e;
@@ -128,4 +133,58 @@ export function episodeFit(release: string, q: Query): EpisodeFit {
     if (/\b(batch|complete|completo)\b/i.test(t)) return 'pack';
   }
   return 'unknown';
+}
+
+/**
+ * Anime do Kitsu cujo release usa a numeração do IMDb (SxxEyy da temporada e do episódio da `asImdb`):
+ * o /play tem de procurar o arquivo pelo IMDb ("Mushoku Tensei II Part 2" ep 1 → arquivo S02E13).
+ */
+export function numberedByImdb(release: string, q: Query): boolean {
+  const imdb = q.asImdb;
+  if (q.type !== 'anime' || imdb?.season === undefined || imdb.episode === undefined) return false;
+  const t = release.replace(/[._]+/g, ' ');
+  const m = SXE.exec(t) ?? NXN.exec(t);
+  if (!m || +m[1]! !== imdb.season) return false;
+  const e = +m[2]!;
+  return imdb.episode >= e && imdb.episode <= Math.max(e, m[3] ? +m[3] : e);
+}
+
+const ORDINAL_SEASON =/\b(\d{1,2})(?:st|nd|rd|th)\s+season\b/gi;
+const ANY_SEASON = new RegExp(`${SEASON.source}|${ORDINAL_SEASON.source}`, 'gi');
+
+/**
+ * Anime do Kitsu (sem temporada) com `asImdb`: release com temporada explícita só entra se ela bater
+ * (medido em 13/11, frente M: One Piece ep 1 recebia "S30E01"; Shippuden ep 33, "Season 1").
+ * Temporadas aceitas: a do IMDb e a do título/apelido do Kitsu ("Sousou no Frieren 2nd Season").
+ * SxxEyy da temporada do IMDb: o episódio é o do IMDb (AoT Final Season Part 2 ep 1 = S04E17, não S04E01).
+ * SxxEyy da temporada do Kitsu, ou só "Season N": segue a regra antiga (número absoluto / pacote).
+ * Sem marca de temporada, ou sem `asImdb`: `undefined` (nada muda).
+ */
+function animeSeasonFit(t: string, q: Query): EpisodeFit | undefined {
+  const imdb = q.asImdb;
+  if (q.type !== 'anime' || imdb?.season === undefined || imdb.episode === undefined) return undefined;
+  const own = [q.title, ...(q.aliases ?? [])].map(a => splitSeason(a).season).filter((s): s is number => s !== undefined);
+  const ok = (s: number) => s === imdb.season || own.includes(s);
+  const sxe = SXE.exec(t) ?? NXN.exec(t);
+  if (sxe) {
+    const s = +sxe[1]!, e = +sxe[2]!, e2 = sxe[3] ? +sxe[3] : e;
+    // Mesma temporada do IMDb: só o episódio do IMDb vale ("Mushoku Tensei II Part 2" ep 1 = S02E13; S02E01 é o da Part 1).
+    if (s === imdb.season) return imdb.episode >= e && imdb.episode <= Math.max(e, e2) ? 'exact' : 'wrong';
+    return own.includes(s) ? undefined : 'wrong';
+  }
+  // "Solo Leveling S2 - 01" (fansub): temporada + número do grupo, que pode ser o do IMDb ou o do Kitsu.
+  // Sem isso o RANGE leria "S2 - 01" como temporadas 1 a 2 e "S4 - 01" passaria no ep 1 da 1ª.
+  const loose = /\bS(\d{1,2}) - (\d{1,4})(?:v\d)?\b/i.exec(t);
+  if (loose) {
+    const s = +loose[1]!, n = +loose[2]!;
+    return ok(s) && (n === imdb.episode || n === q.episode) ? 'exact' : 'wrong';
+  }
+  const range = RANGE.exec(t);
+  if (range) {
+    const [a, b] = range.slice(1).filter(Boolean).map(Number) as [number, number];
+    return [imdb.season, ...own].some(s => s >= Math.min(a, b) && s <= Math.max(a, b)) ? undefined : 'wrong';
+  }
+  // "The Final Season 60" é o episódio absoluto 60 (AoT), não a temporada 60.
+  const marks = [...t.replace(/\bfinal season\s?\d+/gi, ' ').matchAll(ANY_SEASON)].map(m => +m.slice(1).find(Boolean)!);
+  return marks.length && !marks.some(ok) ? 'wrong' : undefined;
 }

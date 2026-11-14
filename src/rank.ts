@@ -1,6 +1,6 @@
 import type { Candidate, Query, Release } from './types.js';
 import { detectLanguage, detectResolution } from './language.js';
-import { episodeFit, matchesWork } from './match.js';
+import { episodeFit, matchesWork, numberedByImdb } from './match.js';
 
 const RES_SCORE: Record<string, number> = { '2160p': 4, '1080p': 3, '720p': 2, '480p': 1 };
 export const MAX_RESULTS = 12;
@@ -33,7 +33,9 @@ export function rank(releases: Release[], q: Query): Candidate[] {
     if (!(audioPt || (q.type === 'anime' && subPt))) continue;
     seen.add(r.hash);
     const ptFromPage = audioPt ? !byName.audioPt : !byName.subPt;
-    out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title), ...(ptFromPage ? { ptFromPage } : {}) });
+    // Anime (fonte internacional) numerado pelo IMDb ("S02E13" para o ep 1 do Kitsu): o /play usa a asImdb, como na brasileira.
+    const imdbNumbers = rq === q && (fit === byTitle ? numberedByImdb(r.title, q) : numberedByImdb(r.detail ?? '', q));
+    out.push({ ...r, audioPt, subPt, pack: fit === 'pack', resolution: detectResolution(r.detail ?? '') ?? detectResolution(r.title), ...(ptFromPage ? { ptFromPage } : {}), ...(imdbNumbers ? { via: 'imdb' as const } : {}) });
   }
   return out
     .sort((a, b) =>
