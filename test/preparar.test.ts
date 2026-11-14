@@ -73,5 +73,7 @@ describe('ATLAS_PREPARE (frente Y)', () => {
   it('sem seeders: diz para escolher outra fonte', () => {
     expect(preparingMessage({ id: 1, hash: HASH, alternatives: [], ready: false, files: [], state: 'stalled (no seeds)' }).message).toMatch(/sem seeders/);
     expect(preparingMessage().retryAfterS).toBe(60);
+    // logo depois do pedido, "stalled" é passageiro (medido 14/11): não manda trocar de fonte
+    expect(preparingMessage({ id: 1, hash: HASH, alternatives: [], ready: false, files: [], state: 'stalled (no seeds)' }, false, 3 * 60_000).message).toMatch(/ainda procura/);
   });
 });

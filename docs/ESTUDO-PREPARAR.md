@@ -35,6 +35,15 @@ Pedido 👤 14/11: clicar num "⏳ fora do cache" faz o TorBox baixar. Até o us
 - Por quê: a conta tem **7 itens `incomplete` (present=false, finished=false)**, que a regra conta como ativos. Não se sabe se o TorBox conta esses como slot ocupado 🔶. Ninguém mexeu neles (proibido). 👤 14/11: não contam no limite; o usuário não os acha no site do TorBox.
 - Não medido ainda: progresso/eta reais, tempo até pronto, o que o Nuvio mostra com o 503.
 
-## 5. Testes reais pendentes (cada um com OK 👤, um por vez)
+## 5. Testes reais 2 e 3 (14/11, OK 👤 para cada, porta 7122)
+**Ruptura S01E03 720p (pacote RedeTorrents, hash d57fe661, id registrado):** pedido às 10:06. Estados no `mylist`: `metaDL` (~3 min) → `stalled (no seeds)` (~1 min) → `checking` → `downloading`. Progresso ~4%/min: 2% aos 4 min, 32% aos 15 min. `eta` do TorBox oscila muito (18 a 75 min). Campos `progress`/`eta` existem e foram lidos ✅. Não ficou pronto nos 15 min; segue na conta (o addon não apaga).
+- Lição ✅: "stalled" logo após o pedido é passageiro. O aviso "sem seeders, escolha outra fonte" saiu errado no 3º min → agora, nos 10 primeiros minutos, diz "ainda procura quem compartilhe" (`STALL_GRACE_MS`).
+- Lição 🔶: o tempo é instável; o aviso arredonda, mas pode pular. Uma média do progresso por minuto seria mais estável (frente pequena).
+
+**Black Clover 1–26 Dual Áudio 1080p BluRay (pacote RedeTorrents, hash 85802360):** pedido às 10:08; `stalled (no seeds)` em todas as leituras por 12 min. Fica na conta parado (o addon não apaga). Mostra o risco de pacote BR grande sem seeders: ocupa a conta sem tocar.
+
+Em nenhum dos dois o Nuvio foi testado (os cliques foram feitos pelo agente, por HTTP): o que o Nuvio para Windows mostra com o 503 continua ❓.
+
+## 6. Testes reais pendentes (cada um com OK 👤, um por vez)
 1. Clicar num ⏳ com bom número de seeders, com `ATLAS_PREPARE=1` numa porta de teste (não a 7100): mede campos do `mylist`, tempo até pronto e se o Nuvio mostra o texto do 503.
 2. Só depois: decidir vídeo de aviso, limite e limpeza; aí trocar a regra no `CLAUDE.md` (decisão do usuário).

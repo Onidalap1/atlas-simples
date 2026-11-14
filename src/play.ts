@@ -29,10 +29,15 @@ const STALLED = /stalled|no seeds|no peers/i;
 const active = (t: AccountTorrent) => !t.ready && t.state !== 'expired' && t.state !== 'incomplete' && !(t.finished === true);
 
 /** Aviso do 503 enquanto baixa: progresso e tempo quando o TorBox informa; Retry-After entre 30 s e 10 min. */
-export function preparingMessage(item?: AccountTorrent, queued = false): PlayFailure {
+/** Medido em 14/11 (Ruptura): "stalled (no seeds)" por ~1 min logo após o pedido e depois baixou a ~4%/min. Antes disso, não é veredito. */
+const STALL_GRACE_MS = 10 * 60_000;
+
+export function preparingMessage(item?: AccountTorrent, queued = false, sinceAskMs?: number): PlayFailure {
   if (queued) return fail(503, '⏳ Na fila do TorBox (a conta já tem o máximo de downloads ativos). Volte em alguns minutos.', 300);
   if (item?.state && STALLED.test(item.state))
-    return fail(503, '⏳ O TorBox não acha quem compartilhe este torrent (sem seeders). Escolha outra fonte.', 600);
+    return sinceAskMs !== undefined && sinceAskMs < STALL_GRACE_MS
+      ? fail(503, '⏳ O TorBox ainda procura quem compartilhe este torrent. Volte em alguns minutos.', 120)
+      : fail(503, '⏳ O TorBox não acha quem compartilhe este torrent (sem seeders). Escolha outra fonte.', 600);
   const pct = item?.progress !== undefined ? ` ${Math.floor(item.progress * 100)}%` : '';
   const eta = item?.etaS;
   const min = eta ? Math.max(1, Math.round(eta / 60)) : undefined;
@@ -119,7 +124,8 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
     if (!item?.ready) {
       // Só estado seguro: nada de nome de arquivo, URL ou chave. Ajuda a ver por que um item "em cache" não ficou pronto.
       log(c, `preparando (conta=${item ? 'sim' : 'nao'}${item ? ` estado=${item.state ?? '?'} finished=${item.finished ?? '?'} present=${item.present ?? '?'}` : ''})`);
-      return preparingMessage(item);
+      const at = asked.get(c.h);
+      return preparingMessage(item, false, at !== undefined ? now() - at : undefined);
     }
     const file = pickFile(item.files, want);
     if (!file) { log(c, 'sem episódio'); return missing; }

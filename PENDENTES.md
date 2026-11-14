@@ -183,6 +183,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 14/11 (frente Y): **OK para UM teste real** — um clique num ⏳ bem semeado com `ATLAS_PREPARE=1` em porta de teste (não a 7100). Só esse; outro precisa de novo OK.
 - Frente Y, teste 1 feito (14/11): barrado pelo limite (7 itens `incomplete` na conta contam como ativos), **nada adicionado**. ❓ Para o usuário: os 7 `incomplete` são seus/antigos? Contam como ativos (seguro, mas nunca baixa enquanto existirem) ou ficam de fora do limite?
 - 👤 14/11: **`incomplete` não conta no limite.** O usuário procurou na conta e não acha esses 7 itens no site (ficam invisíveis para ele). Nada foi mexido neles.
+- 👤 14/11 (frente Y): **OK para o teste real 2** — o mesmo Ruptura S01E03 720p, porta 7122, agora adicionando à conta. Só esse.
+- 👤 14/11 (frente Y): **OK para o teste real 3** — Black Clover 1x1 dublado do RedeTorrents (fora do cache), porta 7122.
+- Frente Y, testes 2 e 3 feitos (14/11): Ruptura baixando (32% em 15 min), Black Clover parado sem seeders; **os dois ficaram na conta** (ids em registro local da instância de teste). ❓ Próximas decisões, uma por vez: o que o Nuvio mostra com o 503 (precisa de clique seu no Nuvio), vídeo de aviso, limpeza do que o addon adicionou, trocar a regra no `CLAUDE.md`.
 - 👤 14/11: legendado de filme/série entra **no mesmo limite de 12**.
 - 👤 14/11 (ouvido pelo usuário no Nuvio do Windows, porta 7124): mesmo torrent com "Dual Áudio" no post do Comando e "LEGENDADO" no arquivo do RedeTorrents (espelhos) = **legendado** (Casa do Dragão, Stranger Things 4, Pecadores: inglês). Vale em qualquer ordem das fontes.
 - 👤 14/11 (pergunta da mestre): próxima frente = a lista (três respostas dos Objetivos juntas: versões repetidas; não toca marcado no fim; legenda PT abaixo do dublado em filme/série). Depois: prova pela página/MediaInfo em todas as fontes (ler trilhas do arquivo pelo TorBox exigiria adicionar à conta na busca: proibido).
