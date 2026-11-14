@@ -133,7 +133,13 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente Q — títulos sem PT (bateria 0103) — ✅ 14/11 (branch; ver `ESTADO.md` "Frente Q")
 - 👤 14/11 (via mestre): "Títulos sem PT" agora; sempre melhorar a partir do erro da rodada anterior.
 - ✅ TMDB lento, Interestelar, Pecadores, Wandinha, Cidade de Deus, Attack on Titan: corrigidos no addon. ⛔ Dark 1x1 e Dragon Ball Z ep 1: a fonte não tem (não é bug).
-- ⚠️ Falta: repetir a bateria com o Comando normal (a 0218 ficou fora: Comando em TIMEOUT) e conferir o tempo da 1ª consulta (mediana 4,5 → 5,7 s na 0208).
+- ✅ Repetida com o Comando normal (0229, mestre) e o tempo da 1ª consulta tratado na frente S (mediana 3,1 s na 0318).
+
+## Frente S — tempo do Comando — ✅ 14/11 (branch `claude/frente-s-comando-7f66b4`; ver `ESTADO.md` "Frente S")
+- 👤 14/11 (via mestre): frente "tempo do Comando".
+- ✅ Medido: busca HTML (~2,3 s) + posts (~1,2 s) em série. Agora a API REST do WordPress do site traz a lista e os magnets numa requisição; recuo para o HTML se a API sair do ar. Mesmos releases (A/B de 41 títulos); bateria 0318: mediana 4,8 → 3,1 s, PT 55/57 (=), ❌ 0.
+- Falta: mestre juntar no `main` e reiniciar a 7100/7120.
+- ❓ Ideia não feita (muda o que se vê por alguns minutos, então é do usuário): guardar a busca do Comando por termo uns minutos, para o episódio seguinte da mesma série sair instantâneo nessa fonte.
 
 ## Etapa 5 — Legendas — frente J ✅ código e teste real (13/11, branch `claude/frente-legendas-791482`; ver `ESTADO.md` "Legendas — frente J")
 - 👤 13/11: provedor = **OpenSubtitles v3 público do Stremio, sem chave** (recomendado pelos números: 200 sem Cloudflare, BB 2x3 5 pt-BR + 8 pt, Batman 6 + 6, `.srt` UTF-8 com CORS `*`). OpenSubtitles.com REST (chave + cota) e SubDL (Cloudflare) ficaram fora.

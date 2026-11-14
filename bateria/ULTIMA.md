@@ -1,11 +1,11 @@
-# Bateria de busca — rodada 2026-11-14-0318
+# Bateria de busca — rodada 2026-11-14-0322
 
-Comparada com a rodada **2026-11-14-0229**.
+Comparada com a rodada **2026-11-14-0318**.
 
-- Títulos: **57** (=) · TorBox (só leitura): ligado · duração da rodada 210.2 s
-- Com áudio PT na 1ª consulta: **55/57** (=) · depois do cache completo: 55/57 (=)
+- Títulos: **57** (=) · TorBox (só leitura): ligado · duração da rodada 196.7 s
+- Com áudio PT na 1ª consulta: **54/57** (antes 55) · depois do cache completo: 55/57 (=)
 - Episódio do 1º PT conferido nos arquivos do TorBox: ✅ 49 (=) · ❌ 0 (=)
-- Tempo da 1ª consulta: mediana 3.1 s (antes 4.8 s) · acima de 6.0 s: 2 (antes 3)
+- Tempo da 1ª consulta: mediana 2.8 s (antes 3.1 s) · acima de 6.0 s: 3 (antes 2)
 
 Legenda: ✅ melhorou · ⚠️ piorou · ↔️ misto · = igual · 🆕 novo na lista · ⛔ sem áudio PT. "1ª" = consulta fria (o que o usuário vê); "cache" = repetição depois de as fontes lentas completarem.
 
@@ -13,106 +13,103 @@ Legenda: ✅ melhorou · ⚠️ piorou · ↔️ misto · = igual · 🆕 novo n
 
 | vs anterior | Título | Pedido | Resultados | Áudio PT (1ª / cache) | ⚡ | Episódio do 1º PT | Tempo 1ª | Fontes que trouxeram | Atrasadas / falhando |
 |---|---|---|---|---|---|---|---|---|---|
-| = | Breaking Bad 2x3 <br><sub>Breaking Bad 2008 · PT: Breaking Bad: A Química do Mal</sub> | `tt0903747:2:3` | 3 | 3 / 3 | 3 | ✅ certo | 7.8 s | RedeTorrents 2, BaixeTorrent 1 | therarbg ⏳, knaben ⏳, apibay ⏳, aniraws ⏳ |
-| = | Game of Thrones 1x2 <br><sub>Game of Thrones 2011 · PT: A Guerra dos Tronos</sub> | `tt0944947:1:2` | 10 | 10 / 10 | 9 | ✅ certo | 4.3 s | BaixeTorrent 5, Comando 3, RedeTorrents 2 | — |
-| ✅ | Stranger Things 4x1 <br><sub>Stranger Things 2016 · ⚠️ sem título PT</sub> | `tt4574334:4:1` | 6 | 6 / 6 | 6 | ✅ certo | 2.7 s | Comando 4, RedeTorrents 2 | — |
-| = | The Office 2x1 <br><sub>The Office 2005 · PT: Vida de Escritório</sub> | `tt0386676:2:1` | 2 | 2 / 2 | 2 | ✅ certo | 5.1 s | RedeTorrents 2 | — |
-| = | Friends 1x1 <br><sub>Friends 1994 · ⚠️ sem título PT</sub> | `tt0108778:1:1` | 2 | 2 / 2 | 2 | ✅ certo | 3.3 s | RedeTorrents 2 | — |
-| = | The Boys 1x1 <br><sub>The Boys 2019 · ⚠️ sem título PT</sub> | `tt1190634:1:1` | 6 | 6 / 6 | 6 | ✅ certo | 3.1 s | Comando 4, BaixeTorrent 2 | — |
-| = | Dark 1x1 <br><sub>Dark 2017 · ⚠️ sem título PT</sub> | `tt5753856:1:1` | 0 | ⛔ 0 / 0 | 0 | — | 2.1 s | — | — |
-| = | La Casa de Papel 1x1 <br><sub>Money Heist 2017 · PT: La casa de papel</sub> | `tt6468322:1:1` | 5 | 5 / 5 | 4 | ✅ certo | 5.6 s | RedeTorrents 4, Comando 1 | — |
-| = | Chernobyl 1x1 <br><sub>Chernobyl 2019 · ⚠️ sem título PT</sub> | `tt7366338:1:1` | 10 | 10 / 10 | 7 | ✅ certo | 4.8 s | RedeTorrents 8, Comando 2 | — |
-| = | 3% 1x1 <br><sub>3% 2016 · PT: 3 por cento</sub> | `tt4922804:1:1` | 1 | 1 / 1 | 1 | ✅ certo | 5.4 s | TheRARBG 1 | — |
-| = | Os Simpsons 5x1 <br><sub>The Simpsons 1989 · PT: Os Simpsons</sub> | `tt0096697:5:1` | 2 | 2 / 2 | 2 | ✅ certo | 4.0 s | Comando 1, RedeTorrents 1 | — |
-| ✅ | The Walking Dead 1x1 <br><sub>The Walking Dead 2010 · ⚠️ sem título PT</sub> | `tt1520211:1:1` | 12 | 12 / 12 | 11 | ✅ certo | 3.3 s | Comando 8, RedeTorrents 4 | — |
-| ✅ | A Casa do Dragão 1x1 <br><sub>House of the Dragon 2022 · PT: A Casa do Dragão</sub> | `tt11198330:1:1` | 8 | 8 / 8 | 7 | ✅ certo | 3.3 s | Comando 6, RedeTorrents 2 | — |
-| = | Tropa de Elite <br><sub>Elite Squad 2007 · PT: Tropa de Elite</sub> | `tt0861739` | 3 | 3 / 3 | 1 | — não conferido | 5.0 s | Knaben 1, RedeTorrents 1, Comando 1 | — |
-| = | Tropa de Elite 2 <br><sub>Elite Squad 2: The Enemy Within 2010 · PT: Tropa de Elite 2: O Inimigo Agora é Outro</sub> | `tt1555149` | 1 | 1 / 1 | 0 | — não conferido | 3.4 s | RedeTorrents 1 | — |
-| = | Cidade de Deus <br><sub>City of God 2004 · PT: Cidade de Deus</sub> | `tt0317248` | 10 | 10 / 10 | 9 | ✅ certo | 3.4 s | Comando 6, TheRARBG 3, RedeTorrents 1 | — |
-| = | O Auto da Compadecida <br><sub>A Dog's Will 2000 · PT: O Auto da Compadecida</sub> | `tt0271383` | 4 | 4 / 4 | 4 | ✅ certo | 3.9 s | TheRARBG 2, Knaben 1, RedeTorrents 1 | — |
-| = | Central do Brasil <br><sub>Central Station 1998 · PT: Central do Brasil</sub> | `tt0140888` | 3 | 3 / 3 | 3 | ✅ certo | 3.2 s | RedeTorrents 2, Knaben 1 | — |
-| = | Minha Mãe é uma Peça <br><sub>My Mom Is a Character 2013 · PT: Minha Mãe é uma Peça: O Filme</sub> | `tt2464018` | 2 | 2 / 2 | 2 | ✅ certo | 3.0 s | RedeTorrents 2 | — |
-| = | Ainda Estou Aqui <br><sub>I'm Still Here 2025 · PT: Ainda Estou Aqui</sub> | `tt14961016` | 5 | 5 / 5 | 4 | ✅ certo | 3.0 s | TheRARBG 3, RedeTorrents 2 | — |
-| = | O Agente Secreto <br><sub>The Secret Agent 2025 · PT: O Agente Secreto</sub> | `tt27847051` | 7 | 7 / 7 | 7 | ✅ certo | 3.7 s | Knaben 2, RedeTorrents 2, ThePirateBay 1, TheRARBG 1, BaixeTorrent 1 | — |
-| = | Batman: O Cavaleiro das Trevas <br><sub>The Dark Knight 2008 · PT: Batman: O Cavaleiro das Trevas</sub> | `tt0468569` | 2 | 2 / 2 | 2 | ✅ certo | 3.5 s | Comando 1, RedeTorrents 1 | — |
-| = | Interestelar <br><sub>Interstellar 2014 · PT: Interestelar</sub> | `tt0816692` | 10 | 10 / 10 | 10 | ✅ certo | 3.0 s | RedeTorrents 7, BaixeTorrent 3 | — |
-| = | O Poderoso Chefão <br><sub>The Godfather 1972 · PT: O Poderoso Chefão</sub> | `tt0068646` | 6 | 6 / 6 | 6 | ✅ certo | 3.7 s | RedeTorrents 3, Comando 3 | — |
-| ✅ | De Volta para o Futuro <br><sub>Back to the Future 1985 · PT: De Volta para o Futuro</sub> | `tt0088763` | 4 | 4 / 4 | 3 | ✅ certo | 3.5 s | RedeTorrents 3, Comando 1 | — |
-| = | Um Sonho de Liberdade <br><sub>The Shawshank Redemption 1994 · PT: Um Sonho de Liberdade</sub> | `tt0111161` | 5 | 5 / 5 | 5 | ✅ certo | 3.6 s | BaixeTorrent 2, Comando 2, RedeTorrents 1 | — |
-| ✅ | Esqueceram de Mim <br><sub>Home Alone 1990 · PT: Esqueceram de Mim</sub> | `tt0099785` | 11 | 11 / 11 | 6 | — não conferido | 2.9 s | RedeTorrents 7, BaixeTorrent 2, TheRARBG 1, Comando 1 | — |
-| = | O Rei Leão (1994) <br><sub>The Lion King 1994 · PT: O Rei Leão</sub> | `tt0110357` | 9 | 9 / 9 | 8 | ✅ certo | 3.1 s | RedeTorrents 7, TheRARBG 1, Comando 1 | — |
-| ✅ | Matrix <br><sub>The Matrix 1999 · PT: Matrix</sub> | `tt0133093` | 5 | 5 / 5 | 5 | ✅ certo | 3.1 s | RedeTorrents 4, TheRARBG 1 | — |
+| = | Breaking Bad 2x3 <br><sub>Breaking Bad 2008 · ⚠️ sem título PT</sub> | `tt0903747:2:3` | 3 | 3 / 3 | 3 | ✅ certo | 6.3 s | RedeTorrents 2, BaixeTorrent 1 | — |
+| = | Game of Thrones 1x2 <br><sub>Game of Thrones 2011 · PT: A Guerra dos Tronos</sub> | `tt0944947:1:2` | 10 | 10 / 10 | 9 | ✅ certo | 2.7 s | BaixeTorrent 5, Comando 3, RedeTorrents 2 | — |
+| = | Stranger Things 4x1 <br><sub>Stranger Things 2016 · ⚠️ sem título PT</sub> | `tt4574334:4:1` | 6 | 6 / 6 | 6 | ✅ certo | 2.0 s | Comando 4, RedeTorrents 2 | — |
+| ✅ | The Office 2x1 <br><sub>The Office 2005 · PT: Vida de Escritório</sub> | `tt0386676:2:1` | 2 | 2 / 2 | 2 | ✅ certo | 2.6 s | RedeTorrents 2 | — |
+| = | Friends 1x1 <br><sub>Friends 1994 · ⚠️ sem título PT</sub> | `tt0108778:1:1` | 2 | 2 / 2 | 2 | ✅ certo | 2.3 s | RedeTorrents 2 | — |
+| = | The Boys 1x1 <br><sub>The Boys 2019 · ⚠️ sem título PT</sub> | `tt1190634:1:1` | 6 | 6 / 6 | 6 | ✅ certo | 2.7 s | Comando 4, BaixeTorrent 2 | — |
+| = | Dark 1x1 <br><sub>Dark 2017 · ⚠️ sem título PT</sub> | `tt5753856:1:1` | 0 | ⛔ 0 / 0 | 0 | — | 2.5 s | — | — |
+| = | La Casa de Papel 1x1 <br><sub>Money Heist 2017 · PT: La casa de papel</sub> | `tt6468322:1:1` | 5 | 5 / 5 | 4 | ✅ certo | 4.9 s | RedeTorrents 4, Comando 1 | — |
+| ✅ | Chernobyl 1x1 <br><sub>Chernobyl 2019 · ⚠️ sem título PT</sub> | `tt7366338:1:1` | 10 | 10 / 10 | 7 | ✅ certo | 2.4 s | RedeTorrents 8, Comando 2 | — |
+| ✅ | 3% 1x1 <br><sub>3% 2016 · PT: 3 por cento</sub> | `tt4922804:1:1` | 1 | 1 / 1 | 1 | ✅ certo | 2.5 s | TheRARBG 1 | — |
+| = | Os Simpsons 5x1 <br><sub>The Simpsons 1989 · PT: Os Simpsons</sub> | `tt0096697:5:1` | 2 | 2 / 2 | 2 | ✅ certo | 2.8 s | Comando 1, RedeTorrents 1 | — |
+| = | The Walking Dead 1x1 <br><sub>The Walking Dead 2010 · ⚠️ sem título PT</sub> | `tt1520211:1:1` | 12 | 12 / 12 | 11 | ✅ certo | 2.5 s | Comando 8, RedeTorrents 4 | — |
+| = | A Casa do Dragão 1x1 <br><sub>House of the Dragon 2022 · PT: A Casa do Dragão</sub> | `tt11198330:1:1` | 8 | 8 / 8 | 7 | ✅ certo | 2.2 s | Comando 6, RedeTorrents 2 | — |
+| ✅ | Tropa de Elite <br><sub>Elite Squad 2007 · PT: Tropa de Elite</sub> | `tt0861739` | 3 | 3 / 3 | 1 | — não conferido | 2.6 s | Knaben 1, RedeTorrents 1, Comando 1 | — |
+| = | Tropa de Elite 2 <br><sub>Elite Squad 2: The Enemy Within 2010 · PT: Tropa de Elite 2: O Inimigo Agora é Outro</sub> | `tt1555149` | 1 | 1 / 1 | 0 | — não conferido | 2.6 s | RedeTorrents 1 | — |
+| = | Cidade de Deus <br><sub>City of God 2004 · PT: Cidade de Deus</sub> | `tt0317248` | 10 | 10 / 10 | 9 | ✅ certo | 2.9 s | Comando 6, TheRARBG 3, RedeTorrents 1 | — |
+| = | O Auto da Compadecida <br><sub>A Dog's Will 2000 · PT: O Auto da Compadecida</sub> | `tt0271383` | 4 | 4 / 4 | 4 | ✅ certo | 3.7 s | TheRARBG 2, Knaben 1, RedeTorrents 1 | — |
+| = | Central do Brasil <br><sub>Central Station 1998 · PT: Central do Brasil</sub> | `tt0140888` | 3 | 3 / 3 | 3 | ✅ certo | 3.0 s | RedeTorrents 2, Knaben 1 | — |
+| = | Minha Mãe é uma Peça <br><sub>My Mom Is a Character 2013 · PT: Minha Mãe é uma Peça: O Filme</sub> | `tt2464018` | 2 | 2 / 2 | 2 | ✅ certo | 2.6 s | RedeTorrents 2 | — |
+| = | Ainda Estou Aqui <br><sub>I'm Still Here 2025 · PT: Ainda Estou Aqui</sub> | `tt14961016` | 5 | 5 / 5 | 4 | ✅ certo | 2.5 s | TheRARBG 3, RedeTorrents 2 | — |
+| = | O Agente Secreto <br><sub>The Secret Agent 2025 · PT: O Agente Secreto</sub> | `tt27847051` | 7 | 7 / 7 | 7 | ✅ certo | 2.7 s | Knaben 2, RedeTorrents 2, ThePirateBay 1, TheRARBG 1, BaixeTorrent 1 | — |
+| = | Batman: O Cavaleiro das Trevas <br><sub>The Dark Knight 2008 · PT: Batman: O Cavaleiro das Trevas</sub> | `tt0468569` | 2 | 2 / 2 | 2 | ✅ certo | 3.1 s | Comando 1, RedeTorrents 1 | — |
+| = | Interestelar <br><sub>Interstellar 2014 · PT: Interestelar</sub> | `tt0816692` | 10 | 10 / 10 | 10 | ✅ certo | 2.8 s | RedeTorrents 7, BaixeTorrent 3 | — |
+| ⚠️ | O Poderoso Chefão <br><sub>The Godfather 1972 · PT: O Poderoso Chefão</sub> | `tt0068646` | 6 | 6 / 6 | 6 | ✅ certo | 6.4 s | RedeTorrents 3, Comando 3 | — |
+| = | De Volta para o Futuro <br><sub>Back to the Future 1985 · PT: De Volta para o Futuro</sub> | `tt0088763` | 4 | 4 / 4 | 3 | ✅ certo | 3.7 s | RedeTorrents 3, Comando 1 | — |
+| = | Um Sonho de Liberdade <br><sub>The Shawshank Redemption 1994 · PT: Um Sonho de Liberdade</sub> | `tt0111161` | 5 | 5 / 5 | 5 | ✅ certo | 3.7 s | BaixeTorrent 2, Comando 2, RedeTorrents 1 | — |
+| = | Esqueceram de Mim <br><sub>Home Alone 1990 · PT: Esqueceram de Mim</sub> | `tt0099785` | 11 | 11 / 11 | 6 | — não conferido | 3.1 s | RedeTorrents 7, BaixeTorrent 2, TheRARBG 1, Comando 1 | — |
+| = | O Rei Leão (1994) <br><sub>The Lion King 1994 · PT: O Rei Leão</sub> | `tt0110357` | 9 | 9 / 9 | 8 | ✅ certo | 2.8 s | RedeTorrents 7, TheRARBG 1, Comando 1 | — |
+| = | Matrix <br><sub>The Matrix 1999 · PT: Matrix</sub> | `tt0133093` | 5 | 5 / 5 | 5 | ✅ certo | 3.6 s | RedeTorrents 4, TheRARBG 1 | — |
 | = | El Camino <br><sub>El Camino 2019 · PT: El Camino: A Breaking Bad Film</sub> | `tt9243946` | 5 | 5 / 5 | 2 | ✅ certo | 2.8 s | RedeTorrents 3, Comando 2 | — |
-| = | One Piece ep 1 <br><sub>One Piece 1999 · ⚠️ sem título PT</sub> | `kitsu:12:1` | 5 | 1 / 1 | 1 | ✅ certo | 7.0 s | Aniraws 4, RedeTorrents 1 | comando ⏳ |
-| = | Naruto ep 1 <br><sub>Naruto 2002 · PT: Naruto Clássico</sub> | `kitsu:11:1` | 5 | 5 / 5 | 1 | — não conferido | 4.6 s | Aniraws 4, RedeTorrents 1 | — |
-| = | Naruto Shippuden ep 33 <br><sub>Naruto: Shippuuden 2007 · ⚠️ sem título PT</sub> | `kitsu:1555:33` | 2 | 2 / 2 | 1 | ✅ certo | 3.4 s | Comando 1, RedeTorrents 1 | — |
-| = | Dragon Ball Z ep 1 <br><sub>Dragon Ball Z 1989 · ⚠️ sem título PT</sub> | `kitsu:720:1` | 0 | ⛔ 0 / 0 | 0 | — | 3.3 s | — | — |
-| = | Cavaleiros do Zodíaco ep 1 <br><sub>Saint Seiya 1986 · PT: Os Cavaleiros do Zodíaco</sub> | `kitsu:1129:1` | 12 | 12 / 12 | 6 | ✅ certo | 4.5 s | Aniraws 8, RedeTorrents 2, Comando 2 | — |
-| = | Yu Yu Hakusho ep 1 <br><sub>Yuu☆Yuu☆Hakusho 1992 · PT: Yu Yu Hakusho</sub> | `kitsu:359:1` | 1 | 1 / 1 | 1 | ✅ certo | 3.5 s | RedeTorrents 1 | — |
-| = | Death Note ep 1 <br><sub>Death Note 2006 · ⚠️ sem título PT</sub> | `kitsu:1376:1` | 12 | 8 / 8 | 3 | — não conferido | 2.8 s | Aniraws 9, ThePirateBay 2, TheRARBG 1 | — |
-| ✅ | Attack on Titan ep 1 <br><sub>Attack on Titan 2013 · PT: Ataque dos Titãs</sub> | `kitsu:7442:1` | 5 | 2 / 2 | 2 | ✅ certo | 3.2 s | Aniraws 3, RedeTorrents 2 | — |
-| = | Demon Slayer ep 1 <br><sub>Kimetsu no Yaiba 2019 · ⚠️ sem título PT</sub> | `kitsu:41370:1` | 12 | 2 / 2 | 4 | ✅ certo | 2.9 s | Aniraws 10, RedeTorrents 1, Knaben 1 | — |
-| = | Jujutsu Kaisen ep 1 <br><sub>Jujutsu Kaisen 2020 · ⚠️ sem título PT</sub> | `kitsu:42765:1` | 12 | 3 / 3 | 6 | — não conferido | 3.1 s | Aniraws 12 | — |
-| = | Frieren ep 1 <br><sub>Sousou no Frieren 2023 · PT: Frieren e a Jornada para o Além</sub> | `kitsu:46474:1` | 12 | 4 / 4 | 11 | ✅ certo | 2.2 s | Aniraws 9, RedeTorrents 2, BaixeTorrent 1 | — |
-| = | Solo Leveling ep 1 <br><sub>Ore Dake Level Up na Ken 2024 · PT: Solo Leveling 2ª Temporada -Ergam-se das Sombras-</sub> | `kitsu:46231:1` | 12 | 8 / 8 | 11 | ✅ certo | 2.3 s | Aniraws 8, RedeTorrents 4 | — |
-| = | Diários de uma Apotecária ep 1 <br><sub>Kusuriya no Hitorigoto 2023 · PT: Diários de uma Apotecária</sub> | `kitsu:47083:1` | 7 | 1 / 1 | 6 | ✅ certo | 2.3 s | Aniraws 7 | — |
-| = | A Viagem de Chihiro (filme) <br><sub>Spirited Away 2001 · PT: A Viagem de Chihiro</sub> | `kitsu:176` | 3 | 1 / 1 | 2 | ✅ certo | 2.8 s | RedeTorrents 1, Aniraws 1, Comando 1 | — |
-| = | Superman (2025) <br><sub>Superman 2025 · ⚠️ sem título PT</sub> | `tt5950044` | 3 | 3 / 3 | 3 | ✅ certo | 2.9 s | RedeTorrents 2, BaixeTorrent 1 | — |
-| = | Pecadores (2025) <br><sub>Sinners 2025 · PT: Pecadores</sub> | `tt31193180` | 7 | 7 / 7 | 7 | ✅ certo | 2.7 s | Comando 3, RedeTorrents 2, BaixeTorrent 2 | — |
-| = | Thunderbolts* (2025) <br><sub>Thunderbolts* 2025 · PT: *Os Novos Vingadores / Thunderbolts*: *Os Novos Vingadores</sub> | `tt20969586` | 8 | 8 / 8 | 7 | ✅ certo | 2.9 s | RedeTorrents 4, BaixeTorrent 3, Comando 1 | — |
-| ✅ | Lilo & Stitch (2025) <br><sub>Lilo & Stitch 2025 · PT: Lilo e Stitch</sub> | `tt11655566` | 8 | 8 / 8 | 8 | ✅ certo | 2.8 s | RedeTorrents 4, Comando 4 | — |
-| = | Como Treinar o Seu Dragão (2025) <br><sub>How to Train Your Dragon 2025 · PT: Como Treinar o Seu Dragão</sub> | `tt26743210` | 5 | 5 / 5 | 4 | ✅ certo | 2.7 s | RedeTorrents 2, BaixeTorrent 2, Comando 1 | — |
-| = | F1: O Filme (2025) <br><sub>F1: The Movie 2025 · PT: F1: O Filme</sub> | `tt16311594` | 10 | 10 / 10 | 9 | ✅ certo | 2.1 s | Comando 4, Knaben 3, RedeTorrents 2, TheRARBG 1 | — |
-| ✅ | Jurassic World: Recomeço (2025) <br><sub>Jurassic World: Rebirth 2025 · PT: Jurassic World: Recomeço</sub> | `tt31036941` | 9 | 9 / 9 | 9 | ✅ certo | 2.0 s | Comando 4, BaixeTorrent 3, RedeTorrents 2 | — |
-| ✅ | Quarteto Fantástico: Primeiros Passos (2025) <br><sub>The Fantastic Four: First Steps 2025 · PT: Quarteto Fantástico: Primeiros Passos</sub> | `tt10676052` | 11 | 11 / 11 | 7 | ✅ certo | 2.5 s | Comando 5, RedeTorrents 3, ThePirateBay 3 | — |
-| ✅ | Stranger Things 5x1 <br><sub>Stranger Things 2016 · ⚠️ sem título PT</sub> | `tt4574334:5:1` | 2 | 2 / 2 | 2 | ✅ certo | 2.0 s | TheRARBG 1, RedeTorrents 1 | — |
-| ✅ | Wandinha 2x1 <br><sub>Wednesday 2022 · PT: Wandinha</sub> | `tt13443470:2:1` | 1 | 1 / 1 | 1 | ✅ certo | 2.8 s | RedeTorrents 1 | — |
-| ✅ | The Last of Us 2x1 <br><sub>The Last of Us 2023 · ⚠️ sem título PT</sub> | `tt3581920:2:1` | 1 | 1 / 1 | 1 | ✅ certo | 2.8 s | Comando 1 | — |
-| = | Frieren 2ª temporada ep 1 (2026) <br><sub>Sousou no Frieren 2nd Season 2026 · PT: Frieren e a Jornada para o Além</sub> | `kitsu:49240:1` | 12 | 4 / 4 | 11 | ✅ certo | 2.0 s | Aniraws 11, TheRARBG 1 | — |
-| = | Diários de uma Apotecária 3ª temporada ep 1 (2026) <br><sub>Kusuriya no Hitorigoto 3rd Season 2026 · PT: Diários de uma Apotecária</sub> | `kitsu:50021:1` | 12 | 2 / 2 | 12 | ✅ certo | 1.4 s | Aniraws 12 | — |
+| ✅ | One Piece ep 1 <br><sub>One Piece 1999 · ⚠️ sem título PT</sub> | `kitsu:12:1` | 5 | 1 / 1 | 1 | ✅ certo | 4.3 s | Aniraws 4, RedeTorrents 1 | — |
+| = | Naruto ep 1 <br><sub>Naruto 2002 · PT: Naruto Clássico</sub> | `kitsu:11:1` | 5 | 5 / 5 | 1 | — não conferido | 3.0 s | Aniraws 4, RedeTorrents 1 | — |
+| = | Naruto Shippuden ep 33 <br><sub>Naruto: Shippuuden 2007 · ⚠️ sem título PT</sub> | `kitsu:1555:33` | 2 | 2 / 2 | 1 | ✅ certo | 3.7 s | Comando 1, RedeTorrents 1 | — |
+| = | Dragon Ball Z ep 1 <br><sub>Dragon Ball Z 1989 · ⚠️ sem título PT</sub> | `kitsu:720:1` | 0 | ⛔ 0 / 0 | 0 | — | 2.7 s | — | — |
+| = | Cavaleiros do Zodíaco ep 1 <br><sub>Saint Seiya 1986 · PT: Os Cavaleiros do Zodíaco</sub> | `kitsu:1129:1` | 12 | 12 / 12 | 6 | ✅ certo | 4.6 s | Aniraws 8, RedeTorrents 2, Comando 2 | — |
+| = | Yu Yu Hakusho ep 1 <br><sub>Yuu☆Yuu☆Hakusho 1992 · PT: Yu Yu Hakusho</sub> | `kitsu:359:1` | 1 | 1 / 1 | 1 | ✅ certo | 2.8 s | RedeTorrents 1 | — |
+| = | Death Note ep 1 <br><sub>Death Note 2006 · ⚠️ sem título PT</sub> | `kitsu:1376:1` | 12 | 8 / 8 | 3 | — não conferido | 2.5 s | Aniraws 8, ThePirateBay 2, Knaben 1, TheRARBG 1 | — |
+| = | Attack on Titan ep 1 <br><sub>Attack on Titan 2013 · PT: Ataque dos Titãs</sub> | `kitsu:7442:1` | 5 | 2 / 2 | 2 | ✅ certo | 3.8 s | Aniraws 3, RedeTorrents 2 | — |
+| = | Demon Slayer ep 1 <br><sub>Kimetsu no Yaiba 2019 · ⚠️ sem título PT</sub> | `kitsu:41370:1` | 12 | 2 / 2 | 4 | ✅ certo | 3.2 s | Aniraws 10, RedeTorrents 1, Knaben 1 | — |
+| = | Jujutsu Kaisen ep 1 <br><sub>Jujutsu Kaisen 2020 · ⚠️ sem título PT</sub> | `kitsu:42765:1` | 12 | 3 / 3 | 6 | — não conferido | 2.3 s | Aniraws 12 | — |
+| = | Frieren ep 1 <br><sub>Sousou no Frieren 2023 · PT: Frieren e a Jornada para o Além</sub> | `kitsu:46474:1` | 12 | 4 / 4 | 11 | ✅ certo | 2.4 s | Aniraws 9, RedeTorrents 2, BaixeTorrent 1 | — |
+| = | Solo Leveling ep 1 <br><sub>Ore Dake Level Up na Ken 2024 · PT: Solo Leveling 2ª Temporada -Ergam-se das Sombras-</sub> | `kitsu:46231:1` | 12 | 8 / 8 | 11 | ✅ certo | 3.3 s | Aniraws 11, RedeTorrents 1 | — |
+| = | Diários de uma Apotecária ep 1 <br><sub>Kusuriya no Hitorigoto 2023 · PT: Diários de uma Apotecária</sub> | `kitsu:47083:1` | 7 | 1 / 1 | 6 | ✅ certo | 3.5 s | Aniraws 7 | — |
+| = | A Viagem de Chihiro (filme) <br><sub>Spirited Away 2001 · PT: A Viagem de Chihiro</sub> | `kitsu:176` | 3 | 1 / 1 | 2 | ✅ certo | 3.2 s | RedeTorrents 1, Aniraws 1, Comando 1 | — |
+| = | Superman (2025) <br><sub>Superman 2025 · ⚠️ sem título PT</sub> | `tt5950044` | 3 | 3 / 3 | 3 | ✅ certo | 3.3 s | RedeTorrents 2, BaixeTorrent 1 | — |
+| = | Pecadores (2025) <br><sub>Sinners 2025 · PT: Pecadores</sub> | `tt31193180` | 7 | 7 / 7 | 7 | ✅ certo | 2.5 s | Comando 3, RedeTorrents 2, BaixeTorrent 2 | — |
+| = | Thunderbolts* (2025) <br><sub>Thunderbolts* 2025 · PT: *Os Novos Vingadores / Thunderbolts*: *Os Novos Vingadores</sub> | `tt20969586` | 8 | 8 / 8 | 7 | ✅ certo | 3.2 s | RedeTorrents 4, BaixeTorrent 3, Comando 1 | — |
+| = | Lilo & Stitch (2025) <br><sub>Lilo & Stitch 2025 · PT: Lilo e Stitch</sub> | `tt11655566` | 8 | 8 / 8 | 8 | ✅ certo | 3.1 s | RedeTorrents 4, Comando 4 | — |
+| = | Como Treinar o Seu Dragão (2025) <br><sub>How to Train Your Dragon 2025 · PT: Como Treinar o Seu Dragão</sub> | `tt26743210` | 5 | 5 / 5 | 4 | ✅ certo | 2.8 s | RedeTorrents 2, BaixeTorrent 2, Comando 1 | — |
+| = | F1: O Filme (2025) <br><sub>F1: The Movie 2025 · PT: F1: O Filme</sub> | `tt16311594` | 10 | 10 / 10 | 9 | ✅ certo | 2.3 s | Comando 4, ThePirateBay 3, RedeTorrents 2, TheRARBG 1 | — |
+| = | Jurassic World: Recomeço (2025) <br><sub>Jurassic World: Rebirth 2025 · PT: Jurassic World: Recomeço</sub> | `tt31036941` | 9 | 9 / 9 | 9 | ✅ certo | 2.6 s | Comando 4, BaixeTorrent 3, RedeTorrents 2 | — |
+| = | Quarteto Fantástico: Primeiros Passos (2025) <br><sub>The Fantastic Four: First Steps 2025 · PT: Quarteto Fantástico: Primeiros Passos</sub> | `tt10676052` | 11 | 11 / 11 | 7 | ✅ certo | 3.4 s | Comando 5, RedeTorrents 3, ThePirateBay 3 | — |
+| = | Stranger Things 5x1 <br><sub>Stranger Things 2016 · ⚠️ sem título PT</sub> | `tt4574334:5:1` | 2 | 2 / 2 | 2 | ✅ certo | 2.1 s | TheRARBG 1, RedeTorrents 1 | — |
+| ⚠️ | Wandinha 2x1 <br><sub>Wednesday 2022 · ⚠️ sem título PT</sub> | `tt13443470:2:1` | 1 | ⛔ 0 / 1 | 1 | ✅ certo | 4.9 s | RedeTorrents 1 | — |
+| ⚠️ | The Last of Us 2x1 <br><sub>The Last of Us 2023 · ⚠️ sem título PT</sub> | `tt3581920:2:1` | 1 | 1 / 1 | 1 | ✅ certo | 6.2 s | Comando 1 | — |
+| = | Frieren 2ª temporada ep 1 (2026) <br><sub>Sousou no Frieren 2nd Season 2026 · PT: Frieren e a Jornada para o Além</sub> | `kitsu:49240:1` | 12 | 4 / 4 | 11 | ✅ certo | 2.3 s | Aniraws 11, TheRARBG 1 | — |
+| = | Diários de uma Apotecária 3ª temporada ep 1 (2026) <br><sub>Kusuriya no Hitorigoto 3rd Season 2026 · PT: Diários de uma Apotecária</sub> | `kitsu:50021:1` | 12 | 2 / 2 | 12 | ✅ certo | 1.3 s | Aniraws 12 | — |
 
 ## O que mudou desde a rodada anterior
 
-- ✅ **Stranger Things 4x1**: ✅ mais rápido (5.7 s → 2.7 s)
-- ✅ **The Walking Dead 1x1**: ✅ mais rápido (6.7 s → 3.3 s)
-- ✅ **A Casa do Dragão 1x1**: ✅ mais rápido (5.7 s → 3.3 s)
-- ✅ **De Volta para o Futuro**: ✅ mais rápido (6.0 s → 3.5 s)
-- ✅ **Esqueceram de Mim**: ✅ mais rápido (5.1 s → 2.9 s)
-- ✅ **Matrix**: ✅ mais rápido (5.4 s → 3.1 s)
-- ✅ **Attack on Titan ep 1**: ✅ mais rápido (5.8 s → 3.2 s)
-- ✅ **Lilo & Stitch (2025)**: ✅ mais rápido (5.4 s → 2.8 s)
-- ✅ **Jurassic World: Recomeço (2025)**: ✅ mais rápido (4.1 s → 2.0 s)
-- ✅ **Quarteto Fantástico: Primeiros Passos (2025)**: ✅ mais rápido (4.9 s → 2.5 s)
-- ✅ **Stranger Things 5x1**: ✅ mais rápido (6.0 s → 2.0 s)
-- ✅ **Wandinha 2x1**: ✅ mais rápido (6.8 s → 2.8 s)
-- ✅ **The Last of Us 2x1**: ✅ mais rápido (4.9 s → 2.8 s)
+- ✅ **The Office 2x1**: ✅ mais rápido (5.1 s → 2.6 s)
+- ✅ **Chernobyl 1x1**: ✅ mais rápido (4.8 s → 2.4 s)
+- ✅ **3% 1x1**: ✅ mais rápido (5.4 s → 2.5 s)
+- ✅ **Tropa de Elite**: ✅ mais rápido (5.0 s → 2.6 s)
+- ⚠️ **O Poderoso Chefão**: ⚠️ mais lento (3.7 s → 6.4 s)
+- ✅ **One Piece ep 1**: ✅ mais rápido (7.0 s → 4.3 s)
+- ⚠️ **Wandinha 2x1**: ⚠️ perdeu o áudio PT (antes 1) · ⚠️ mais lento (2.8 s → 4.9 s)
+- ⚠️ **The Last of Us 2x1**: ⚠️ mais lento (2.8 s → 6.2 s)
 
 ## O que melhorar (o que mais pesa primeiro)
 
 Peso: sem áudio PT (3; 2,5 se o PT só veio depois do prazo) > episódio errado (2) > alguns pacotes sem o episódio (1,5) > lento (1) > PT fora do cache do TorBox (0,5).
 
-1. **⛔ sem áudio PT** — Dark 1x1 (`tt5753856:1:1`): 205 releases, nenhum da obra/episódio certo com português (match.ts / language.ts) (metadados: "Dark" 2017; conferir título/ano dos sites); sem título PT do TMDB (metadados 0.4 s): as fontes brasileiras buscaram só "Dark"
-2. **⛔ sem áudio PT** — Dragon Ball Z ep 1 (`kitsu:720:1`): 202 releases, nenhum da obra/episódio certo com português (match.ts / language.ts) (metadados: "Dragon Ball Z" 1989; conferir título/ano dos sites); sem título PT do TMDB (metadados 1.4 s): as fontes brasileiras buscaram só "Dragon Ball Z"
-3. **❌ episódio** — De Volta para o Futuro (`tt0088763`): 1 resultado(s) em cache sem o episódio nos arquivos (pacote errado ou nome de arquivo não reconhecido)
-4. **❌ episódio** — Frieren 2ª temporada ep 1 (2026) (`kitsu:49240:1`): 1 resultado(s) em cache sem o episódio nos arquivos (pacote errado ou nome de arquivo não reconhecido)
-5. **🐢 lento** — Breaking Bad 2x3 (`tt0903747:2:3`): 7.8 s na 1ª consulta; atrasadas: therarbg, knaben, apibay, aniraws; mais lentas: comando 2.8 s, baixetorrent 1.8 s; metadados 2.1 s
-6. **🐢 lento** — One Piece ep 1 (`kitsu:12:1`): 7.0 s na 1ª consulta; atrasadas: comando; mais lentas: nyaa 1.3 s, knaben 1.1 s; metadados 4.3 s
-7. **⏳ fora do cache** — Tropa de Elite 2 (`tt1555149`): nenhum dos 1 resultados PT está em cache no TorBox: episódio não conferido, demora para tocar
+1. **⛔ sem áudio PT** — Dark 1x1 (`tt5753856:1:1`): 205 releases, nenhum da obra/episódio certo com português (match.ts / language.ts) (metadados: "Dark" 2017; conferir título/ano dos sites); sem título PT do TMDB (metadados 0.3 s): as fontes brasileiras buscaram só "Dark"
+2. **⛔ sem áudio PT** — Dragon Ball Z ep 1 (`kitsu:720:1`): 202 releases, nenhum da obra/episódio certo com português (match.ts / language.ts) (metadados: "Dragon Ball Z" 1989; conferir título/ano dos sites); sem título PT do TMDB (metadados 0.2 s): as fontes brasileiras buscaram só "Dragon Ball Z"
+3. **⛔ sem áudio PT** — Wandinha 2x1 (`tt13443470:2:1`): PT só chegou depois do prazo de 8 s (1 na 2ª consulta); atrasadas: nenhuma listada
+4. **❌ episódio** — De Volta para o Futuro (`tt0088763`): 1 resultado(s) em cache sem o episódio nos arquivos (pacote errado ou nome de arquivo não reconhecido)
+5. **❌ episódio** — Frieren 2ª temporada ep 1 (2026) (`kitsu:49240:1`): 1 resultado(s) em cache sem o episódio nos arquivos (pacote errado ou nome de arquivo não reconhecido)
+6. **🐢 lento** — Breaking Bad 2x3 (`tt0903747:2:3`): 6.3 s na 1ª consulta; mais lentas: baixetorrent 4.4 s, therarbg 3.9 s
+7. **🐢 lento** — O Poderoso Chefão (`tt0068646`): 6.4 s na 1ª consulta; mais lentas: therarbg 5.8 s, comando 2.1 s
+8. **🐢 lento** — The Last of Us 2x1 (`tt3581920:2:1`): 6.2 s na 1ª consulta; mais lentas: comando 2.2 s, baixetorrent 1.3 s
+9. **⏳ fora do cache** — Tropa de Elite 2 (`tt1555149`): nenhum dos 1 resultados PT está em cache no TorBox: episódio não conferido, demora para tocar
 
 ## Fontes nesta rodada (1ª consulta)
 
 | Fonte | Respondeu | Atrasou (8 s) | Falhou (rótulos) | Tempo mediano | Releases achados |
 |---|---|---|---|---|---|
-| aniraws | 31 | 1 | — | 0.4 s | 773 |
-| apibay | 56 | 1 | — | 1.0 s | 2660 |
-| baixetorrent | 57 | 0 | — | 1.5 s | 97 |
-| comando | 56 | 1 | — | 2.2 s | 336 |
-| knaben | 56 | 1 | — | 0.9 s | 2322 |
-| nyaa | 16 | 0 | — | 0.6 s | 852 |
-| redetorrents | 57 | 0 | — | 0.2 s | 936 |
-| therarbg | 56 | 1 | — | 0.9 s | 89 |
+| aniraws | 32 | 0 | — | 0.1 s | 773 |
+| apibay | 57 | 0 | — | 0.1 s | 2670 |
+| baixetorrent | 57 | 0 | — | 1.3 s | 95 |
+| comando | 57 | 0 | — | 2.2 s | 334 |
+| knaben | 57 | 0 | — | 0.1 s | 2331 |
+| nyaa | 16 | 0 | — | 0.5 s | 852 |
+| redetorrents | 57 | 0 | — | 0.2 s | 935 |
+| therarbg | 57 | 0 | — | 0.9 s | 89 |
 
-Resultados que passaram no rank, por fonte: RedeTorrents 116 · Aniraws 98 · Comando 74 · BaixeTorrent 28 · TheRARBG 17 · Knaben 9 · ThePirateBay 6.
+Resultados que passaram no rank, por fonte: RedeTorrents 113 · Aniraws 100 · Comando 74 · BaixeTorrent 28 · TheRARBG 17 · ThePirateBay 9 · Knaben 7.
 
 ## Amostra para conferir no ouvido
 
