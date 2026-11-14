@@ -7,11 +7,11 @@
  * A chave de acesso só é usada na URL em memória: nunca impressa, nunca gravada (semSegredo confere).
  *
  * Opções: --so <grupo|id>[,…] (só parte da lista) · --sem-repeticao (sem a 2ª consulta com o cache completo)
+ *   · --boletim <AAAA-MM-DD-HHMM> (só refaz o .md dessa rodada a partir do JSON gravado; sem rede, sem instância)
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { anteriorDe, boletim, rodarBateria, semSegredo, type Rodada, type Titulo } from '../src/bateria.js';
+import { FalhaPainel, anteriorDe, boletim, clientePainel, rodarBateria, semSegredo, type Rodada, type Titulo } from '../src/bateria.js';
 import { describeFailure } from '../src/failure.js';
-import type { StreamReport } from '../src/handler.js';
 
 const porta = Number(process.env.BATERIA_PORTA ?? 7121);
 if (!Number.isInteger(porta) || porta === 7100 || porta === 7120) {
@@ -19,6 +19,23 @@ if (!Number.isInteger(porta) || porta === 7100 || porta === 7120) {
   process.exit(1);
 }
 const args = process.argv.slice(2);
+const pasta = 'bateria/rodadas';
+const anteriorA = (nome: string): Rodada | undefined => {
+  const nomes = existsSync(pasta) ? readdirSync(pasta).filter(n => n.endsWith('.json')).map(n => n.slice(0, -5)) : [];
+  const ant = anteriorDe(nomes, nome);
+  return ant ? JSON.parse(readFileSync(`${pasta}/${ant}.json`, 'utf8')) as Rodada : undefined;
+};
+const refazer = args.indexOf('--boletim');
+if (refazer >= 0) {
+  const nome = args[refazer + 1] ?? '';
+  const rodada = JSON.parse(readFileSync(`${pasta}/${nome}.json`, 'utf8')) as Rodada;
+  const md = semSegredo(boletim(rodada, anteriorA(nome)), [process.env.TORBOX_API_KEY, process.env.TMDB_API_KEY]);
+  writeFileSync(`${pasta}/${nome}.md`, md);
+  const ultima = existsSync(pasta) ? readdirSync(pasta).filter(n => n.endsWith('.json')).sort().at(-1) : undefined;
+  if (ultima === `${nome}.json`) writeFileSync('bateria/ULTIMA.md', md);
+  console.log(`bateria: boletim ${nome}.md refeito`);
+  process.exit(0);
+}
 const so = (() => { const i = args.indexOf('--so'); return i >= 0 ? (args[i + 1] ?? '').split(',').filter(Boolean) : []; })();
 const repetir = !args.includes('--sem-repeticao');
 
@@ -30,12 +47,7 @@ if (existsSync(arquivoChave)) {
 const base = `http://127.0.0.1:${porta}`;
 const comChave = chave ? `${base}/${chave}` : base;
 
-class FalhaHttp extends Error { constructor(readonly code: string) { super(code); } }
-async function json<T>(caminho: string, ms = 30_000): Promise<T> {
-  const res = await fetch(comChave + caminho, { signal: AbortSignal.timeout(ms) });
-  if (!res.ok) throw new FalhaHttp(`HTTP_${res.status}`);
-  return await res.json() as T;
-}
+const painel = clientePainel(comChave);
 
 const lista = (JSON.parse(readFileSync('bateria/titulos.json', 'utf8')) as { titulos: Titulo[] }).titulos;
 const titulos = so.length ? lista.filter(t => so.includes(t.grupo) || so.includes(t.id)) : lista;
@@ -43,7 +55,7 @@ if (!titulos.length) { console.error('bateria: nenhum título com esse filtro');
 
 let info: { torbox: boolean; prepare: boolean };
 try {
-  info = await json('/painel/api/info', 5000);
+  info = await painel.info();
 } catch (e) {
   console.error(`bateria: o addon não respondeu na porta ${porta} (${describeFailure(e)})`);
   process.exit(1);
@@ -53,16 +65,14 @@ console.log(`bateria: ${titulos.length} títulos · porta ${porta} · TorBox ${i
 
 const rodada = await rodarBateria({
   titulos, torbox: info.torbox, repetir,
-  buscar: (tipo, id) => json<StreamReport>(`/painel/api/stream/${tipo}/${encodeURIComponent(id)}`),
-  rotulo: e => (e instanceof FalhaHttp ? e.code : describeFailure(e)),
+  buscar: painel.buscar,
+  rotulo: e => (e instanceof FalhaPainel ? e.code : describeFailure(e)),
   aviso: l => console.log(l),
 });
 
-const pasta = 'bateria/rodadas';
 mkdirSync(pasta, { recursive: true });
-const nomes = readdirSync(pasta).filter(n => n.endsWith('.json')).map(n => n.slice(0, -5));
-const nomeAnterior = anteriorDe(nomes, rodada.nome);
-const anterior = nomeAnterior ? JSON.parse(readFileSync(`${pasta}/${nomeAnterior}.json`, 'utf8')) as Rodada : undefined;
+const anterior = anteriorA(rodada.nome);
+const nomeAnterior = anterior?.nome;
 
 const segredos = [chave, process.env.TORBOX_API_KEY, process.env.TMDB_API_KEY];
 const texto = semSegredo(JSON.stringify(rodada, null, 1), segredos);

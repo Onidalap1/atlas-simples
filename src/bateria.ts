@@ -24,8 +24,9 @@ export interface ItemBateria {
 /** Uma consulta (a 1ª, "fria", é o que o usuário vê; a 2ª, "completa", já tem o que as fontes lentas trouxeram). */
 export interface Medida {
   ms: number;
-  /** Título que os metadados devolveram (para ver id trocado). */
+  /** Título e ano que os metadados devolveram (para ver id trocado ou ano diferente do dos sites). */
   obra?: string;
+  ano?: number;
   metadados: { ms: number; erro?: string };
   releases: number; resultados: number; audioPt: number; legendaPt: number; cache: number;
   episodio: { certo: number; errado: number; naoConferido: number; primeiroPt: Episodio };
@@ -67,6 +68,7 @@ export function medir(r: StreamReport): Medida {
   return {
     ms: r.totalMs,
     ...(r.query?.title ? { obra: r.query.title } : {}),
+    ...(r.query?.year !== undefined ? { ano: r.query.year } : {}),
     metadados: { ms: r.meta.ms, ...(r.meta.error ? { erro: r.meta.error } : {}) },
     releases: r.releases, resultados: r.items.length, audioPt: pts.length,
     legendaPt: r.items.filter(i => !i.audioPt && i.subPt).length,
@@ -111,7 +113,30 @@ export interface Opcoes {
   rotulo?: (erro: unknown) => string;
 }
 
-export const nomeDaRodada = (d: Date) => {
+/** Falha HTTP do painel, com rótulo (nunca a URL, que leva a chave de acesso). */
+export class FalhaPainel extends Error { constructor(readonly code: string) { super(code); this.name = 'FalhaPainel'; } }
+
+/**
+ * Cliente do painel da instância de bateria. `base` já leva `/<chave>` e fica só em memória.
+ * `buscar` devolve SÓ o relatório: os streams (com os tokens do /play) nunca saem daqui.
+ */
+export function clientePainel(base: string, f: typeof fetch = fetch, ms = 30_000) {
+  const json = async <T>(caminho: string, limite = ms): Promise<T> => {
+    const res = await f(base + caminho, { signal: AbortSignal.timeout(limite) });
+    if (!res.ok) throw new FalhaPainel(`HTTP_${res.status}`);
+    return await res.json() as T;
+  };
+  return {
+    info: () => json<{ torbox: boolean; prepare: boolean }>('/painel/api/info', 5000),
+    buscar: async (tipo: string, id: string): Promise<StreamReport> => {
+      const body = await json<{ report?: StreamReport }>(`/painel/api/stream/${tipo}/${encodeURIComponent(id)}`);
+      if (!body.report || !Array.isArray(body.report.items)) throw new FalhaPainel('SEM_RELATORIO');
+      return body.report;
+    },
+  };
+}
+
+export const nomeDaRodada =(d: Date) => {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 };
@@ -198,9 +223,10 @@ export function causaSemPt(r: ResultadoTitulo): string {
   if (f.fontes.length && f.fontes.every(x => !x.ok)) return `todas as fontes falharam (${erros.join(' ')})`;
   const fim = c ?? f;
   const extra = erros.length ? `; fontes com erro: ${erros.join(' ')}` : '';
-  if (!fim.releases) return `nenhuma fonte achou release${extra}`;
+  const ano = f.ano ? ` (metadados: "${f.obra}" ${f.ano}; conferir título/ano dos sites)` : '';
+  if (!fim.releases) return `nenhuma fonte achou release${ano}${extra}`;
   if (fim.resultados && fim.legendaPt) return `só legenda PT (${fim.legendaPt}); nenhum release com marca de áudio PT${extra}`;
-  if (!fim.resultados) return `${fim.releases} releases, nenhum da obra/episódio certo com português (match.ts / language.ts)${extra}`;
+  if (!fim.resultados) return `${fim.releases} releases, nenhum da obra/episódio certo com português (match.ts / language.ts)${ano}${extra}`;
   return `${fim.resultados} resultados sem marca de áudio PT${extra}`;
 }
 
@@ -300,7 +326,7 @@ export function boletim(atual: Rodada, anterior?: Rodada): string {
     const pt = t.fria.audioPt === 0 ? `⛔ 0 / ${m.audioPt}` : `${t.fria.audioPt} / ${m.audioPt}`;
     const fontes = Object.entries(m.porFonte).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—';
     const ruins = [...t.fria.pendentes.map(p => `${p} ⏳`), ...falhando(t.fria)].join(', ') || '—';
-    const obra = t.fria.obra && t.fria.obra !== t.nome ? ` <br><sub>${cel(t.fria.obra)}</sub>` : '';
+    const obra = t.fria.obra ? ` <br><sub>${cel(t.fria.obra)}${t.fria.ano ? ` ${t.fria.ano}` : ''}</sub>` : '';
     linhas.push(`| ${ICONE[c.veredito]} | ${cel(t.nome)}${obra} | \`${t.id}\` | ${m.resultados} | ${pt} | ${m.cache} | ${EP[m.episodio.primeiroPt] || '—'} | ${s(t.fria.ms)} | ${cel(fontes)} | ${cel(ruins)} |`);
   }
   linhas.push('');
@@ -327,7 +353,7 @@ export function boletim(atual: Rodada, anterior?: Rodada): string {
   linhas.push('');
 
   linhas.push('## Fontes nesta rodada (1ª consulta)', '');
-  linhas.push('| Fonte | Respondeu | Atrasou (8 s) | Falhou (rótulos) | Tempo mediano | Resultados no rank (cache) |');
+  linhas.push('| Fonte | Respondeu | Atrasou (8 s) | Falhou (rótulos) | Tempo mediano | Releases achados |');
   linhas.push('|---|---|---|---|---|---|');
   const ids = [...new Set(atual.titulos.flatMap(t => [...t.fria.fontes.map(f => f.id), ...t.fria.pendentes]))].sort();
   for (const id of ids) {
@@ -337,10 +363,13 @@ export function boletim(atual: Rodada, anterior?: Rodada): string {
     const rotulos = new Map<string, number>();
     for (const f of fs) if (!f.ok) rotulos.set(f.erro ?? 'erro', (rotulos.get(f.erro ?? 'erro') ?? 0) + 1);
     const ms = fs.filter(f => f.ok).map(f => f.ms).sort((x, y) => x - y);
-    const trouxe = atual.titulos.reduce((n, t) => n + (melhor(t).porFonte[id] ?? 0), 0);
-    linhas.push(`| ${id} | ${ok} | ${atrasou} | ${[...rotulos].map(([k, v]) => `${k} ×${v}`).join(', ') || '—'} | ${ms.length ? s(ms[Math.floor(ms.length / 2)]!) : '—'} | ${trouxe} |`);
+    const achou = fs.reduce((n, f) => n + f.achou, 0);
+    linhas.push(`| ${id} | ${ok} | ${atrasou} | ${[...rotulos].map(([k, v]) => `${k} ×${v}`).join(', ') || '—'} | ${ms.length ? s(ms[Math.floor(ms.length / 2)]!) : '—'} | ${achou} |`);
   }
-  linhas.push('');
+  // O rank mostra o nome da fonte (RedeTorrents, ThePirateBay…), não o id: total à parte.
+  const total = new Map<string, number>();
+  for (const t of atual.titulos) for (const [k, v] of Object.entries(melhor(t).porFonte)) total.set(k, (total.get(k) ?? 0) + v);
+  linhas.push('', `Resultados que passaram no rank, por fonte: ${[...total].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}.`, '');
 
   const am = amostra(atual);
   if (am.length) {

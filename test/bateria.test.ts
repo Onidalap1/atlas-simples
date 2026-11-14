@@ -5,10 +5,9 @@ import { createApp } from '../src/server.js';
 import { createSearch } from '../src/search.js';
 import { TorBox } from '../src/torbox.js';
 import { createTokens } from '../src/tokens.js';
-import type { StreamReport } from '../src/handler.js';
 import type { Query, Release, Source } from '../src/types.js';
 import {
-  amostra, anteriorDe, boletim, comparar, oQueMelhorar, rodarBateria, semSegredo,
+  amostra, anteriorDe, clientePainel, boletim, comparar, oQueMelhorar, rodarBateria, semSegredo,
   type Medida, type ResultadoTitulo, type Rodada, type Titulo,
 } from '../src/bateria.js';
 import { FAKE_KEY, HASH, PACK, fakeTorbox, files, newState } from './fake-torbox.js';
@@ -35,11 +34,8 @@ async function boot(sources: Source[]) {
   await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
   closers.push(() => { app.closeAllConnections(); app.close(); });
   const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}/${ACESSO}`;
-  const buscar = async (tipo: string, id: string) => {
-    const res = await fetch(`${base}/painel/api/stream/${tipo}/${encodeURIComponent(id)}`);
-    return (await res.json() as { report: StreamReport }).report;
-  };
-  return { state, fake, buscar };
+  const painel = clientePainel(base);
+  return { state, fake, buscar: painel.buscar, painel, semChave: clientePainel(base.slice(0, -ACESSO.length - 1)) };
 }
 
 const TITULOS: Titulo[] = [
@@ -79,6 +75,20 @@ describe('rodarBateria contra o painel (TorBox falso, só leitura)', () => {
     expect(lista[0]).toMatchObject({ tipo: 'sem-pt', titulo: 'Filme Gringo' });
     expect(lista[0]!.causa).toMatch(/1 releases, nenhum da obra/);
     expect(lista.some(x => x.tipo === 'episodio-errado' && x.titulo === 'Breaking Bad 2x3')).toBe(true);
+  });
+
+  it('clientePainel devolve só o relatório (sem streams/tokens) e falha com rótulo sem a URL', async () => {
+    const br: Source = { id: 'br', origin: 'brasileira', search: async () => [rel('Breaking Bad 2ª Temporada Dublado 720p', HASH)] };
+    const t = await boot([br]);
+    expect(await t.painel.info()).toEqual(expect.objectContaining({ torbox: true, prepare: false }));
+    const r = await t.buscar('series', 'tt0903747:2:3');
+    expect(r.items).toHaveLength(1);
+    expect(JSON.stringify(r)).not.toContain('/play/');
+    const erro = await t.semChave.buscar('series', 'tt0903747:2:3').catch(e => e);
+    expect(erro).toMatchObject({ code: 'HTTP_404' });
+    expect(String(erro.message)).not.toContain(ACESSO);
+    const rodada = await rodarBateria({ titulos: TITULOS.slice(0, 1), buscar: t.buscar, torbox: true, repetir: false });
+    expect(rodada.titulos[0]!.fria).toMatchObject({ audioPt: 1, resultados: 1 });
   });
 
   it('falha ao falar com o addon vira rótulo, não derruba a rodada', async () => {
