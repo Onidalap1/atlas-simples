@@ -12,7 +12,8 @@ import { fakeTorbox, newState } from './fake-torbox.js';
 describe('serverConfig (variáveis de ambiente)', () => {
   it('sem nada: igual a casa (7100, todas as interfaces, arquivos na pasta atual)', () => {
     const c = serverConfig({});
-    expect(c).toMatchObject({ port: 7100, host: '0.0.0.0', publicUrl: undefined });
+    expect(c).toMatchObject({ port: 7100, publicUrl: undefined });
+    expect(c.host).toBeUndefined(); // listen sem interface = IPv4 e IPv6 (::1), como sempre foi
     expect(c.secretFile).toBe('atlas-secret.local.json');
     expect(c.accessFile).toBe('atlas-acesso.local.json');
     expect(c.preparedFile).toBe('atlas-preparados.local.json');

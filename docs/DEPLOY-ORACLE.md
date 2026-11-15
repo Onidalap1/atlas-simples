@@ -1,8 +1,10 @@
 # Atlas Simples na Oracle Cloud (grátis) — passo a passo
 
+⛔ **14/11: bloqueado.** O cadastro da Oracle no Brasil só oferece "Corporate", com **CNPJ obrigatório**. 👤 Usamos o Google: `docs/DEPLOY-GOOGLE.md`. Este guia fica para quem tiver CNPJ. Arquivos comuns agora em `deploy/vm/`.
+
 👤 14/11: Oracle Cloud **Always Free**, região **São Paulo**, com **keep-alive de carga** para a VM não ser recolhida por ociosidade. ⚠️ Risco aceito pelo usuário: a Oracle pode entender a carga artificial como violação dos termos e **encerrar a conta**. Não use uma conta onde haja algo importante.
 
-Você faz o que é cadastro, cartão, termos e console (cliques). O resto é um script: `deploy/oracle/instalar.sh`. Nunca cole no chat a chave do TorBox, o token do DuckDNS nem o endereço com a chave de acesso.
+Você faz o que é cadastro, cartão, termos e console (cliques). O resto é um script: `deploy/vm/instalar.sh`. Nunca cole no chat a chave do TorBox, o token do DuckDNS nem o endereço com a chave de acesso.
 
 ## O que vai rodar na VM
 - **Addon** (`atlas.service`): Node 22, usuário `atlas`, só em `127.0.0.1:7100`, volta sozinho se cair ou se a VM reiniciar.
@@ -13,7 +15,21 @@ Você faz o que é cadastro, cartão, termos e console (cliques). O resto é um 
 - **`ATLAS_PREPARE` desligado** (`=0`): na VM o addon só toca o que já está no cache do TorBox. ❓ Ligar depende da sua resposta.
 - Pasta de dados `/var/lib/atlas` (700): chave de acesso **nova** (diferente da de casa) e segredo dos links. Configuração em `/etc/atlas/atlas.env` (600, só root).
 
-## Passo a passo (o que VOCÊ faz)
+## Jeito automático (recomendado): um executável no Mac
+Antes: a frente AH precisa estar no `main` do GitHub (o instalador confere).
+
+No Finder, dois cliques em `deploy/oracle/subir-oracle.command` (ou `bash deploy/oracle/subir-oracle.command` no Terminal). Ele para e espera só nestes pontos:
+1. **Conta Oracle:** abre o cadastro (São Paulo, sem Pay As You Go); depois o `oci setup bootstrap` abre o navegador para você entrar (região `sa-saopaulo-1`).
+2. **E-mail** para o alerta de orçamento.
+3. **DuckDNS:** abre o site; você cria o subdomínio e digita o nome e o token (o token não aparece).
+4. **TorBox/TMDB:** lê do Chaveiro do Mac (os mesmos do `iniciar.sh`); se não houver, pede sem mostrar.
+5. **ATLAS_PREPARE:** pergunta (padrão: desligado).
+
+O resto é sozinho: instala `oci-cli`/`gh` pelo Homebrew, cria a rede com só 22/80/443, cria a VM (A1; sem vaga, AMD Micro; tenta de novo a cada 2 min por até 2 h), põe a deploy key **só leitura** no GitHub pelo `gh`, instala, grava o `.env` (600) pela entrada do ssh, testa o `https://…/health` e mostra o endereço para o Nuvio. Pode rodar de novo: continua de onde parou (`~/.config/atlas-oracle/estado`, sem segredo). Chave SSH da VM: `~/.ssh/atlas_oracle`.
+
+🔶 Não testado com uma conta Oracle real (nesta frente não há conta). Se parar com erro, cole a saída (ela não mostra chaves).
+
+## Passo a passo manual (se o automático falhar)
 
 ### A. Contas (uma vez)
 1. Abra o link da doc oficial acima e confira os números do "Idle". Se mudaram, avise antes de seguir.
@@ -45,15 +61,15 @@ Você faz o que é cadastro, cartão, termos e console (cliques). O resto é um 
     ```bash
     sudo apt-get update -y && sudo apt-get install -y git
     ```
-    Copie a pasta `deploy/oracle` do Mac para a VM (rode **no Mac**, noutra janela, dentro da pasta do projeto):
+    Copie a pasta `deploy/vm` do Mac para a VM (rode **no Mac**, noutra janela, dentro da pasta do projeto):
     ```bash
-    scp -i ~/Downloads/ssh-key-*.key -r deploy/oracle ubuntu@IP_DA_VM:~/atlas-deploy
+    scp -i ~/Downloads/ssh-key-*.key -r deploy/vm ubuntu@IP_DA_VM:~/atlas-deploy
     ```
-11. Na VM: `sudo bash ~/atlas-deploy/instalar.sh`. Na 1ª rodada ele instala Node 22 e Caddy e mostra uma linha que começa com `ssh-ed25519` (é a chave **pública**, pode copiar).
+11. Na VM: `sudo bash ~/atlas-deploy/vm/instalar.sh`. Na 1ª rodada ele instala Node 22 e Caddy e mostra uma linha que começa com `ssh-ed25519` (é a chave **pública**, pode copiar).
 12. GitHub › repositório **atlas-simples** › **Settings** › **Deploy keys** › *Add deploy key*: Title `oracle`, cole a linha, **deixe desmarcado "Allow write access"** (só leitura) › *Add key*.
-13. Rode de novo `sudo bash ~/atlas-deploy/instalar.sh`: ele clona, instala e cria `/etc/atlas/atlas.env`.
-14. `sudo nano /etc/atlas/atlas.env` e preencha depois do `=` (sem aspas): `TORBOX_API_KEY` (opcional), `TMDB_API_KEY` (opcional), `DUCKDNS_SUBDOMINIO` (só `meu-atlas`) e `DUCKDNS_TOKEN`. Salvar: Ctrl+O, Enter, Ctrl+X. Não mexa no resto.
-15. Rode de novo `sudo bash ~/atlas-deploy/instalar.sh`. No fim deve aparecer `<- addon local ok` e `<- HTTPS ok`.
+13. Rode de novo `sudo bash ~/atlas-deploy/vm/instalar.sh`: ele clona, instala e cria `/etc/atlas/atlas.env`.
+14. `sudo nano /etc/atlas/atlas.env` e preencha depois do `=` (sem aspas): `TORBOX_API_KEY` (opcional), `TMDB_API_KEY` (opcional), `DUCKDNS_SUBDOMINIO` (só `meu-atlas`) e `DUCKDNS_TOKEN`. Salvar: Ctrl+O, Enter, Ctrl+X. Ponha `ATLAS_KEEPALIVE=1` (Oracle). Não mexa no resto.
+15. Rode de novo `sudo bash ~/atlas-deploy/vm/instalar.sh`. No fim deve aparecer `<- addon local ok` e `<- HTTPS ok`.
 16. `sudo atlas-endereco` mostra o endereço `https://meu-atlas.duckdns.org/<chave>/manifest.json`. **Não cole no chat.** Instale no Nuvio por ele (é uma instalação nova: a chave é diferente da de casa).
 
 ### D. Validar (cole aqui o que aparecer, nunca a chave)
@@ -67,10 +83,10 @@ Você faz o que é cadastro, cartão, termos e console (cliques). O resto é um 
 20. Keep-alive: `systemctl status atlas-keepalive` (ativo) e, depois de 1 dia, no console › instância › **Metrics** › *CPU Utilization* perto de 25%.
 
 ## Manutenção
-- Atualizar o código: `sudo bash /opt/atlas-simples/deploy/oracle/instalar.sh` (faz `git pull` e reinicia).
+- Atualizar o código: `sudo bash /opt/atlas-simples/deploy/vm/instalar.sh` (faz `git pull` e reinicia).
 - Ver log: `sudo journalctl -u atlas -f` · reiniciar: `sudo systemctl restart atlas`.
 - Desligar o keep-alive (se a Oracle mudar a regra ou reclamar): `sudo systemctl disable --now atlas-keepalive`.
 - Ligar o preparar (só se você decidir): `ATLAS_PREPARE=1` no `.env` + `sudo systemctl restart atlas`.
 
 ## Variáveis novas (frente AH, valem também em casa)
-`ATLAS_PORT` (vence `PORT`; padrão 7100) · `ATLAS_HOST` (padrão `0.0.0.0`; VM `127.0.0.1`) · `ATLAS_DATA_DIR` (pasta dos três `*.local.json`; o caminho explícito de cada um vence) · `ATLAS_ACCESS_KEY` / `ATLAS_TOKEN_SECRET` (segredos por variável, vencem o arquivo; formato conferido, valor nunca na mensagem de erro) · `ATLAS_PUBLIC_URL` (já existia; agora recusa endereço sem `http(s)://`). `X-Forwarded-Proto: https` só vale vindo de `127.0.0.1` (o Caddy na mesma VM); de fora é ignorado.
+`ATLAS_PORT` (vence `PORT`; padrão 7100) · `ATLAS_HOST` (sem ela: todas as interfaces, IPv4 e IPv6, como sempre; VM `127.0.0.1`) · `ATLAS_DATA_DIR` (pasta dos três `*.local.json`; o caminho explícito de cada um vence) · `ATLAS_ACCESS_KEY` / `ATLAS_TOKEN_SECRET` (segredos por variável, vencem o arquivo; formato conferido, valor nunca na mensagem de erro) · `ATLAS_PUBLIC_URL` (já existia; agora recusa endereço sem `http(s)://`). `X-Forwarded-Proto: https` só vale vindo de `127.0.0.1` (o Caddy na mesma VM); de fora é ignorado.

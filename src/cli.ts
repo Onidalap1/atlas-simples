@@ -61,8 +61,8 @@ setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sob
 setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
 createApp({ search, accessKey, ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(torbox ? { torbox } : {}), ...(publicUrl ? { publicUrl } : {}), onLog: log })
-  .listen(port, config.host, () => {
-    console.log(`Atlas Simples na porta ${port} (${config.host}): http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
+  .listen({ port, ...(config.host ? { host: config.host } : {}) }, () => {
+    console.log(`Atlas Simples na porta ${port}${config.host ? ` (só ${config.host})` : ''}: http://127.0.0.1:${port}/<chave>/manifest.json (link completo: npm run endereco)`);
     console.log(torbox
       ? `Modo TorBox: ligado (/play resolve o episódio${prepare ? '; ATLAS_PREPARE=1: pode baixar o que não está em cache' : '; só o que já está em cache'})`
       : 'Modo TorBox: desligado (sem TORBOX_API_KEY; streams de torrent puro)');
