@@ -60,6 +60,9 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 
 - `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.
 
+## Pastas
+- Seguir `PADRAO-PASTAS.md` (v3: projeto inteiro no iCloud Drive, sem atalho; ferramenta `~/.local/bin/icloud`). 👤 21/11: **segredos só no Mac**, em `dados.nosync/` (o iCloud ignora `.nosync`; `config.ts` usa essa pasta sozinho quando ela existe): `atlas-acesso`, `atlas-secret` e `atlas-preparados` `.local.json`. Nunca tirá-los de lá nem levá-los ao iCloud ou ao Git. `node_modules` fica no Mac como `node_modules.nosync`.
+
 ## Comandos
 `npm run check` (tipos + testes) · `npm start` (porta 7100)
 

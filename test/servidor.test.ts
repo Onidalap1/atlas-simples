@@ -10,8 +10,15 @@ import { fakeTorbox, newState } from './fake-torbox.js';
 
 /** Frente AH: rodar num servidor (Oracle) sem quebrar o uso em casa. */
 describe('serverConfig (variáveis de ambiente)', () => {
+  it('com dados.nosync/ (👤 21/11): segredos lá, só no Mac', () => {
+    const c = serverConfig({}, () => true);
+    expect(c.secretFile).toBe('dados.nosync/atlas-secret.local.json');
+    expect(c.accessFile).toBe('dados.nosync/atlas-acesso.local.json');
+    expect(serverConfig({ ATLAS_DATA_DIR: '/x' }, () => true).accessFile).toBe('/x/atlas-acesso.local.json');
+  });
+
   it('sem nada: igual a casa (7100, todas as interfaces, arquivos na pasta atual)', () => {
-    const c = serverConfig({});
+    const c = serverConfig({}, () => false);
     expect(c).toMatchObject({ port: 7100, publicUrl: undefined });
     expect(c.host).toBeUndefined(); // listen sem interface = IPv4 e IPv6 (::1), como sempre foi
     expect(c.secretFile).toBe('atlas-secret.local.json');

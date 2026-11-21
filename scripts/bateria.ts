@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { FalhaPainel, anteriorDe, boletim, clientePainel, rodarBateria, semSegredo, type Rodada, type Titulo } from '../src/bateria.js';
 import { describeFailure } from '../src/failure.js';
+import { serverConfig } from '../src/config.js';
 
 const porta = Number(process.env.BATERIA_PORTA ?? 7121);
 if (!Number.isInteger(porta) || porta === 7100 || porta === 7120) {
@@ -39,7 +40,7 @@ if (refazer >= 0) {
 const so = (() => { const i = args.indexOf('--so'); return i >= 0 ? (args[i + 1] ?? '').split(',').filter(Boolean) : []; })();
 const repetir = !args.includes('--sem-repeticao');
 
-const arquivoChave = process.env.ATLAS_ACCESS_FILE ?? 'atlas-acesso.local.json';
+const arquivoChave = serverConfig(process.env).accessFile;
 let chave: string | undefined;
 if (existsSync(arquivoChave)) {
   try { chave = JSON.parse(readFileSync(arquivoChave, 'utf8')).key; } catch { /* sem chave: instância aberta */ }
