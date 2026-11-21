@@ -242,3 +242,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Executável do Mac `deploy/oracle/subir-oracle.command` (OCI CLI: rede, VM com nova tentativa sem vaga, orçamento; gh: deploy key só leitura; .env pela entrada do ssh). 🔶 não testado com conta real.
 - Falta: usuário rodar o executável (ou o guia manual); validar `/health`, fontes no IP de datacenter e tocar no Nuvio. Instalador não rodado numa VM real.
 - ⛔ 14/11: cadastro da Oracle no Brasil exige CNPJ (só "Corporate"); usuário sem empresa. 👤 14/11: **Google Cloud e2-micro** (us-central1, sem keep-alive; MEI recusado). Executável `deploy/google/subir-google.command` + guia `docs/DEPLOY-GOOGLE.md`; comum em `deploy/vm/` (keep-alive só com `ATLAS_KEEPALIVE=1`). 🔶 IP externo da e2-micro: cobrança não confirmada em fonte oficial (alerta de 1 cobre). Não testado com conta real.
+
+## Frente AI — conferência pós-VM (21/11, sem código)
+- ✅ `ATLAS_PREPARE=1` ligado na VM (confirmado por SSH: variável no `/etc/atlas/atlas.env` e log de partida do serviço).
+- ✅ Busca BR a partir da VM: comando, redetorrents e baixetorrent respondem (log) e a lista traz releases BR (AoT 1x5 dublado). Nyaa dublado (`[IceBlue] … [PT-BR][Dublado]`) aparece pela VM.
+- ✅ 👤 21/11: tocou pela URL da internet no Windows e no celular. ✅ 👤 21/11: legenda PT no Windows.
+- ❓ Limpeza do Black Clover (85802360): a VM não tem registro de preparados; o registro com os 2 itens de 14/11 é só do Mac e a 7100 está desligada. Não lido na conta (chave não é do agente). Se ainda estiver na conta, o usuário apaga à mão ou liga a 7100 uma vez (decisão 👤 pendente).
