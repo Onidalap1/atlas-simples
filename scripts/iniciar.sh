@@ -35,7 +35,7 @@ fi
 
 # Para só um processo DESTE addon que esteja na porta; qualquer outro programa fica intacto.
 for pid in $(lsof -nP -tiTCP:"$PORTA" -sTCP:LISTEN 2>/dev/null); do
-  if ps -o command= -p "$pid" | grep -qF "$PWD/node_modules/tsx"; then
+  if ps -o command= -p "$pid" | grep -qE "$PWD/node_modules(\.nosync)?/tsx"; then
     kill "$pid"; sleep 1
   else
     echo "Porta $PORTA ocupada por outro programa (pid $pid); não mexi." >&2
