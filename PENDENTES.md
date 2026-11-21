@@ -248,3 +248,5 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ✅ Busca BR a partir da VM: comando, redetorrents e baixetorrent respondem (log) e a lista traz releases BR (AoT 1x5 dublado). Nyaa dublado (`[IceBlue] … [PT-BR][Dublado]`) aparece pela VM.
 - ✅ 👤 21/11: tocou pela URL da internet no Windows e no celular. ✅ 👤 21/11: legenda PT no Windows.
 - ❓ Limpeza do Black Clover (85802360): a VM não tem registro de preparados; o registro com os 2 itens de 14/11 é só do Mac e a 7100 está desligada. Não lido na conta (chave não é do agente). Se ainda estiver na conta, o usuário apaga à mão ou liga a 7100 uma vez (decisão 👤 pendente).
+
+- 👤 21/11: depois da frente AI, projeto liberado só no Drive (`~/.local/bin/icloud liberar`) para economizar espaço; `dados.nosync/` e `node_modules.nosync` ficam no Mac.
