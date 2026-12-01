@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
-<title>Atlas Simples</title>
-<link rel="icon" type="image/webp" href="icone.webp">
+<title>Atlas</title>
+<link rel="icon" type="image/webp" href="/icone.webp">
 <style>
   :root{--bg:#0e0f14;--fg:#ecebf3;--mut:#9a98ad;--acc:#ff7eb6;--acc2:#8b7bff;--card:#171822;--line:#262839}
   *{box-sizing:border-box;margin:0}
@@ -22,14 +22,20 @@
   li{counter-increment:n;padding:12px 0 12px 38px;position:relative;font-size:15px}
   li+li{border-top:1px solid var(--line)}
   li::before{content:counter(n);position:absolute;left:0;top:12px;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#14101f;font-weight:700;font-size:13px;display:grid;place-items:center}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px}
+  .btn{appearance:none;border:0;cursor:pointer;text-decoration:none;font:600 15px/1 inherit;font-family:inherit;color:#14101f;background:linear-gradient(135deg,var(--acc),var(--acc2));padding:14px 20px;border-radius:12px}
+  .btn.alt{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+  .hint{margin-bottom:22px;color:var(--mut);font-size:14px}
+  code{display:block;word-break:break-all;margin-top:14px;font-size:12px;color:var(--mut)}
   small{display:block;margin-top:22px;color:var(--mut);font-size:12.5px}
 </style>
 </head>
 <body>
 <main>
   <!--WAIFU-->
-  <h1>Atlas <span>Simples</span></h1>
+  <h1><span>Atlas</span></h1>
   <p class="lead">Acha o episódio certo e mostra primeiro o que tem <b>áudio em português</b>, direto pelo TorBox.</p>
+  <!--INSTALL-->
   <ol>
     <li>Abra o <b>Nuvio</b> ou o <b>Stremio</b> e vá em <b>Addons</b>.</li>
     <li>Escolha <b>Instalar addon</b> e cole o seu link pessoal.</li>
