@@ -37,3 +37,17 @@ describe('vitrine pública em /', () => {
     expect((await fetch(`${await boot()}/`)).status).toBe(200);
   });
 });
+
+describe('imagens da vitrine', () => {
+  it('waifu e ícone são públicos e tipados; outro nome dá 404', async () => {
+    const base = await boot(KEY);
+    for (const f of ['waifu.webp', 'icone.webp']) {
+      const r = await fetch(`${base}/${f}`);
+      expect(r.status, f).toBe(200);
+      expect(r.headers.get('content-type')).toBe('image/webp');
+    }
+    expect(await (await fetch(`${base}/`)).text()).toContain('src="waifu.webp"');
+    expect((await fetch(`${base}/waifu.png`)).status).toBe(404);
+    expect((await fetch(`${base}/icone.png`)).status).toBe(404);
+  });
+});

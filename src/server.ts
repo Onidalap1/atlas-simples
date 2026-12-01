@@ -82,13 +82,14 @@ export function createApp(deps: Deps): Server {
     let path = new URL(req.url ?? '/', 'http://x').pathname;
     // 👤 /health fica aberto (só diz que está de pé e a versão). Todo o resto exige /<chave>/… quando há chave.
     if (path === '/health') return send(200, { ok: true, version: manifest.version });
-    const pub = /^\/(?:waifu\.(webp|png|jpg))?$/.exec(path);
+    const pub = /^\/(?:(waifu|icone)\.(webp|png|jpg))?$/.exec(path);
     if (pub) {
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
       if (pub[1]) {
-        if (waifuExt() !== pub[1]) return send(404, { error: 'não encontrado' });
-        res.writeHead(200, { 'Content-Type': WAIFU_TYPES[pub[1]]!, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
-        return req.method === 'HEAD' ? res.end() : createReadStream(new URL(`waifu.${pub[1]}`, SITE)).pipe(res);
+        const file = new URL(`${pub[1]}.${pub[2]}`, SITE);
+        if (pub[1] === 'waifu' ? waifuExt() !== pub[2] : !(() => { try { return statSync(file).isFile(); } catch { return false; } })()) return send(404, { error: 'não encontrado' });
+        res.writeHead(200, { 'Content-Type': WAIFU_TYPES[pub[2]!]!, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        return req.method === 'HEAD' ? res.end() : createReadStream(file).pipe(res);
       }
       res.writeHead(200, VITRINE_HEADERS);
       return res.end(req.method === 'HEAD' ? undefined : vitrine());
