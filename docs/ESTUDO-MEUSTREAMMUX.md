@@ -66,3 +66,4 @@ Só **ideias** (sem licença, não copiar código).
 - Li `server.mjs` por trechos-chave (busca, rank, mux, config, rotas, log); não li o restante nem os arquivos Kotlin/`configure.html` a fundo.
 - Não baixei nem rodei nada; **não confirmei** que os ZIPs das Releases têm o mesmo código do repo Android (mesma versão "1.4.0" no README e `manifest`, `server.mjs:58`).
 - Não medi se o "dublado" que ele acha é melhor que o nosso na prática.
+- **Post do Reddit (r/nuvioptbr, 01/12):** não consegui ler. O navegador interno e o WebFetch recusam reddit.com e o acesso direto dá 403 (bloqueio a robôs; não contornei). Falta o usuário colar o texto do post e dos comentários; o MeuStreamMux é provavelmente o mesmo addon do anúncio (🔶 não confirmado).
