@@ -264,3 +264,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 3 (sem o que fazer, 👤).
 - 4 ✅ `/subtitles` malformado já dava 200 vazio (frente AF); Torrent dos Filmes implementada (só filme, `TDF_URL`).
 - Sobra: `access.ts`/`loadAccessKey` e `config.accessFile` seguem no código (só valem com `ATLAS_ACCESS_KEY`; o teste da instância de teste cita o nome). Não tocado no Nuvio.
+
+## Frente AO — lista rica, filtro de log, ícone (👤 01/12 "ficou top gostei" / "tOP BELEZA" / "waifu beleza") ✅ feita na branch, falta juntar
+- 1 ✅ `techOf` (`src/tech.ts`): codec H.264/HEVC/AV1, HDR10/HDR10+/Dolby Vision/SDR, origem WEB-DL/WEBRip/BluRay/Remux/HDTV/DVDRip, serviço (NF, AMZN, DSNP, HMAX, ATVP, PCOK, HULU, CR, MAX só junto de WEB), canais 2.0 (só colado a codec de áudio)/5.1/7.1 e Atmos; nada do que não está escrito.
+- 3 ✅ `scrubLog`/`installLogScrub` (`src/scrub.ts`), testes com casos reais em `test/frente-ao.test.ts`.
+- ícone ✅ `logo` no manifest (PNG 256). 👤 01/12: nome "Atlas".
+- ❓ Se o Nuvio/Stremio mostram o `logo` não foi conferido (só o usuário reinstalando). `background` não foi posto (sem arte pensada para fundo).

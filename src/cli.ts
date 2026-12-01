@@ -15,6 +15,9 @@ import { createAccounts } from './userconfig.js';
 import { createSubtitles } from './subtitles.js';
 
 import { serverConfig } from './config.js';
+import { installLogScrub } from './scrub.js';
+
+installLogScrub(); // frente AO: cinto de segurança, todo log passa pelo filtro de chaves/links
 
 // Frente AH: porta, interface, URL pública, pasta de dados e segredos pelo ambiente (padrão: o uso de casa).
 const config = serverConfig(process.env);
