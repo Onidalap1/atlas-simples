@@ -3,8 +3,9 @@ import { describeFailure } from './failure.js';
 
 export interface SourceReport { id: string; ok: boolean; count: number; ms: number; error?: string }
 /** `pending`: fontes que ainda não tinham respondido no prazo (seguem em segundo plano). */
-export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean; pending?: string[] }
-interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: number; ttlMs?: number; maxParallel?: number; now?: () => number }
+/** `busy`: fila cheia (frente AM); resposta vazia na hora, nada foi buscado nem cacheado. */
+export interface SearchResult { releases: Release[]; reports: SourceReport[]; complete: boolean; fromCache: boolean; pending?: string[]; busy?: true }
+interface Options { sources: Source[]; deadlineMs?: number; sourceTimeoutMs?: number; ttlMs?: number; maxParallel?: number; maxQueue?: number; maxCache?: number; now?: () => number }
 interface Job { ids: string[]; releases: Release[]; reports: SourceReport[]; done: Promise<void>; finished: boolean }
 
 /**
@@ -40,6 +41,9 @@ export function createSearch(options: Options) {
   // 1 usuário faz 1–2 por vez (o Nuvio pede série + legenda); 4 deixa folga e protege de várias telas/clientes.
   // Pedidos iguais já se juntam em `running`; a espera pela vaga conta dentro do prazo de 8 s.
   const maxParallel = options.maxParallel ?? 4;
+  // Frente AM (link aberto): fila curta. Lotada = resposta vazia na hora, sem esperar os 8 s nem guardar pedido.
+  const maxQueue = options.maxQueue ?? 8;
+  const maxCache = options.maxCache ?? 150;
   let active = 0;
   const waiting: (() => void)[] = [];
   const acquire = () => active < maxParallel ? (active++, Promise.resolve()) : new Promise<void>(r => waiting.push(r));
@@ -75,7 +79,8 @@ export function createSearch(options: Options) {
       job.finished = true;
       // Só guarda se alguma fonte respondeu: falha geral não vira "vazio" no cache.
       if (job.reports.some(r => r.ok)) {
-        if (cache.size >= 200) cache.delete(cache.keys().next().value!);
+        cache.delete(key);
+        if (cache.size >= maxCache) cache.delete(cache.keys().next().value!);
         const anything = job.releases.length > 0;
         // Fonte em TIMEOUT: o resultado está incompleto; fica só 30 s, como o vazio (frente Z).
         const timedOut = job.reports.some(r => r.error === 'TIMEOUT');
@@ -91,14 +96,20 @@ export function createSearch(options: Options) {
   return async function search(q: Query, opts: { deadlineMs?: number } = {}): Promise<SearchResult> {
     const key = keyOf(q);
     const hit = cache.get(key);
-    if (hit && hit.until > now()) return { releases: hit.releases, reports: hit.reports, complete: true, fromCache: true };
-    const job = running.get(key) ?? start(q, key);
+    if (hit && hit.until > now()) { cache.delete(key); cache.set(key, hit); return { releases: hit.releases, reports: hit.reports, complete: true, fromCache: true }; }
+    if (hit) cache.delete(key); // vencido: libera a memória já
+    let job = running.get(key);
+    if (!job) {
+      if (active >= maxParallel && waiting.length >= maxQueue) return { releases: [], reports: [], complete: false, fromCache: false, busy: true };
+      job = start(q, key);
+    }
     let timer: NodeJS.Timeout | undefined;
     const wait = Math.max(0, Math.min(deadlineMs, opts.deadlineMs ?? deadlineMs));
     const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, wait); });
     await Promise.race([job.done, deadline]);
+    const j = job;
     clearTimeout(timer);
-    const pending = job.finished ? [] : job.ids.filter(id => !job.reports.some(r => r.id === id));
+    const pending = j.finished ? [] : j.ids.filter(id => !j.reports.some(r => r.id === id));
     return { releases: [...job.releases], reports: [...job.reports], complete: job.finished, fromCache: false, ...(pending.length ? { pending } : {}) };
   };
 }

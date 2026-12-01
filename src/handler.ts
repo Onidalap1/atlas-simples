@@ -184,7 +184,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   const ranked = rankAll(result.releases, query);
   const where = result.reports.map(r => `${r.id}:${r.ok ? r.count : r.error} ${r.ms}ms`).join(' ');
   const anyOk = result.reports.some(r => r.ok);
-  const why = anyOk ? '' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
+  const why = anyOk ? '' : result.busy ? ' sem resposta: LOTADO (fila de buscas cheia)' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
 
   const marks: Marks = useTorbox
     ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)), !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)

@@ -15,7 +15,7 @@ export interface PostLink { url: string; title: string }
 export function parseSearch(html: string, origin: string): PostLink[] {
   const $ = cheerio.load(html);
   const out: PostLink[] = [];
-  $('.entry-title a, article h2 a').each((_, a) => {
+  $('.entry-title a, article h2 a, .post .title a').each((_, a) => {
     const href = $(a).attr('href'), title = $(a).text().replace(/\s+/g, ' ').trim();
     if (!href || !title) return;
     try {
@@ -34,7 +34,7 @@ export const decodeEntities = (s: string) =>
     e[0] === '#' ? String.fromCodePoint(e[1]!.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e.toLowerCase()] ?? m);
 
 /** Post: todos os magnets, com o nome do arquivo (dn) que diferencia 720p de 1080p. */
-export function parsePost(html: string, post: PostLink): Release[] {
+export function parsePost(html: string, post: PostLink, source = 'Comando'): Release[] {
   const $ = cheerio.load(html);
   const out: Release[] = [];
   const seen = new Set<string>();
@@ -50,8 +50,8 @@ export function parsePost(html: string, post: PostLink): Release[] {
     if (!id || seen.has(id)) return; // o primeiro link de cada hash é o que tem o nome do arquivo
     seen.add(id);
     let detail: string | undefined;
-    try { detail = new URL(magnet).searchParams.get('dn')?.replace(/&[#a-z0-9]+;/gi, decodeEntities).replace(/^\[[^\]]*comando[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
-    out.push({ title: post.title, detail, hash: id, magnet, source: 'Comando', origin: 'brasileira', ...(hints ? { hints } : {}) });
+    try { detail = new URL(magnet).searchParams.get('dn')?.replace(/&[#a-z0-9]+;/gi, decodeEntities).replace(/^\[[^\]]*(?:comando|torrentdosfilmes)[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
+    out.push({ title: post.title, detail, hash: id, magnet, source, origin: 'brasileira', ...(hints ? { hints } : {}) });
   });
   return out;
 }
@@ -100,18 +100,18 @@ export function parseRest(json: string, origin: string): RestPost[] {
 // Se a API não responder com a lista (404, desligada, HTML no lugar), a fonte volta à busca HTML por 30 min.
 const PER_PAGE = 12;
 const REST_OFF_MS = 30 * 60_000;
-let restOffUntil = 0;
+const restOff = new Map<string, number>(); // por origem (Comando e Torrent dos Filmes são sites diferentes)
 /** Testes: esquece que a API estava fora. */
-export function resetComandoRest() { restOffUntil = 0; }
+export function resetComandoRest() { restOff.clear(); }
 
 async function viaRest(origin: string, term: string, signal: AbortSignal, f: typeof fetch): Promise<RestPost[] | undefined> {
-  if (restOffUntil > Date.now()) return undefined;
+  if ((restOff.get(origin) ?? 0) > Date.now()) return undefined;
   const url = `${origin}/wp-json/wp/v2/posts?search=${encodeURIComponent(term)}&orderby=relevance&per_page=${PER_PAGE}&_fields=link,title,content`;
   try {
     return parseRest(await getText(url, signal, 'application/json', undefined, f), origin);
   } catch (error) {
     if (signal.aborted || !(error instanceof SourceError || error instanceof SyntaxError)) throw error;
-    restOffUntil = Date.now() + REST_OFF_MS; // 404, 403 só da API, JSON quebrado: o caminho de sempre (HTML)
+    restOff.set(origin, Date.now() + REST_OFF_MS); // 404, 403 só da API, JSON quebrado: o caminho de sempre (HTML)
     return undefined;
   }
 }
@@ -128,8 +128,10 @@ async function searchTerm(origin: string, term: string, signal: AbortSignal, f: 
  * Junta os posts mantendo o primeiro de cada link (a busca pelo original vem antes). O post que veio pela API
  * com magnet no conteúdo não é aberto; sem magnet (ou pela busca HTML), abre a página como antes.
  */
-async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
-  const origin = base();
+interface WpSite { id: string; label: string; base: () => string; types: Query['type'][]; animeViaImdb?: boolean }
+
+async function searchSite(site: WpSite, q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
+  const origin = site.base();
   const terms = [q.title, ...(q.altTitles ?? [])];
   const pages = await Promise.allSettled(terms.map(t => searchTerm(origin, t, signal, f)));
   const ok = pages.flatMap(p => (p.status === 'fulfilled' ? [p.value] : []));
@@ -139,18 +141,33 @@ async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourc
   const posts = pickPosts(links, q) as (PostLink & { content?: string })[];
   signal.throwIfAborted();
   const opened = await Promise.allSettled(posts.map(async p => {
-    const inline = p.content && /href=["']magnet:/i.test(p.content) ? parsePost(p.content, p) : [];
-    return inline.length ? inline : parsePost(await getText(p.url, signal, 'text/html', undefined, f), { url: p.url, title: p.title });
+    const inline = p.content && /href=["']magnet:/i.test(p.content) ? parsePost(p.content, p, site.label) : [];
+    return inline.length ? inline : parsePost(await getText(p.url, signal, 'text/html', undefined, f), { url: p.url, title: p.title }, site.label);
   }));
   return opened.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
 }
 
-export const comando: Source & { searchWith: typeof searchWith } = {
-  id: 'comando',
-  origin: 'brasileira',
-  types: ['movie', 'series'],
-  animeViaImdb: true,
-  search: (q, signal) => searchWith(q, signal),
-  searchWith,
-  warm: signal => warmOrigin(base(), signal),
-};
+/** Fonte WordPress no molde do Comando (API REST + magnets no conteúdo do post). */
+function wordpressSource(site: WpSite): Source & { searchWith: (q: Query, signal: AbortSignal, f?: typeof fetch) => Promise<Release[]> } {
+  const searchWith = (q: Query, signal: AbortSignal, f?: typeof fetch) => searchSite(site, q, signal, f);
+  return {
+    id: site.id, origin: 'brasileira', types: site.types, ...(site.animeViaImdb ? { animeViaImdb: true } : {}),
+    search: (q, signal) => searchWith(q, signal), searchWith,
+    warm: signal => warmOrigin(site.base(), signal),
+  };
+}
+
+/**
+ * Busca pelo título original e, em paralelo, por cada título PT (TMDB): o Comando publica filmes com o nome
+ * traduzido ("Batman – O Cavaleiro das Trevas"). Uma busca falhar não derruba as outras; todas, sim.
+ * Junta os posts mantendo o primeiro de cada link (a busca pelo original vem antes). O post que veio pela API
+ * com magnet no conteúdo não é aberto; sem magnet (ou pela busca HTML), abre a página como antes.
+ */
+export const comando = wordpressSource({ id: 'comando', label: 'Comando', base, types: ['movie', 'series'], animeViaImdb: true });
+
+/**
+ * Torrent dos Filmes (frente AM; medição em docs/MEDICAO-FONTES-BR-AE.md): mesmo WordPress do Comando
+ * (API REST com magnet no conteúdo, bloco »INFORMAÇÕES«). Só filme. O domínio muda: TDF_URL.
+ */
+const tdfBase = () => (process.env.TDF_URL ?? 'https://torrentdosfilmes-v2.xyz').replace(/\/+$/, '');
+export const torrentdosfilmes = wordpressSource({ id: 'torrentdosfilmes', label: 'Torrent dos Filmes', base: tdfBase, types: ['movie'] });

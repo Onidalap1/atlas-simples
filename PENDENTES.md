@@ -257,3 +257,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 01/12 (respostas à frente): link **aberto**, sem senha da família · `ATLAS_PREPARE`/registro/limpeza **desligados** no modo por link · modo antigo (chave na VM + chave de acesso) **sai**: todos instalam pela página.
 - Sobras: `deploy/vm/finalizar.sh` ainda pergunta a chave do TorBox e o ATLAS_PREPARE (inofensivo: o cli ignora com aviso); `scripts/iniciar.sh`/`endereco.ts` (7100) ainda leem o Chaveiro e a chave de acesso.
 - Frente grande (contrato com o Nuvio, `/play`, tokens): Opus alto, plano escrito + revisor antes do código; abrir depois que o limite semanal renovar (94% em 01/12, renova 09:00 UTC) e depois da AK.
+
+## Frente AM — proteger a VM, sobras da AL, Torrent dos Filmes (👤 01/12 "Faz 1, 2 e 4") ✅ feita na branch, falta juntar
+- 1 ✅ fila curta na busca (4 + 8; lotado = vazio na hora) e cache LRU com teto; memória medida (ESTADO).
+- 2 ✅ `finalizar.sh`, `iniciar.sh`, `endereco.ts`, `DEPLOY-GOOGLE.md`, `CLAUDE.md` no modo por link (👤 01/12).
+- 3 (sem o que fazer, 👤).
+- 4 ✅ `/subtitles` malformado já dava 200 vazio (frente AF); Torrent dos Filmes implementada (só filme, `TDF_URL`).
+- Sobra: `access.ts`/`loadAccessKey` e `config.accessFile` seguem no código (só valem com `ATLAS_ACCESS_KEY`; o teste da instância de teste cita o nome). Não tocado no Nuvio.

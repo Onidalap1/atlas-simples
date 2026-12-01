@@ -20,8 +20,8 @@ Ele para só nestes pontos:
 1. **Login Google:** o navegador abre e você entra.
 2. **Conta de faturamento:** se ainda não existir, ele abre `console.cloud.google.com/billing/create`. Você cadastra como **pessoa física (CPF)**, põe o cartão e aceita os termos. Depois volta ao Terminal e aperta Enter.
 3. **DuckDNS:** ele abre o site. Você cria o subdomínio e digita o nome e o token (o token não aparece na tela).
-4. **Chaves do TorBox e do TMDB:** ele lê do Chaveiro do Mac. Se não houver, pede sem mostrar na tela.
-5. **`ATLAS_PREPARE`:** ele pergunta. O padrão é desligado.
+4. **Chave do TMDB (opcional):** ele lê do Chaveiro do Mac.
+   👤 01/12 (frentes AL/AM): a chave do TorBox **não** vai para a VM; cada pessoa a põe no próprio link pela página `/`. `ATLAS_PREPARE` saiu.
 
 O resto é automático:
 - cria um projeto `atlas-…` e liga o faturamento a ele;
@@ -31,7 +31,7 @@ O resto é automático:
 - põe a deploy key **só leitura** no GitHub, pelo `gh`;
 - instala tudo e cria 1 GB de swap, porque a VM tem só 1 GB de memória;
 - grava o `.env` (permissão 600) pela entrada do ssh;
-- testa o `https://…/health` e mostra o endereço para o Nuvio. O endereço tem a chave de acesso: não cole no chat.
+- testa o `https://…/health` e mostra a página do addon (`https://SEU-SUB.duckdns.org/`), onde cada pessoa monta o próprio link. O link montado tem a chave do TorBox: não cole no chat.
 
 Se parar no meio, rode de novo: ele continua de onde parou. O andamento fica em `~/.config/atlas-google/estado`, sem segredos. A chave SSH fica em `~/.ssh/atlas_google`.
 
@@ -45,11 +45,12 @@ Cole aqui só as saídas, nunca chaves.
    ssh -i ~/.ssh/atlas_google ubuntu@IP 'sudo journalctl -u atlas -n 80 --no-pager'
    ```
    Procure `BLOQUEADO`, `DNS_ERROR` e `TIMEOUT`. A VM está nos EUA, e algum site brasileiro pode barrar ou ficar lento. Cada busca tem de terminar em menos de 8 s.
-3. No Nuvio: instale pelo endereço novo, abra Breaking Bad 2x3 e um filme, e toque um ⚡.
+3. No Nuvio: monte o link na página `/`, instale, abra Breaking Bad 2x3 e um filme, e toque um ⚡.
 4. Depois de 1–2 dias, confira no console › **Faturamento** › **Relatórios** se o custo está em 0.
 
 ## Manutenção
 - Atualizar o código: rode o executável de novo, ou dentro da VM `sudo bash ~/atlas-deploy/vm/instalar.sh`.
 - Ver o log: `sudo journalctl -u atlas -f`. Reiniciar: `sudo systemctl restart atlas`.
-- Ligar o preparar: ponha `ATLAS_PREPARE=1` em `/etc/atlas/atlas.env` e rode `sudo systemctl restart atlas`.
+- 👤 01/12: `ATLAS_PREPARE` e `TORBOX_API_KEY` no `atlas.env` são ignorados (o addon avisa no log). Pode apagar as linhas.
+- Carga (frente AM): no máximo 4 buscas novas ao mesmo tempo e 8 na fila; lotado = resposta vazia na hora (log `LOTADO`).
 - Arquivos: `deploy/vm/` é comum a qualquer VM (instalador, systemd, Caddy, DuckDNS). `deploy/google/` e `deploy/oracle/` têm só o executável de cada nuvem.

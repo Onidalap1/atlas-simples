@@ -6,7 +6,7 @@
 #   2ª rodada: clona o repositório e cria /etc/atlas/atlas.env para você preencher.
 #   3ª rodada: liga tudo (addon, HTTPS, DuckDNS, keep-alive) e testa o /health.
 # Uso: sudo bash instalar.sh
-# Nunca imprime a chave do TorBox, o token do DuckDNS nem a chave de acesso.
+# Nunca imprime o token do DuckDNS nem chave alguma (a do TorBox não fica na VM desde a frente AL).
 set -euo pipefail
 # Nenhum pacote pode abrir pergunta escondida (o iptables-persistent travou a 1ª VM esperando resposta).
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -128,5 +128,5 @@ curl -fsS http://127.0.0.1:7100/health && echo "  <- addon local ok" || echo "ad
 curl -fsS --max-time 30 "https://$DOMINIO/health" && echo "  <- HTTPS ok" \
   || echo "HTTPS ainda não (o certificado pode levar 1 min; confira as portas 80/443 na VCN). Teste: curl https://$DOMINIO/health"
 echo
-echo "Endereço para instalar no Nuvio (tem a chave de acesso: não compartilhe):"
+echo "Página do addon (cada pessoa monta o próprio link):"
 echo "  sudo atlas-endereco"

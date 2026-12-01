@@ -35,22 +35,16 @@ passo "Configuração (.env na VM)"
 if "${SSHC[@]}" "sudo grep -q '^DUCKDNS_TOKEN=.' /etc/atlas/atlas.env 2>/dev/null" && ! sim "Já existe um .env na VM. Reescrever?" s/N n; then
   echo "mantido"
 else
-  TB="$(security find-generic-password -a "$USER" -s atlas-simples-torbox -w 2>/dev/null || true)"
-  if [ -z "$TB" ]; then printf 'Chave do TorBox (não aparece; Enter = sem TorBox): '; read -rs TB; echo
-  else echo "chave do TorBox: do Chaveiro"; fi
+  # Frente AL/AM (👤 01/12): a chave do TorBox não vai para a VM (cada pessoa a põe no próprio link); ATLAS_PREPARE saiu.
   TM="$(security find-generic-password -a "$USER" -s atlas-simples-tmdb -w 2>/dev/null || true)"
   [ -n "$TM" ] && echo "chave do TMDB: do Chaveiro"
   if [ -z "$DUCK" ]; then printf 'Token do DuckDNS (obrigatório na 1ª vez): '; read -rs DUCK; echo; fi
-  PREP=0
-  echo "ATLAS_PREPARE: ligado, abrir um ⏳ no Nuvio manda o TorBox baixar na sua conta."
-  echo "Recomendo desligado até validar a VM (dá para ligar depois)."
-  sim "Ligar ATLAS_PREPARE na VM?" s/N n && PREP=1
-  { printf 'TORBOX_API_KEY=%s\n' "$TB"; printf 'TMDB_API_KEY=%s\n' "$TM"
+  { printf 'TMDB_API_KEY=%s\n' "$TM"
     printf 'DUCKDNS_SUBDOMINIO=%s\n' "$SUB"; printf 'DUCKDNS_TOKEN=%s\n' "$DUCK"
     printf 'ATLAS_PORT=7100\nATLAS_HOST=127.0.0.1\nATLAS_DATA_DIR=/var/lib/atlas\n'
-    printf 'ATLAS_PUBLIC_URL=https://%s.duckdns.org\nATLAS_PREPARE=%s\nATLAS_KEEPALIVE=%s\n' "$SUB" "$PREP" "$KEEPALIVE"
+    printf 'ATLAS_PUBLIC_URL=https://%s.duckdns.org\nATLAS_KEEPALIVE=%s\n' "$SUB" "$KEEPALIVE"
   } | "${SSHC[@]}" "sudo install -d -m 750 /etc/atlas && sudo sh -c 'umask 077; cat > /etc/atlas/atlas.env'"
-  unset TB TM
+  unset TM
   echo "gravado (600, só root)"
 fi
 
@@ -60,7 +54,7 @@ passo "Instalação, 2ª parte (código, HTTPS, serviços, keep-alive)"
 passo "Teste de fora"
 for _ in $(seq 1 12); do curl -fsS -m 10 "https://$SUB.duckdns.org/health" && { echo "  <- HTTPS ok"; break; }; sleep 10; done
 echo
-echo "Endereço para instalar no Nuvio (contém a chave de acesso; não compartilhe nem cole em chat):"
+echo "Página do addon (cada pessoa monta o próprio link com a chave do TorBox):"
 "${SSHC[@]}" 'sudo atlas-endereco'
 echo
 echo "Entrar na VM depois: ssh -i $CHAVE_SSH ubuntu@$IP"
