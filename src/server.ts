@@ -18,6 +18,19 @@ const PAINEL_HEADERS = {
 };
 let painelHtml: string | undefined;
 const painel = () => (painelHtml ??= readFileSync(new URL('./painel.html', import.meta.url), 'utf8'));
+/** Vitrine pública em / (frente AK): página estática, sem script, sem link nem chave. A waifu é src/site/waifu.{webp,png,jpg}, se existir. */
+const VITRINE_HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+};
+const SITE = new URL('./site/', import.meta.url);
+const WAIFU_TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
+const waifuExt = () => Object.keys(WAIFU_TYPES).find(e => { try { return statSync(new URL(`waifu.${e}`, SITE)).isFile(); } catch { return false; } });
+function vitrine() {
+  const ext = waifuExt();
+  const img = ext ? `<img class="waifu" src="waifu.${ext}" alt="Atlas, a mascote">` : `<div class="waifu" aria-hidden="true">sua waifu aqui</div>`;
+  return readFileSync(new URL('index.html', SITE), 'utf8').replace('<!--WAIFU-->', img);
+}
 const HOST = /^[a-z0-9.\-]+(?::\d{1,5})?$|^\[[0-9a-f:]+\](?::\d{1,5})?$/i;
 
 /** Vídeo de aviso (frente Y): o Nuvio não mostra o texto de um 503, então o /play manda para um vídeo de 12 s. */
@@ -69,6 +82,17 @@ export function createApp(deps: Deps): Server {
     let path = new URL(req.url ?? '/', 'http://x').pathname;
     // 👤 /health fica aberto (só diz que está de pé e a versão). Todo o resto exige /<chave>/… quando há chave.
     if (path === '/health') return send(200, { ok: true, version: manifest.version });
+    const pub = /^\/(?:waifu\.(webp|png|jpg))?$/.exec(path);
+    if (pub) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+      if (pub[1]) {
+        if (waifuExt() !== pub[1]) return send(404, { error: 'não encontrado' });
+        res.writeHead(200, { 'Content-Type': WAIFU_TYPES[pub[1]]!, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        return req.method === 'HEAD' ? res.end() : createReadStream(new URL(`waifu.${pub[1]}`, SITE)).pipe(res);
+      }
+      res.writeHead(200, VITRINE_HEADERS);
+      return res.end(req.method === 'HEAD' ? undefined : vitrine());
+    }
     let prefix = '';
     if (deps.accessKey) {
       const rest = stripAccessKey(path, deps.accessKey);
