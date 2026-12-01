@@ -250,3 +250,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ❓ Limpeza do Black Clover (85802360): a VM não tem registro de preparados; o registro com os 2 itens de 14/11 é só do Mac e a 7100 está desligada. Não lido na conta (chave não é do agente). Se ainda estiver na conta, o usuário apaga à mão ou liga a 7100 uma vez (decisão 👤 pendente).
 
 - 👤 21/11: depois da frente AI, projeto liberado só no Drive (`~/.local/bin/icloud liberar`) para economizar espaço; `dados.nosync/` e `node_modules.nosync` ficam no Mac.
+
+## Frente AL — instalar igual Torrentio/Comet/Meteor (👤 01/12, a abrir)
+- 👤 01/12 "Perfeito, vamos fazer assim,, igual as refewrencias": cada pessoa põe o **próprio TorBox** numa página pública de configurar; a página monta o link no navegador (config dentro do link) e o botão de instalar. A chave do TorBox do dono sai da VM.
+- ❓ (a frente pergunta) manter senha da família no link (recomendação da mestre: sim, a VM é fraca) ou aberto como as referências; destino de `ATLAS_PREPARE`/limpeza por pessoa.
+- Frente grande (contrato com o Nuvio, `/play`, tokens): Opus alto, plano escrito + revisor antes do código; abrir depois que o limite semanal renovar (94% em 01/12, renova 09:00 UTC) e depois da AK.
