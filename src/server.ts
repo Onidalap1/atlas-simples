@@ -26,18 +26,10 @@ const VITRINE_HEADERS = {
 const SITE = new URL('./site/', import.meta.url);
 const WAIFU_TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
 const waifuExt = () => Object.keys(WAIFU_TYPES).find(e => { try { return statSync(new URL(`waifu.${e}`, SITE)).isFile(); } catch { return false; } });
-/** Instalação (só dentro de /<chave>/): os links nascem no navegador a partir de location, então a chave nunca está no HTML servido. */
-const INSTALL_PUBLIC = '<p class="hint">Para instalar, abra o seu link pessoal.</p>';
-const INSTALL_PRIVATE = `<div class="btns"><a class="btn" id="st" href="#">Instalar no Stremio</a><button class="btn alt" id="cp" type="button">Copiar link</button></div><code id="mf"></code>
-<script>(function(){var p='/'+location.pathname.split('/')[1],m=location.origin+p+'/manifest.json';
-document.getElementById('st').href='stremio://'+location.host+p+'/manifest.json';document.getElementById('mf').textContent=m;
-var b=document.getElementById('cp');b.onclick=function(){var d=function(){b.textContent='Copiado!'};
-if(navigator.clipboard)navigator.clipboard.writeText(m).then(d,function(){});else{var r=document.createRange();r.selectNodeContents(document.getElementById('mf'));var s=getSelection();s.removeAllRanges();s.addRange(r);}};})();</script>`;
-const PRIVATE_HEADERS = { ...VITRINE_HEADERS, 'Cache-Control': 'no-store', 'Content-Security-Policy': VITRINE_HEADERS['Content-Security-Policy'].replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline'; script-src 'unsafe-inline'") };
-function vitrine(install = false) {
+function vitrine() {
   const ext = waifuExt();
-  const img = ext ? `<img class="waifu" src="/waifu.${ext}" alt="Atlas, a mascote">` : `<div class="waifu" aria-hidden="true">sua waifu aqui</div>`;
-  return readFileSync(new URL('index.html', SITE), 'utf8').replace('<!--WAIFU-->', img).replace('<!--INSTALL-->', install ? INSTALL_PRIVATE : INSTALL_PUBLIC);
+  const img = ext ? `<img class="waifu" src="waifu.${ext}" alt="Atlas, a mascote">` : `<div class="waifu" aria-hidden="true">sua waifu aqui</div>`;
+  return readFileSync(new URL('index.html', SITE), 'utf8').replace('<!--WAIFU-->', img);
 }
 const HOST = /^[a-z0-9.\-]+(?::\d{1,5})?$|^\[[0-9a-f:]+\](?::\d{1,5})?$/i;
 
@@ -107,11 +99,6 @@ export function createApp(deps: Deps): Server {
       const rest = stripAccessKey(path, deps.accessKey);
       if (rest === undefined) return send(404, { error: 'não encontrado' }); // genérico: não diz o motivo
       path = rest; prefix = `/${deps.accessKey}`;
-      if (path === '' || path === '/' || path === '/configure' || path === '/configure/') {
-        if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
-        res.writeHead(200, PRIVATE_HEADERS);
-        return res.end(req.method === 'HEAD' ? undefined : vitrine(true));
-      }
     }
     /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
     const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host, LOOPBACK.has(req.socket.remoteAddress ?? ''), req.headers['x-forwarded-proto']); return o && o + prefix; };

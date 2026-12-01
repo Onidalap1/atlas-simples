@@ -53,6 +53,8 @@ describe('chave de acesso no caminho', () => {
 
   it('a chave sozinha (sem rota) ou com rota desconhecida também dá 404', async () => {
     const t = await boot();
+    expect((await fetch(`${t.base}/${KEY}`)).status).toBe(404);
+    expect((await fetch(`${t.base}/${KEY}/`)).status).toBe(404);
     expect((await fetch(`${t.base}/${KEY}/nada`)).status).toBe(404);
   });
 
