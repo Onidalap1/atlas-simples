@@ -49,6 +49,7 @@ describe('imagens da vitrine', () => {
     }
     expect(await (await fetch(`${base}/`)).text()).toContain('src="waifu.webp"');
     expect((await fetch(`${base}/waifu.png`)).status).toBe(404);
-    expect((await fetch(`${base}/icone.png`)).status).toBe(404);
+    expect((await fetch(`${base}/icone.png`)).status).toBe(200); // frente AO: o PNG 256 do manifest (logo)
+    expect((await fetch(`${base}/icone.jpg`)).status).toBe(404);
   });
 });

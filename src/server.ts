@@ -7,7 +7,7 @@ import { stripAccessKey } from './access.js';
 import { parseConfig, type Account } from './userconfig.js';
 
 export const manifest = {
-  id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas Simples',
+  id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas',
   description: 'Episódio certo, português primeiro.',
   resources: ['stream', 'subtitles'], types: ['movie', 'series', 'anime'], idPrefixes: ['tt', 'kitsu'], catalogs: [],
 };
@@ -118,9 +118,14 @@ export function createApp(deps: Deps): Server {
     /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
     const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host, LOOPBACK.has(req.socket.remoteAddress ?? ''), req.headers['x-forwarded-proto']); return o && o + prefix; };
     try {
-      if (path === '/manifest.json') return send(200, deps.label
-        ? { ...manifest, id: `${manifest.id}.${deps.label.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, name: `${manifest.name} (${deps.label})` }
-        : manifest);
+      if (path === '/manifest.json') {
+        // Frente AO: ícone do addon = a waifu em PNG 256 do próprio host (URL pública sem chave: a imagem não leva config).
+        const o = deps.publicUrl ?? originOf(req.headers.host, LOOPBACK.has(req.socket.remoteAddress ?? ''), req.headers['x-forwarded-proto']);
+        const m = { ...manifest, ...(o ? { logo: `${o}/icone.png` } : {}) };
+        return send(200, deps.label
+          ? { ...m, id: `${manifest.id}.${deps.label.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, name: `${manifest.name} (${deps.label})` }
+          : m);
+      }
       if (path === '/health') return send(200, { ok: true, version: manifest.version });
       if (path === '/painel' || path.startsWith('/painel/')) {
         // Só leitura: nada aqui muda o servidor nem a conta do TorBox.

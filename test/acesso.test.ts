@@ -200,7 +200,7 @@ describe('instância de teste com nome próprio (ATLAS_LABEL)', () => {
     await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
     closers.push(() => { app.closeAllConnections(); app.close(); });
     const m = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/${KEY}/manifest.json`)).json() as any;
-    expect([m.id, m.name]).toEqual(['org.atlas.simples.teste7122', 'Atlas Simples (Teste 7122)']);
+    expect([m.id, m.name]).toEqual(['org.atlas.simples.teste7122', 'Atlas (Teste 7122)']);
   });
 });
 

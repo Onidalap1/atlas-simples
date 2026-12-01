@@ -7,6 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { createSearch, warmSources } from './search.js';
+import { installLogScrub } from './scrub.js';
 import { knaben } from './sources/knaben.js';
 import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
@@ -21,6 +22,7 @@ import { createSubtitles } from './subtitles.js';
 import { startTestInstance, TEST_PORT } from './teste/instancia.js';
 import { swiftVideoTool, type VideoTool } from './teste/video.js';
 
+installLogScrub();
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const videoDir = join(root, '.teste-nuvio');
 const logFile = join(root, 'teste-nuvio.log');
