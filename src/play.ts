@@ -99,7 +99,7 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
     const want = wantOf(c);
     const episodeName = c.e !== undefined ? `${c.s !== undefined ? 'S' + String(c.s).padStart(2, '0') : ''}E${String(c.e).padStart(2, '0')}` : 'filme';
     const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`, undefined, 'sem-episodio');
-    const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡ ou ligue ATLAS_PREPARE=1 para preparar na sua conta.', undefined, 'fora-do-cache');
+    const notCached = fail(503, 'Este torrent ainda não está no cache do TorBox, então nada foi baixado. Escolha uma fonte com ⚡.', undefined, 'fora-do-cache');
     const full = fail(503, `⏳ Já há ${limit} downloads fora do cache na sua conta TorBox. Espere um terminar ou escolha uma fonte com ⚡.`, 300, 'fila-cheia');
 
     const seen = await look(o.torbox, c, want);
@@ -161,7 +161,7 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
         const s = Math.max(1, Math.ceil(((error.retryAt ?? now()) - now()) / 1000));
         return fail(503, `O TorBox limitou as requisições. Tente de novo em ${s} s.`, s);
       }
-      case 'access-denied': return fail(502, 'O TorBox recusou a chave. Confira TORBOX_API_KEY e as permissões da conta.');
+      case 'access-denied': return fail(502, 'O TorBox recusou a chave. Gere o link de novo na página do addon com a chave certa do TorBox.');
       case 'service-unavailable': return fail(502, 'O TorBox está com problemas. Tente de novo em instantes.');
       case 'communication-failed': return fail(502, 'Não consegui falar com o TorBox. Confira a conexão e tente de novo.');
       case 'not-cached': return fail(503, 'Este torrent não está no cache do TorBox.', undefined, 'fora-do-cache');

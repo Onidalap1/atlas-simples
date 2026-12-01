@@ -1,6 +1,6 @@
 # HTTPS automático (Let's Encrypt). __DOMINIO__ é preenchido pelo instalador.
 __DOMINIO__ {
-	# Sem log de acesso: o caminho leva a chave de acesso.
+	# Sem log de acesso: o caminho leva a chave do TorBox de cada pessoa (frente AL, /<cfg>/…).
 	log {
 		output discard
 	}

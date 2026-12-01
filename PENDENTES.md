@@ -251,7 +251,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 
 - 👤 21/11: depois da frente AI, projeto liberado só no Drive (`~/.local/bin/icloud liberar`) para economizar espaço; `dados.nosync/` e `node_modules.nosync` ficam no Mac.
 
-## Frente AL — instalar igual Torrentio/Comet/Meteor (👤 01/12, a abrir)
+## Frente AL — instalar igual Torrentio/Comet/Meteor (👤 01/12) ✅ feita na branch, falta juntar
 - 👤 01/12 "Perfeito, vamos fazer assim,, igual as refewrencias": cada pessoa põe o **próprio TorBox** numa página pública de configurar; a página monta o link no navegador (config dentro do link) e o botão de instalar. A chave do TorBox do dono sai da VM.
 - ❓ (a frente pergunta) manter senha da família no link (recomendação da mestre: sim, a VM é fraca) ou aberto como as referências; destino de `ATLAS_PREPARE`/limpeza por pessoa.
+- 👤 01/12 (respostas à frente): link **aberto**, sem senha da família · `ATLAS_PREPARE`/registro/limpeza **desligados** no modo por link · modo antigo (chave na VM + chave de acesso) **sai**: todos instalam pela página.
+- Sobras: `deploy/vm/finalizar.sh` ainda pergunta a chave do TorBox e o ATLAS_PREPARE (inofensivo: o cli ignora com aviso); `scripts/iniciar.sh`/`endereco.ts` (7100) ainda leem o Chaveiro e a chave de acesso.
 - Frente grande (contrato com o Nuvio, `/play`, tokens): Opus alto, plano escrito + revisor antes do código; abrir depois que o limite semanal renovar (94% em 01/12, renova 09:00 UTC) e depois da AK.

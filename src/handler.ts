@@ -27,8 +27,10 @@ export interface Deps {
   search: (q: Query, opts?: { deadlineMs?: number }) => Promise<SearchResult>;
   resolve?: (type: string, id: ParsedId, signal: AbortSignal) => Promise<Query | undefined>;
   onLog?: (line: string) => void;
-  /** Com TORBOX_API_KEY: o addon resolve o episódio e entrega uma url /play. Sem isso, infoHash puro. */
+  /** TorBox fixo (testes). Com ele, o addon resolve o episódio e entrega uma url /play. Sem isso, infoHash puro. */
   torbox?: TorBoxDeps;
+  /** Frente AL: contas por link (/<cfg>/…), cada pessoa com o próprio TorBox. */
+  accounts?: import('./userconfig.js').Accounts;
   /** Endereço público do addon (ATLAS_PUBLIC_URL); sem ele vale o Host da requisição. */
   publicUrl?: string;
   /** Chave de acesso no caminho (/<chave>/manifest.json). Sem ela, tudo fica aberto (só nos testes; o cli sempre passa). */

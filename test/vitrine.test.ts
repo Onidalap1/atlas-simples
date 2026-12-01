@@ -25,8 +25,8 @@ describe('vitrine pública em /', () => {
     expect(html).toContain('<title>Atlas</title>');
     expect(html).not.toContain('Simples');
     expect(html).not.toContain(KEY);
-    expect(html).not.toMatch(/stremio:\/\/|manifest\.json/);
-    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/href="(stremio|https?):\/\/[^"]*manifest/); // frente AL: o link só é montado no navegador
+    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/); // frente AL: há script (monta o link), mas não fala com nada
   });
   it('só GET/HEAD; o resto continua atrás da chave', async () => {
     const base = await boot(KEY);

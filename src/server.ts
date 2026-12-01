@@ -4,13 +4,15 @@ import { handleStream, runStream, type Deps } from './handler.js';
 import { createPlay, createPlayCheck, NOTICES, type Notice } from './play.js';
 import { describeFailure } from './failure.js';
 import { stripAccessKey } from './access.js';
+import { parseConfig, type Account } from './userconfig.js';
 
 export const manifest = {
   id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas Simples',
   description: 'Episódio certo, português primeiro.',
   resources: ['stream', 'subtitles'], types: ['movie', 'series', 'anime'], idPrefixes: ['tt', 'kitsu'], catalogs: [],
 };
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+// Referrer-Policy em tudo: debaixo de /<cfg>/ o caminho leva a chave do TorBox (frente AL).
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Referrer-Policy': 'no-referrer' };
 /** Painel de teste: uma página só, sem nada de fora. A CSP só deixa falar com o próprio addon. */
 const PAINEL_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
@@ -18,10 +20,10 @@ const PAINEL_HEADERS = {
 };
 let painelHtml: string | undefined;
 const painel = () => (painelHtml ??= readFileSync(new URL('./painel.html', import.meta.url), 'utf8'));
-/** Vitrine pública em / (frente AK): página estática, sem script, sem link nem chave. A waifu é src/site/waifu.{webp,png,jpg}, se existir. */
+/** Vitrine pública em / (frente AK) com a configuração (frente AL): o script monta o link no navegador e não fala com nada (connect-src 'none'). */
 const VITRINE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const SITE = new URL('./site/', import.meta.url);
 const WAIFU_TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
@@ -66,13 +68,13 @@ const originOf = (host: string | undefined, fromLoopback: boolean, proto: unknow
 };
 
 export function createApp(deps: Deps): Server {
-  const play = deps.torbox && createPlay({
+  const fixed = deps.torbox && createPlay({
     torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}),
     ...(deps.torbox.prepareLimit ? { prepareLimit: deps.torbox.prepareLimit } : {}), ...(deps.torbox.onPrepared ? { onPrepared: deps.torbox.onPrepared } : {}),
     ...(deps.torbox.onAccount ? { onAccount: deps.torbox.onAccount } : {}),
     ...(deps.onLog ? { onLog: deps.onLog } : {}),
   });
-  const check = deps.torbox && createPlayCheck({ torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}) });
+  const fixedCheck = deps.torbox && createPlayCheck({ torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}) });
   return createServer(async (req, res) => {
     const send = (code: number, body: unknown) => {
       res.writeHead(code, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -100,6 +102,19 @@ export function createApp(deps: Deps): Server {
       if (rest === undefined) return send(404, { error: 'não encontrado' }); // genérico: não diz o motivo
       path = rest; prefix = `/${deps.accessKey}`;
     }
+    // Frente AL: /<cfg>/… = config da pessoa (a chave do TorBox dela). Só o 1º segmento depois do acesso.
+    let d: Deps = deps, play = fixed, check = fixedCheck;
+    const seg = /^\/(eyJ[^/]*)(\/.*)?$/.exec(path);
+    if (seg) {
+      const cfg = parseConfig(seg[1]!);
+      if (!cfg || !seg[2]) return send(404, { error: 'não encontrado' });
+      path = seg[2]; prefix += `/${seg[1]}`;
+      const acc: Account | undefined = cfg.torbox ? deps.accounts?.get(cfg.torbox, req.socket.remoteAddress ?? '') : undefined;
+      // Chave recusada, limite de chaves novas ou sem contas: segue sem TorBox (infoHash puro).
+      d = { ...deps }; delete d.torbox;
+      if (acc) d.torbox = acc.torbox;
+      play = acc?.play; check = acc?.check;
+    }
     /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
     const base = () => { const o = deps.publicUrl ?? originOf(req.headers.host, LOOPBACK.has(req.socket.remoteAddress ?? ''), req.headers['x-forwarded-proto']); return o && o + prefix; };
     try {
@@ -111,9 +126,9 @@ export function createApp(deps: Deps): Server {
         // Só leitura: nada aqui muda o servidor nem a conta do TorBox.
         if (req.method !== 'GET') { res.writeHead(405, { Allow: 'GET' }); return res.end(); }
         if (path === '/painel') { res.writeHead(200, PAINEL_HEADERS); return res.end(painel()); }
-        if (path === '/painel/api/info') return send(200, { torbox: !!deps.torbox, prepare: !!deps.torbox?.prepare, version: manifest.version });
+        if (path === '/painel/api/info') return send(200, { torbox: !!d.torbox, prepare: !!d.torbox?.prepare, version: manifest.version });
         const ps = /^\/painel\/api\/stream\/([a-z]+)\/([^/]+)$/.exec(path);
-        if (ps) return send(200, await runStream(ps[1]!, decodeURIComponent(ps[2]!), deps, base()));
+        if (ps) return send(200, await runStream(ps[1]!, decodeURIComponent(ps[2]!), d, base()));
         const pc = check && /^\/painel\/api\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(path);
         if (pc) return send(200, await check!(pc[1]!));
         return send(404, { error: 'não encontrado' });
@@ -125,7 +140,7 @@ export function createApp(deps: Deps): Server {
         if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
         if (req.method === 'HEAD') {
           // O player pode sondar com HEAD: só o GET age. Aqui só se confere o token (conta local, sem TorBox).
-          const v = deps.torbox!.tokens.verify(p[1]!);
+          const v = d.torbox!.tokens.verify(p[1]!);
           const status = v.ok ? 200 : v.reason === 'expired' ? 410 : 403;
           res.writeHead(status, { 'Cache-Control': 'no-store' });
           return res.end();
@@ -134,27 +149,27 @@ export function createApp(deps: Deps): Server {
         try { out = await play!(p[1]!); } catch { out = { status: 500, message: 'Erro interno no addon.' }; }
         // Aviso em vídeo no lugar do 503/404 (o Nuvio só mostra "HTTP error 503"). Caminho relativo: a chave não sai daqui.
         if (deps.noticeVideo && !('location' in out) && out.notice) {
-          res.writeHead(302, { Location: `../aviso/${out.notice}.mp4`, 'Cache-Control': 'no-store', 'X-Atlas-Status': String(out.status) });
+          res.writeHead(302, { Location: `../aviso/${out.notice}.mp4`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Atlas-Status': String(out.status) });
           return res.end();
         }
         if ('location' in out) {
           res.writeHead(302, { Location: out.location, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
           return res.end();
         }
-        res.writeHead(out.status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...(out.retryAfterS ? { 'Retry-After': String(out.retryAfterS) } : {}) });
+        res.writeHead(out.status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', ...(out.retryAfterS ? { 'Retry-After': String(out.retryAfterS) } : {}) });
         return res.end(out.message);
       }
       // Legendas PT (frente J): /subtitles/<tipo>/<id>.json ou /subtitles/<tipo>/<id>/<extras>.json (videoHash, videoSize, filename).
       const sub = /^\/subtitles\/([a-z]+)\/([^/]+?)(?:\/([^/]+))?\.json$/.exec(path);
       if (sub) {
-        if (!deps.subtitles) return send(200, { subtitles: [] });
+        if (!d.subtitles) return send(200, { subtitles: [] });
         let id: string;
         try { id = decodeURIComponent(sub[2]!); } catch { return send(200, { subtitles: [] }); } // %-escape malformado: vazio, sem erro
-        return send(200, await deps.subtitles(sub[1]!, id, sub[3]));
+        return send(200, await d.subtitles(sub[1]!, id, sub[3]));
       }
       const m = /^\/stream\/([a-z]+)\/(.+)\.json$/.exec(path);
       if (m) {
-        return send(200, await handleStream(m[1]!, m[2]!, deps, base()));
+        return send(200, await handleStream(m[1]!, m[2]!, d, base()));
       }
       send(404, { error: 'não encontrado' });
     } catch (error) {

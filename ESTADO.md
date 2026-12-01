@@ -6,7 +6,7 @@
 - **Brasileiras** (filmes, séries; anime só pela `asImdb`): Comando (API REST do WordPress; `COMANDO_URL`), RedeTorrents (`REDETORRENTS_URL`), Baixe Torrent (`BAIXETORRENT_URL`).
 - **Internacionais:** TheRARBG, Knaben e ApiBay (filmes/séries), Nyaa e Aniraws (anime; Aniraws também série). Só aparece o que tiver indicação de português (Aniraws: trilhas lidas do arquivo; Nyaa: nome + `Audio:/Subtitles:` da página).
 
-## Dois modos (contrato em `test/contrato-nuvio.test.ts`)
+## Dois modos (contrato em `test/contrato-nuvio.test.ts`; frente AL: o modo vem do link, `/manifest.json` = sem TorBox, `/<cfg>/manifest.json` = TorBox da pessoa)
 | | Sem `TORBOX_API_KEY` | Com `TORBOX_API_KEY` |
 |---|---|---|
 | Stream | `infoHash` puro (40 hex), sem `url`/`fileIdx`/`filename` | `url` = `http://<host>/play/<token>`, sem `infoHash` |
@@ -197,6 +197,7 @@ Com `ATLAS_PREPARE`, `cleanup.ts` apaga da conta só item do registro local para
 - ✅ Limite de 4 buscas novas em paralelo (`maxParallel` em `search.ts`): a vaga é pedida antes de disparar as fontes, a espera conta dentro dos 8 s; pedido igual segue juntando em `running`. N=4: 1 usuário faz 1–2 por vez (série + legenda), então nunca espera; 4 protege de várias telas. `af-concorrencia.test.ts`. `npm run check` 490 verdes.
 
 ## Ponto de parada (21/11/2026, troca de mestre por contexto 33%)
+**Frente AL (01/12, branch `claude/compassionate-mccarthy-983161`, 514 testes, não juntada):** instalar igual Torrentio. Página `/` pede a chave do TorBox e monta no navegador `…/<cfg>/manifest.json` (cfg = base64url de `{"torbox":"…"}`), com "Instalar no Stremio" e "Copiar link". 👤 01/12: link **aberto** (sem senha), `ATLAS_PREPARE` desligado no link, modo antigo (`TORBOX_API_KEY` na VM) **saiu**. `/manifest.json` sem cfg = torrent puro. Uma conta por chave (`src/userconfig.ts`): TorBox, `/play` e checagem próprios (link de uma conta nunca vai para outra), chave recusada lembrada 6 h, 10 chaves novas por IP em 10 min. Falta: mestre juntar, mudar a VM, usuário reinstalar pelo site.
 **Agora (21/11):** frentes A–AH no `main` e publicadas (`cdb1645`, 501 testes). Uso do usuário = **addon na internet** `https://atlas-nuviotv.duckdns.org` (VM Google e2-micro, `deploy/google` + `deploy/vm`, frente AH; Oracle exigiu CNPJ). **7100 desligada** (👤 21/11) e 7120 parada. Projeto no iCloud Drive (`~/Library/Mobile Documents/com~apple~CloudDocs/Projetos/atlas-simples`, padrão v3, sem atalho); segredos só no Mac em `dados.nosync/`; git fica lento no iCloud (minutos, mas termina). Nenhuma frente aberta. **Falta conferir (usuário):** tocar pela URL da internet (Windows e celular), legenda PT no Windows, limpeza do Black Clover, dublado só do Nyaa, busca BR a partir da VM. ❓ `ATLAS_PREPARE` na VM: não confirmado. Mestre anterior `local_b4658e5d` ainda por arquivar.
 
 **Frente AK, continuação (01/12):** 👤 título só "Atlas". Botão de instalar em `/<chave>/` **abandonado** (👤 vira frente AL: cada um põe o próprio TorBox numa página de configurar, como Torrentio/Comet); o código foi revertido, `/<chave>/` segue 404. Verde/dourado (#10B981/#F5C542) só mostrado em print, NÃO aplicado: falta o usuário escolher a cor. Mestre juntar e publicar.
