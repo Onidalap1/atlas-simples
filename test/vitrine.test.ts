@@ -22,7 +22,8 @@ describe('vitrine pública em /', () => {
     expect(r.headers.get('content-type')).toContain('text/html');
     expect(r.headers.get('content-security-policy')).toContain("default-src 'none'");
     const html = await r.text();
-    expect(html).toContain('Atlas Simples');
+    expect(html).toContain('<title>Atlas</title>');
+    expect(html).not.toContain('Simples');
     expect(html).not.toContain(KEY);
     expect(html).not.toMatch(/stremio:\/\/|manifest\.json/);
     expect(html).not.toMatch(/<script/i);
