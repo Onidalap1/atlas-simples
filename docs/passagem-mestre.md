@@ -8,7 +8,7 @@ O aviso que chama esta seção: "Aviso das HH:MM do mestre de atlas-simples: vol
 2. `CronList` (não há despertadores recorrentes neste projeto; só os 2 avisos de uma vez da limpeza).
 3. Ler `CLAUDE.md`, esta passagem, `ESTADO.md` ("Ponto de parada") e `PENDENTES.md`.
 4. `list_sessions` com `linked: true`; conferir com a §4.
-5. Avisar o usuário em uma linha: "mestre de volta; começando a Frente AO (juntar e publicar)".
+5. Avisar o usuário em uma linha: "mestre de volta; arrumando a casa (arquivar sessões, Ponto de parada)".
 6. Começar a §10. Segundo aviso: só confere.
 
 ## 1. Por que e quando
@@ -22,13 +22,13 @@ Limpeza aos 25% de contexto (plugin metodo-mestre; 👤 01/12 "voce ta desatuali
 ## 3. Estado por parte (01/12)
 - **Feito, no main e publicado na VM (https://atlas-nuviotv.duckdns.org, ssh `-i ~/.ssh/atlas_google ubuntu@35.255.168.235`, `sudo bash ~/atlas-deploy/vm/instalar.sh`):** AI (conferência pós-VM), AJ (idioma The Final Problem: rótulo certo, sem bug), AK (vitrine `/` com a waifu, verde/dourado, título "Atlas"), AL (instalar igual Torrentio/Comet: chave do TorBox de cada pessoa no link `/<cfg>/`; `ATLAS_PREPARE`, chave de acesso e chave do TorBox da VM saíram), AM (fila curta de buscas, cache LRU, sobras da AL, fonte Torrent dos Filmes). 518 testes. Waifu corrigida pelo Codex já no ar.
 - **Feito, no main, só docs:** AN (`docs/ESTUDO-MEUSTREAMMUX.md`; repo dele sem licença: só ideias; post do Reddit não lido, o Reddit bloqueia robôs).
-- **Em andamento:** **Frente AO** `local_1168551f-1e61-4256-bf65-e34dbfd6cc34`, branch `claude/nice-einstein-70e245`, Opus médio: (1) lista mais rica em `format.ts` (🔊 canais, 🎬 codec/HDR/origem; linhas só do nome/MediaInfo, nada inventado), (3) filtro final de log (link com config/chave, `api_key`, token, cookie), ícone da waifu no manifest (`logo`). Ela vai perguntar ao usuário se o nome no app vira "Atlas". Quando ela avisar que terminou: revisar diff, `npm run check`, juntar no main, push, `instalar.sh` na VM, checar a página e o `manifest.json`, arquivar.
+- **Frente AO feita, no main (`05198c2`, 526 testes) e na VM:** lista rica (`src/tech.ts`, só do nome do release), filtro de log (`src/scrub.ts`), ícone `logo` no manifest (`/icone.png`), nome do addon agora "Atlas" (id igual). O usuário precisa reinstalar pelo site para ver o ícone e o nome. Sessão AO `local_1168551f-1e61-4256-bf65-e34dbfd6cc34` parada: arquivar.
 - **Pendente (ideias, nada aprovado ainda além do 1/3/waifu):** do estudo §5: 2 quarentena de release que falhou (12 h), 4 perfil de qualidade/teto de GB no link (conflita com "um link por config": decisão 👤), 5 ffprobe (grande, VM fraca). Outras: botão "conferir chave" na página, "preparar download" por pessoa, sobras da AL (scripts 7100).
 
 ## 4. Sessões
 | Título | id | Estado | Ação |
 |---|---|---|---|
-| Frente AO | `local_1168551f-1e61-4256-bf65-e34dbfd6cc34` | trabalhando | esperar o aviso; é a única ativa |
+| Frente AO | `local_1168551f-1e61-4256-bf65-e34dbfd6cc34` | parada (terminou, juntada) | arquivar |
 | Frente AJ | `local_cd55b997-2577-4382-b0e2-0cf9b895266c` | parada (terminou) | arquivar (app recusou por estar aberta; pode `clear_session` ou o usuário arquivar) |
 | Frente AK | `local_7b57c7a5-d198-48ac-8f66-cddfbe8c16f6` | parada (terminou) | idem |
 | Frente AL | `local_77de5d95-ca4d-4cfc-b4f7-902fba9a7a8e` | parada (terminou) | idem |
@@ -55,10 +55,10 @@ VM Google e2-micro (ssh pela chave `~/.ssh/atlas_google`; nunca imprimir `/etc/a
 - A mensagem para outra sessão fica na fila enquanto ela trabalha.
 - Chamar `archive_session` duas vezes com a mesma entrada quando o hook mudar o input (a segunda leva o campo `session`).
 
-## 10. Primeiras ações do sucessor (trabalho combinado: fechar a Frente AO)
-1. Ao receber o aviso da AO (ou já terminada: `list_events limit 3` nela): conferir `git show --stat`, rodar `npm run check`, juntar `claude/nice-einstein-70e245` no `main`, push, `ssh … instalar.sh`, conferir `/` e o `manifest.json`, arquivar a AO.
-2. Arquivar AJ, AK, AL e AN (ou pedir ao usuário se o app recusar).
-3. Perguntar ao usuário a próxima frente (recomendação: ideias 2 e botão "conferir chave") e atualizar o "Ponto de parada" do `ESTADO.md`.
+## 10. Primeiras ações do sucessor (trabalho combinado: arrumar a casa e escolher a próxima frente)
+1. Arquivar AO, AJ, AK, AL e AN (`archive_session`; se o app recusar por estar aberta na tela ou ter trabalho vivo, tentar de novo ou pedir ao usuário).
+2. Atualizar o "Ponto de parada" do `ESTADO.md` (frentes AI–AO, modo por link, VM) e commitar/publicar.
+3. Perguntar ao usuário a próxima frente (recomendação: botão "conferir chave" na página + quarentena de release que falhou, ideia 2 do estudo) e lembrar que ele precisa testar a instalação nova no Nuvio.
 
 ## Comandos para conferir
 ```bash
