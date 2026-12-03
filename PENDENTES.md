@@ -281,3 +281,7 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - ⛔ Part 2/3 dublada não existe publicada (Nyaa, Aniraws, fontes BR, TheRARBG, Knaben): só a Netflix tem.
 - ⚠️ Nyaa ~1 s mais lento com a 4ª consulta (4–5,4 s numa rodada do Mac). Medir na VM depois de publicar; se passar do prazo com frequência, a consulta `Multi` pode ir só para anime com `asImdb`.
 - ⛔ Não conferido: VM, Nuvio, `/play` com TorBox nesses pacotes (só `pickFile` com listas montadas das páginas).
+
+## Autohost no Apple TV (03/12, só plano: `docs/PLANO-AUTOHOST-APPLETV.md`)
+- 🔶 App separado com servidor não fica em segundo plano no tvOS; o caminho viável é o Atlas embutido no NuvioOS (JavaScriptCore).
+- 👤 03/12: **"deixa de lado por enquanto"**. Não abrir frente sem novo pedido.

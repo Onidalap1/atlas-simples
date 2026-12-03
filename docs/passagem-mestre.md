@@ -1,4 +1,4 @@
-**Status: não lida**
+**Status: lida em 03/12 18:13**
 
 # Passagem do mestre (03/12/2026 ~18h)
 
