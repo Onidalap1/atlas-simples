@@ -274,4 +274,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Frente AP — JoJo T6 (Steel Ball Run) dublado pelo Nyaa ✅ feita na branch `claude/dreamy-gagarin-81d9b6` (03/12), falta juntar
 - ✅ Busca `<nome do IMDb> SxxEyy` no Nyaa para anime com `asImdb`; casamento pelo nome do IMDb só com SxxEyy da temporada do IMDb; "A: B" invertido; lista "Audios (N):" do VARYG; +2 páginas de multi-áudio. Teste `test/nyaa-jojo.test.ts` (fixtures reais). Medição `docs/MEDICAO-JOJO-AP.md`.
 - ⛔ Não conferido: VM, Nuvio, `/play` com TorBox nesses releases (`via: 'imdb'`).
-- 🔶 Stone Ocean (T5) vazio: não olhado.
+- ✅ Stone Ocean (T5): frente AQ.
+
+## Frente AQ — JoJo T5 (Stone Ocean) por pacote ✅ feita na branch `claude/zen-nash-a37af7` (03/12), falta juntar
+- ✅ Part 1 com áudio PT (aKraa e Anime Time, pacotes; Aniraws e Nyaa), Part 2/3 com legenda PT (Erai, pacotes). Teste `test/stone-ocean.test.ts` (fixtures reais do Nyaa e do Aniraws). Medição `docs/MEDICAO-STONE-OCEAN-AQ.md`.
+- ⛔ Part 2/3 dublada não existe publicada (Nyaa, Aniraws, fontes BR, TheRARBG, Knaben): só a Netflix tem.
+- ⚠️ Nyaa ~1 s mais lento com a 4ª consulta (4–5,4 s numa rodada do Mac). Medir na VM depois de publicar; se passar do prazo com frequência, a consulta `Multi` pode ir só para anime com `asImdb`.
+- ⛔ Não conferido: VM, Nuvio, `/play` com TorBox nesses pacotes (só `pickFile` com listas montadas das páginas).

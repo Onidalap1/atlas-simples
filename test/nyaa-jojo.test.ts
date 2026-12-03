@@ -69,7 +69,7 @@ describe('frente AP — JoJo Steel Ball Run no Nyaa', () => {
     }) as unknown as typeof fetch;
     const q = sbr(1);
     const out = rankAll(await nyaa.searchWith(q, new AbortController().signal, f), q);
-    expect(urls.filter(u => u.includes('page=rss'))).toHaveLength(3);
+    expect(urls.filter(u => u.includes('page=rss'))).toHaveLength(4); // + "<título> Multi" (frente AQ)
     expect(urls.some(u => /q=jojos%20bizarre%20adventure%20S06E01/i.test(u))).toBe(true);
     expect(urls.filter(u => u.includes('/view/')).length).toBeLessThanOrEqual(6);
     const audio = out.filter(c => c.audioPt).map(c => c.title);
@@ -78,11 +78,11 @@ describe('frente AP — JoJo Steel Ball Run no Nyaa', () => {
     expect(out.filter(c => c.audioPt).every(c => c.via === 'imdb')).toBe(true);
     expect(out[0]).toMatchObject({ audioPt: true });
   });
-  it('sem asImdb continua com 2 RSS', async () => {
+  it('sem asImdb continua sem o RSS do IMDb (3: episódio, Dublado, Multi)', async () => {
     const urls: string[] = [];
     const f = (async (u: string) => { urls.push(String(u)); return new Response('<rss></rss>', { status: 200 }); }) as unknown as typeof fetch;
     const { asImdb: _, ...q } = sbr(1);
     await nyaa.searchWith(q, new AbortController().signal, f);
-    expect(urls).toHaveLength(2);
+    expect(urls).toHaveLength(3);
   });
 });
