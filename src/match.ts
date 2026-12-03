@@ -108,6 +108,7 @@ export function matchesWork(release: string, q: Query): boolean {
   if (titleMatches(release, q.title)) return true;
   // Apelidos do Kitsu (anime): mesma regra do título, já filtrados por `usableAltTitle` no meta.ts.
   if (q.aliases?.some(a => titleMatches(release, a))) return true;
+  if (q.type === 'anime' && (byImdbName(release, q) || byInvertedName(release, q))) return true;
   if (!q.altTitles?.length) return false;
   let single = false;
   // "Wednesday – Wandinha 2ª Temporada" (Baixe Torrent): original seguido do título PT vale como o título PT.
@@ -130,6 +131,27 @@ export function matchesWork(release: string, q: Query): boolean {
   // Filme por uma palavra só: o ano escrito é obrigatório ("Pecadores (2023)" é outra obra que a de 2025).
   if (!years.length) return !single;
   return years.some(y => nearYear(y, q));
+}
+
+/**
+ * Frente AP (03/12): anime do Kitsu com `asImdb`: o nome do IMDb vale com SxxEyy da temporada do IMDb
+ * ("JoJos Bizarre Adventure S06E01 … MULTi" = Steel Ball Run, kitsu:49847). Sem essa marca não: o IMDb junta
+ * todas as partes ("JoJos Bizarre Adventure - Stone Ocean - 01" seria outra entrada do Kitsu).
+ */
+function byImdbName(release: string, q: Query): boolean {
+  const imdb = q.asImdb;
+  if (imdb?.season === undefined) return false;
+  const t = release.replace(/[._]+/g, ' ');
+  const m = SXE.exec(t) ?? NXN.exec(t);
+  return !!m && +m[1]! === imdb.season && titleMatches(release, imdb.title);
+}
+
+/** "Steel Ball Run: JoJo no Kimyou na Bouken" (Kitsu) = "JoJo no Kimyou na Bouken: Steel Ball Run" (Erai-raws). */
+function byInvertedName(release: string, q: Query): boolean {
+  return [q.title, ...(q.aliases ?? [])].some(a => {
+    const m = /^(.+?)\s*:\s+(.+)$/.exec(a);
+    return !!m && normalize(m[1]!).includes(' ') && normalize(m[2]!).includes(' ') && titleMatches(release, `${m[2]} ${m[1]}`);
+  });
 }
 
 export type EpisodeFit = 'exact' | 'pack' | 'wrong' | 'unknown';
