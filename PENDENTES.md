@@ -270,3 +270,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 3 ✅ `scrubLog`/`installLogScrub` (`src/scrub.ts`), testes com casos reais em `test/frente-ao.test.ts`.
 - ícone ✅ `logo` no manifest (PNG 256). 👤 01/12: nome "Atlas".
 - ❓ Se o Nuvio/Stremio mostram o `logo` não foi conferido (só o usuário reinstalando). `background` não foi posto (sem arte pensada para fundo).
+
+## Frente AP — JoJo T6 (Steel Ball Run) dublado pelo Nyaa ✅ feita na branch `claude/dreamy-gagarin-81d9b6` (03/12), falta juntar
+- ✅ Busca `<nome do IMDb> SxxEyy` no Nyaa para anime com `asImdb`; casamento pelo nome do IMDb só com SxxEyy da temporada do IMDb; "A: B" invertido; lista "Audios (N):" do VARYG; +2 páginas de multi-áudio. Teste `test/nyaa-jojo.test.ts` (fixtures reais). Medição `docs/MEDICAO-JOJO-AP.md`.
+- ⛔ Não conferido: VM, Nuvio, `/play` com TorBox nesses releases (`via: 'imdb'`).
+- 🔶 Stone Ocean (T5) vazio: não olhado.

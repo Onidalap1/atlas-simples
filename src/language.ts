@@ -63,8 +63,8 @@ const AUDIO_LABEL = new RegExp(String.raw`(?<![\p{L}])(?<!Dual )(?<!Qualidade d[
 const SUB_LABEL = new RegExp(String.raw`(?<![\p{L}])(?:Legendas?|Subtitles?)\s*:\s*(.{1,600}?)(?=\s+${STOP}\s*:|$)`, 'giu');
 // Cartão da RedeTorrents: "Idioma / Áudio  Inglês / Português  Formato do Arquivo ..." (sem dois-pontos).
 const CARD_LABEL = /(?<![\p{L}])Idioma\s*\/\s*[ÁA]udio\s+(.{1,60}?)(?=\s+(?:Formato|Qualidade|Resolu|Tamanho|Servidor|Canais)|$)/giu;
-const PT_WORD = /portugu[eê]s|portuguese|pt[ -]?br|brasileir/i;
-const OTHER_WORD = /ingl[eê]s|english|japon[eê]s|japanese|espanhol|spanish|latino|coreano|korean|franc[eê]s|french|alem[ãa]o|german|italiano|italian|russo|russian|chin[eê]s|chinese|hindi|tailand[eê]s|turco/i;
+export const PT_WORD = /portugu[eê]s|portuguese|pt[ -]?br|brasileir/i;
+export const OTHER_WORD = /ingl[eê]s|english|japon[eê]s|japanese|espanhol|spanish|latino|coreano|korean|franc[eê]s|french|alem[ãa]o|german|italiano|italian|russo|russian|chin[eê]s|chinese|hindi|tailand[eê]s|turco/i;
 
 /**
  * Lê só rótulos de idioma do texto da página (já sem etiquetas HTML): `audioPt` se o áudio lista português,
