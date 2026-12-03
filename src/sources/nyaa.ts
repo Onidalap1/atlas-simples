@@ -10,7 +10,8 @@ const tag = (item: string, name: string) =>
   new RegExp(String.raw`<${name}>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?</${name}>`).exec(item)?.[1]?.trim();
 const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
 
-const PT_TAG = /pt[ _-]?br|portugu[eê]s|portuguese/i;
+// "[POR-BR]" (Erai-raws, lista de legendas) também (frente AQ: a Part 3 do Stone Ocean só tinha esse).
+const PT_TAG = /pt[ _-]?br|por[ _-]br|portugu[eê]s|portuguese/i;
 const DUB_MARK = /dublad|\bdub(?:bed)?\b|multi[ -]?dub|dual[ -]?audio|[áa]udio|audio|ac3[ -]?pt/i;
 /**
  * Frente AC (medido em 14/11): no Nyaa, "[PT-BR]" / "[DUAL][PT-BR]" de WF, FênixFansub, Lelouch… é a LEGENDA
@@ -50,7 +51,8 @@ export function parseView(html: string): Release['hints'] | undefined {
   const text = cheerio.load(html)('#torrent-description').text().replace(/[*_`]/g, '').replace(/\s+/g, ' ');
   // Frente AP: lista MediaInfo "Audios (15): Japanese, AAC2.0 @ 128 kbps │ … │ Portuguese (Brazilian) … Subtitles (36): …"
   // (VARYG, Netflix): longa demais para o rótulo genérico (300 caracteres); lê o bloco inteiro até "Subtitles".
-  const list = /(?<![\p{L}])Audios?\s*(?:\(\d+\))?\s*:(.{1,3000}?)(?<![\p{L}])Subtitles?\s*(?:\(\d+\))?\s*:(.{0,3000})/iu.exec(text);
+  // Frente AQ: GST escreve com pontilhado ("Audio.........: … Subtitle…: … Brazilian Portuguese").
+  const list = /(?<![\p{L}])Audios?\s*(?:\(\d+\))?[\s.…]*:(.{1,3000}?)(?<![\p{L}])Subtitles?\s*(?:\(\d+\))?[\s.…]*:(.{0,3000})/iu.exec(text);
   if (list) {
     const audio = list[1]!, subs = list[2]!.split(/(?<![\p{L}])(?:Chapters?|Video|Notes?)\s*:/iu)[0]!;
     const h = { ...(PT_WORD.test(audio) ? { audioPt: true } : OTHER_WORD.test(audio) ? { audioOther: true } : {}), ...(PT_WORD.test(subs) ? { subPt: true } : {}) };
@@ -95,7 +97,10 @@ const rssUrl = (term: string) => `https://nyaa.si/?page=rss&f=0&c=1_0&q=${encode
 async function searchWith(q: Query, signal: AbortSignal, f: typeof fetch = sourceFetch): Promise<Release[]> {
   // Frente AC: o RSS devolve só 75 por data; dublagens antigas (IceBlue, AnimesTorrent) somem. 2ª consulta: título + Dublado.
   const byImdb = imdbTerm(q);
-  const urls = [rssUrl(searchTerms(q)[0]!), rssUrl(`${q.title} Dublado`), ...(byImdb ? [rssUrl(byImdb)] : [])];
+  // Frente AQ: pacote sem o número do episódio no nome ("[aKraa] … Stone Ocean [Multi-Audio]", Erai "Part 2 - 01 ~ 12
+  // [Multiple Subtitle]") não volta com "<título> 08". "<título> Multi" acha MULTi/Multi-Audio/Multiple Subtitle.
+  // Junto com o "Dublado" (com "|") não serve: o RSS corta em 75 por data e as dublagens IceBlue somem (medido).
+  const urls = [rssUrl(searchTerms(q)[0]!), rssUrl(`${q.title} Dublado`), rssUrl(`${q.title} Multi`), ...(byImdb ? [rssUrl(byImdb)] : [])];
   const got = await Promise.allSettled(urls.map(u => getText(u, signal, 'application/rss+xml, application/xml', undefined, f)));
   const ok = got.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []));
   if (!ok.length) throw (got[0] as PromiseRejectedResult).reason;

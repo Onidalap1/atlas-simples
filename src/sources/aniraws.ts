@@ -51,16 +51,29 @@ export function parseFeed(raw: string): Release[] {
 /**
  * Nomes para a busca: título e apelidos do Kitsu sem a temporada ("Kusuriya no Hitorigoto 3rd Season" →
  * "kusuriya no hitorigoto"), normalizados (a API exige todas as palavras no nome e recusa "|", "-", aspas).
- * No máximo 3; precisa de uma palavra de 3+ letras (senão a API dá 400).
+ * No máximo 3 (+1 com apóstrofo, frente AQ); precisa de uma palavra de 3+ letras (senão a API dá 400).
  */
 export function searchNames(q: Query): string[] {
-  const seen = new Set<string>();
+  const seen = new Set<string>(), split: string[] = [];
   for (const name of [q.title, ...(q.aliases ?? [])]) {
     const { base } = splitSeason(name);
     if (base.split(' ').some(w => w.length >= 3)) seen.add(base);
+    // Frente AQ: a API separa a palavra no apóstrofo quando o release o escreve ("JoJo's" = "jojo" + "s"): "jojos" não
+    // acha o aKraa/Anime Time do Stone Ocean e "jojo s" acha. Quem escreve sem ("Frieren.Beyond.Journeys.End") só
+    // volta com a forma junta: vão as duas (até 4 nomes; medido: 4 alternativas funcionam).
+    if (/['’]/.test(name)) split.push(splitSeason(name.replace(/['’]/g, ' ')).base);
   }
-  return [...seen].slice(0, 3);
+  // A API recusa `q` com mais de 160 caracteres (400 "search must not exceed 160", medido no JoJo T6): entra
+  // nome enquanto "(a|b|…)" couber.
+  const out: string[] = [];
+  for (const n of new Set([...[...seen].slice(0, 3), ...split])) {
+    if (out.length < 4 && termOf([...out, n]).length <= MAX_TERM) out.push(n);
+  }
+  return out;
 }
+
+const MAX_TERM = 160;
+const termOf = (names: string[]) => (names.length > 1 ? `(${names.join('|')})` : names[0] ?? '');
 
 /**
  * Consultas, em paralelo: áudio PT-BR e POR (sem filtro de episódio, para pegar pacotes; a API não aceita os
@@ -70,7 +83,7 @@ export function searchNames(q: Query): string[] {
 export function feedUrls(q: Query): string[] {
   const names = searchNames(q);
   if (!names.length) return [];
-  const term = names.length > 1 ? `(${names.join('|')})` : names[0]!;
+  const term = termOf(names);
   const url = (extra: Record<string, string>) => `${API}?${new URLSearchParams({ q: term, limit: String(LIMIT), ...extra })}`;
   const urls = [url({ audio: 'PT-BR' }), url({ audio: 'POR' })];
   // Anime japonês pelo IMDb (frente T): o `episode_number` do Aniraws é o da temporada (S03E05 = 5), como o do Kitsu.

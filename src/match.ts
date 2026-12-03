@@ -93,9 +93,25 @@ function derivedWork(release: string, q: Query): boolean {
   // Anime (frente M): arco com nome próprio é outra entrada do Kitsu ("Kimetsu no Yaiba - Katanakaji no Sato-hen - 01",
   // "One Piece - Gyojin Tou-hen - 01") e casava com o ep 1 da obra principal pelo número solto.
   // "The Final Season - 01" para a 1ª temporada (kitsu:7442:1, bateria 0204): é outra entrada do Kitsu (frente Q).
-  if (q.type === 'anime' && (extra('hen') || extra('final season'))) return true;
+  if (q.type === 'anime' && (extra('hen') || extra('final season') || laterPart(r, q))) return true;
   const years = [...release.matchAll(YEAR)].map(m => +m[0]);
   return !!q.year && years.length > 0 && years.every(y => y > Math.min(...yearsOf(q)) + 3) && ADAPTATION.some(extra);
+}
+
+/** Nomes pedidos e, de "A: B", também a metade B ("Stone Ocean"), normalizados. */
+const namesOf = (q: Query) => [q.title, ...(q.aliases ?? [])].flatMap(a => {
+  const m = /^(.+?)\s*:\s+(.+)$/.exec(a);
+  return [normalize(a), ...(m && normalize(m[2]!).includes(' ') ? [normalize(m[2]!)] : [])];
+});
+
+/**
+ * Frente AQ (03/12): o Kitsu separa as partes de uma temporada ("Stone Ocean" = Part 1, "Stone Ocean Part 2", "Part 3").
+ * Pedido sem "Part" e release "<nome> Part 2" / "<nome> (Part 3)" = outra entrada do Kitsu (os ep. 13–24 do IMDb,
+ * não os 1–12). "(Part 1+2+3)" e "Part 1" continuam.
+ */
+function laterPart(r: string, q: Query): boolean {
+  if (/\bpart\b/.test(normalize(q.title))) return false; // a própria entrada é uma Part ("Stone Ocean Part 2")
+  return namesOf(q).some(w => !/\bpart\b/.test(w) && [...r.matchAll(new RegExp(` ${w} part (\\d{1,2})`, 'g'))].some(m => +m[1]! >= 2));
 }
 
 /**
@@ -148,9 +164,14 @@ function byImdbName(release: string, q: Query): boolean {
 
 /** "Steel Ball Run: JoJo no Kimyou na Bouken" (Kitsu) = "JoJo no Kimyou na Bouken: Steel Ball Run" (Erai-raws). */
 function byInvertedName(release: string, q: Query): boolean {
+  const r = ` ${normalize(release)} `;
   return [q.title, ...(q.aliases ?? [])].some(a => {
     const m = /^(.+?)\s*:\s+(.+)$/.exec(a);
-    return !!m && normalize(m[1]!).includes(' ') && normalize(m[2]!).includes(' ') && titleMatches(release, `${m[2]} ${m[1]}`);
+    if (!m || !normalize(m[1]!).includes(' ') || !normalize(m[2]!).includes(' ')) return false;
+    if (titleMatches(release, `${m[2]} ${m[1]}`)) return true;
+    // Frente AQ: "JoJo's Bizarre Adventure Part 6 - Stone Ocean" (Anime Time) e "JoJo no Kimyou na Bouken Part 6: Stone Ocean"
+    // (GST) para "JoJo's Bizarre Adventure: Stone Ocean": a "Part 6" é a da franquia, entre as duas metades.
+    return r.includes(` ${normalize(m[1]!)} part `) && new RegExp(` ${normalize(m[1]!)} part \\d{1,2} ${normalize(m[2]!)} `).test(r);
   });
 }
 
@@ -223,11 +244,38 @@ function seriesFit(t: string, q: Query & { episode: number }): EpisodeFit {
     return q.season === undefined || s === q.season ? 'pack' : 'wrong';
   }
   if (q.type === 'anime') {
+    // Frente AQ: "Part 2 - 01 ~ 12" e "- (01-12)" são pacote (número do Kitsu), não o ep. 1 do " - 01".
+    const range = animeRange(t);
+    if (range) return q.episode >= range[0] && q.episode <= range[1] ? 'pack' : 'wrong';
     const loose = /(?:\s-\s|\bE(?:P)?\s?)(\d{1,4})(?:v\d)?\b/i.exec(t);
     if (loose) return +loose[1]! === q.episode ? 'exact' : 'wrong';
     if (/\b(batch|complete|completo)\b/i.test(t)) return 'pack';
+    if (onlyTheName(t, q)) return 'pack';
   }
   return 'unknown';
+}
+
+// "01 ~ 12" (qualquer espaço) ou "01-12" colado (2+ dígitos): "Bungou Stray Dogs 2 - 05" é o ep. 5, não a faixa 2–5.
+// Lookahead: "Part 2 - 01 ~ 12" não pode consumir o "01" antes de testar "01 ~ 12".
+const ANIME_RANGE = /(?<![\w.])(?:(\d{1,4})(?=\s*~\s*(\d{1,4})(?![\w.]))|(\d{2,4})(?=-(\d{2,4})(?![\w.])))/g;
+const isYear = (n: number) => n >= 1950 && n <= 2099;
+/** Faixa de episódios "01 ~ 12" / "(01-12)" (a 1ª crescente; "Part 2 - 01" não conta; anos "2021-2022" também não). */
+function animeRange(t: string): [number, number] | undefined {
+  for (const m of t.matchAll(ANIME_RANGE)) {
+    const a = +(m[1] ?? m[3])!, b = +(m[2] ?? m[4])!;
+    if (a < b && !(isYear(a) && isYear(b))) return [a, b];
+  }
+  return undefined;
+}
+
+/**
+ * Frente AQ: "[aKraa] JoJo's Bizarre Adventure: Stone Ocean [1080p] [WEB-DL] [Multi-Audio]": fora dos colchetes e
+ * parênteses, só o nome da entrada do Kitsu e nenhum número = o pacote da entrada. Outra coisa depois do nome
+ * ("One Piece Film Red") continua incerta.
+ */
+function onlyTheName(t: string, q: Query): boolean {
+  const bare = normalize(t.replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g, ' '));
+  return !!bare && !/\d/.test(bare) && [q.title, ...(q.aliases ?? [])].some(a => normalize(a) === bare);
 }
 
 /**
