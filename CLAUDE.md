@@ -59,6 +59,7 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Aviso do download fica **na lista** (`accountNote` em `format.ts`): o Nuvio não mostra o texto de um 503, e um vídeo de aviso (`avisos/`, `ATLAS_AVISO_VIDEO`, desligado) marcou o episódio como assistido e ofereceu o próximo (14/11). Estudo: `docs/ESTUDO-PREPARAR.md`.
 
 - Legendas PT: `subtitles.ts` (rota `/subtitles`, OpenSubtitles v3 público sem chave; anime pelo IMDb que o Kitsu dá).
+- YouTube oficial (frente AS): `youtube.ts` (lista fixa de canais por id, 1 busca a cada 10 s, `ytId`). Legenda PT por IA: `ai-subtitles.ts` (Gemini com a chave da pessoa no link, `/<cfg>/ia/<token>.srt`, cache `<dados>/legendas-ia/`).
 
 - `referencia-antiga/` cópia somente leitura de `src/` e `test/` do projeto anterior, como especificação. Leia o `LEIA-ME.md` dela. Não roda nos testes.
 
@@ -108,3 +109,4 @@ Leia este arquivo, depois `ESTADO.md` (onde estamos) e `PENDENTES.md` (o que fal
 - Link aberto (frente AM): `search.ts` aceita 4 buscas novas + 8 na fila; lotado responde vazio na hora (`busy`, log `LOTADO`) em vez de esperar os 8 s. Cache da busca é LRU com teto (150). Pedido igual a um em andamento não conta.
 - Anime da Netflix no Nyaa (ToonsHub/VARYG MULTi, frente AP) usa o nome do IMDb + SxxEyy ("JoJos Bizarre Adventure S06E01" = Steel Ball Run): a busca pelo nome do Kitsu não acha. Esse nome só casa com SxxEyy da temporada do IMDb (o IMDb junta as partes). "DUAL … Dual-Audio, Multi-Subs" é JP+EN; o PT está no "MULTi"; VARYG escreve "Audios (15):" com o PT lá no fim.
 - Kitsu separa a temporada em Parts (Stone Ocean = Part 1/2/3, frente AQ): "<nome> Part 2" não é a Part 1 (`laterPart`); "A Part 6 - B" (parte da franquia) é "A: B"; pacote "01 ~ 12"/"(01-12)" é do número do Kitsu, não o ep 1 do " - 01". Aniraws: a API separa no apóstrofo ("jojo s") e recusa `q` com mais de 160 caracteres (400).
+- YouTube (frente AS): a página de resultados alterna `videoRenderer` e `lockupViewModel` (ler os dois); selo "verificado" não prova canal oficial (aprovou reaction): só a lista de ids. Da VM (EUA) a 6ª busca seguida cai em `google.com/sorry` (passa em ~2 min) e a `/watch` vê "indisponível" o que toca no Brasil. A faixa de legenda do YouTube vem vazia/429 para o servidor (exige token do app): não contornar.

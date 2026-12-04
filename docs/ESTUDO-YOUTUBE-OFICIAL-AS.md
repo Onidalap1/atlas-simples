@@ -288,3 +288,52 @@ Esforço 🔶: um arquivo novo + formato + testes; Opus médio (fonte nova com t
 - Legenda por IA (§3b): vale fazer só para os casos com EN no OpenSubtitles (filmes/séries em geral, não o YouTube
   oficial de Never Give Up)? Com chave da pessoa no link? O tempo da legenda do OpenSubtitles bate com o vídeo do
   YouTube?
+
+## 6. Implementado (👤 04/12 "Sim, implementa" + "traduz pra PT-BR" + "Gemini no link")
+
+**Fonte YouTube oficial** (`src/youtube.ts`, ligada em `cli.ts`, usada em `handler.ts`, formato `toYouTubeStream` em `format.ts`):
+- Uma busca por episódio: `"<título> EPnn Episódio nn"` (medido: acha os canais internacionais e os brasileiros na mesma
+  página; duas buscas por episódio deixavam a 1ª abertura sem vídeo por causa da fila de 10 s).
+- Lista fixa `OFFICIAL` (19 canais da §2), episódio único no título, 15 min–2 h, temporada só se escrita (sem ela,
+  só a 1ª), um vídeo por canal, no máximo 3. Idioma pelo título (`languageOf`).
+- Fila global: 1 busca a cada 10 s; `google.com/sorry` ou 429 → YouTube desligado 15 min (`youtube:BLOQUEADO`).
+  Cache 24 h (achou) / 6 h (não achou). O handler espera o YouTube no máximo 1,5 s depois das fontes: nunca atrasa a
+  lista dos torrents.
+- Ordem: torrent com áudio PT, YouTube com áudio PT, resto dos torrents, YouTube com legenda PT, YouTube sem PT.
+- Stream: `{ name: "Atlas\n▶ YouTube", title, ytId, behaviorHints.bingeGroup }`, igual com e sem TorBox.
+- Só série com episódio (anime do Kitsu pela série do IMDb). Filme fica fora.
+
+**Legenda PT por IA** (`src/ai-subtitles.ts`, `subtitles.ts`, rota `/<cfg>/ia/<token>.srt` em `server.ts`):
+- Chave Gemini da pessoa no link (`userconfig.ts`: `{"torbox","gemini"}` nessa ordem; formato `AIza` + 35); campo novo
+  na página `/`. Sem chave, nada muda.
+- `/subtitles` sem legenda PT: oferece uma `pob` (id `atlas-ia-<id>`) da melhor legenda do OpenSubtitles em qualquer
+  língua (inglês primeiro; Never Give Up = tcheco/malaio). Token HMAC (30 dias) que só aceita o provedor público.
+- A rota traduz com Gemini (`gemini-flash-latest`, cai para `flash-lite` em 429/404), 120 falas por chamada, tempos
+  preservados; a 1ª fala diz "Legenda traduzida por IA (Gemini) do <língua>. Pode ter erros." (o Nuvio só mostra a
+  língua). Espera 8 s; depois disso entrega o aviso "⏳ Traduzindo… escolha de novo em ~1 min" e termina em segundo plano.
+- Cache em disco `<dados>/legendas-ia/<sha256 da fonte>.srt` (teto 400 arquivos, apaga os mais antigos), 2
+  traduções ao mesmo tempo. Chave recusada / cota: aviso na própria legenda, `ia:CHAVE_RECUSADA`/`ia:COTA` no log.
+- A chave só vai no cabeçalho `x-goog-api-key` do Google; `scrub.ts` apaga `AIza…` de qualquer linha de log.
+
+**Testes:** `test/youtube.test.ts` (15, com 5 páginas reais reduzidas em `test/fixtures/youtube-*.html`, os dois
+formatos), `test/legenda-ia.test.ts` (8, Gemini e OpenSubtitles falsos), `test/contrato-nuvio.test.ts` (+4: só
+`ytId`; igual nos dois modos; YouTube parado não atrasa). `npm run check`: 572 testes.
+
+**Medido de verdade (04/12, Mac, instância de teste na 7133 sem TorBox nem TMDB, 11 s entre pedidos):**
+
+| Pedido | Resposta | YouTube |
+|---|---|---|
+| Never Give Up 1:1 | 2,2 s | iQIYI `fXcGERGhToU` + iQIYI Philippines (sem PT) |
+| Never Give Up 1:20 | 1,2 s | iQIYI `KN4tGy-Y7j8` |
+| Never Give Up 1:40 | 1,6 s | iQIYI `blqNF6V1cXQ` |
+| The Untamed 1:1 | 2,9 s | **WeTV Portuguese** `R9Qm5SAXKvU` (💬 Legenda PT) + 2 em inglês |
+| Go Ahead 1:10 | 2,6 s | **Huace Croton TV Português** `UqZofJsagOA` (💬 Legenda PT) + 2 |
+| Love Between Fairy and Devil 1:1 | 2,3 s | iQIYI Portuguese `iICd46NemRg` (sem marca no título → "sem PT oficial") + Philippines |
+| Breaking Bad 2:3 | 2,8 s | nenhum (certo); 2 torrents como antes |
+
+Nenhum `youtube:BLOQUEADO`. **Não testado:** tocar no Nuvio (Windows, Android, NuvioOS); a tradução com o Gemini
+real (só o usuário, com a chave dele); a VM com o código novo; se a legenda do OpenSubtitles fica no tempo do vídeo
+do YouTube.
+
+**NuvioOS:** ✅ o modelo do stream decodifica `ytId` (`Pacotes/NuvioModelos/Sources/NuvioModelos/Models.swift:900`);
+❓ o caminho de tocar não foi lido (arquivos presos no iCloud).
