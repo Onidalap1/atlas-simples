@@ -13,8 +13,8 @@ export interface UserConfig { torbox?: string; gemini?: string }
 
 const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,1024}$/;
 const KEY = /^[A-Za-z0-9-]{8,128}$/;
-/** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Formato das chaves de API do Google. */
-const GEMINI = /^AIza[A-Za-z0-9_-]{35}$/;
+/** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Antiga "AIza"+35; a nova do AI Studio é mais longa e tem ponto ("AQ.…"). Mesma regra na página `/`. */
+const GEMINI = /^[A-Za-z0-9][A-Za-z0-9._-]{29,199}$/;
 
 export function encodeConfig(c: UserConfig): string {
   // Ordem fixa (torbox, gemini): a mesma config dá sempre o mesmo link.
