@@ -10,12 +10,19 @@ const containsAnywhere = (r: string, w: string) => !!w && (r.startsWith(w + ' ')
 // não outra palavra do nome: "Dark" casava com "DARK MOON THE BLOOD ALTAR S01E01" (medido na bateria, frente P).
 const FILLER = new Set(['the', 'a', 'o', 'as', 'os', 'de', 'da', 'do', 'e', 'and', 'em']);
 const RELEASE_TAG = /^(?:\d+|s\d{1,2}(?:e\d{1,3})?|e\d{1,4}|\d+(?:a|o|st|nd|rd|th)|\d{3,4}p|x26[45]|h26[45]|complete|completa|completo|series?|temporadas?|season|seasons|dublado|dublada|dual|legendado|legendada|nacional|torrent|download|web|webrip|webdl|dl|bluray|bdrip|brrip|hdtv|hdrip|dvdrip|hevc|multi|uhd|hd|fullhd|remux|todas|batch|netflix|ep|episodio|episodios|vol|volume|part|parte|integral|classico|classic|remastered|remasterizado|extended|estendida|edicao|versao|imax|4k|dub|leg|anime|completas|audio|sub|subs|pt|br|ptbr|en|eng)$/;
-function contains(r: string, w: string): boolean {
+// Frente AU (04/12): título de uma palavra também só vale no COMEÇO do nome ("Normal" casava com
+// "The Loud House Um Natal Fora do Normal.2025"). Antes dele só pode haver marca de release ("DUBLADO DUAL AUDIO
+// 1080P · WEB-DL.MKV.-DUBLADO-.Normal") — `head` já vem sem grupo ("[Grupo] ") e sem site ("www.x.org - ").
+const LEAD_NOISE = /^(?:mkv|mp4|avi|aac|ac3|dts)$/;
+const LEAD = /^\s*(?:(?:\[[^\]]*\]|\([^)]*\)|【[^】]*】|(?:www\.)?[\w-]+\.(?:org|com|net|to|xyz|me|cc|io|info)\b)\s*[-–|:]*\s*)+/i;
+export const stripLead = (release: string) => release.replace(LEAD, '');
+function contains(r: string, w: string, head = r): boolean {
   if (!containsAnywhere(r, w)) return false;
   if (w.includes(' ')) return true;
-  const words = r.split(' ');
+  const words = head.split(' ');
   return words.some((x, i) => {
     if (x !== w) return false;
+    if (!words.slice(0, i).every(p => RELEASE_TAG.test(p) || LEAD_NOISE.test(p))) return false;
     let j = i + 1;
     while (j < words.length && FILLER.has(words[j]!)) j++;
     return j >= words.length || RELEASE_TAG.test(words[j]!);
@@ -47,8 +54,9 @@ export function titleMatches(release: string, wanted: string): boolean {
     const marks = [...r.matchAll(/\bs(\d{1,2}) ?e\d{1,3}\b/g)].map(x => +x[1]!);
     if (marks.length && !marks.includes(season)) return false;
   }
-  if (contains(r, w)) return true;
-  if (season === undefined || !contains(r, base)) return false;
+  const head = normalize(stripLead(release));
+  if (contains(r, w, head)) return true;
+  if (season === undefined || !contains(r, base, head)) return false;
   return [...r.matchAll(RELEASE_SEASON)].some(x => +(x[1] ?? x[2] ?? x[3]!) === season);
 }
 
