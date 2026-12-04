@@ -2,12 +2,23 @@
 
 # Passagem do mestre (04/12/2026 ~13h30)
 
-## Ao assumir
+## Ao receber o aviso ou ao assumir (limpo ou não)
 1. Trocar a 1ª linha para `**Status: lida em <dd/mm HH:MM>**`.
-2. Ler `CLAUDE.md`, esta passagem, `ESTADO.md` ("Ponto de parada") e `PENDENTES.md`.
-3. As sessões abaixo são da mestre `local_c3da800b-7ee7-436a-92f0-374d0f8bc2ec` (se você for essa mesma sessão limpa, `list_sessions` com `linked: true` ainda vale).
-4. Avisar o usuário em uma linha. **Há uma frente em andamento (AS):** esperar o aviso dela, revisar, juntar e perguntar o push.
-**Despertador da mestre:** nunca peça a uma sessão de trabalho para criar.
+2. `CronList`. Recriar o que faltar com o texto exato da §6 (os de uma vez que já passaram não se recriam).
+3. Ler `CLAUDE.md`, esta passagem inteira, `ESTADO.md` ("Ponto de parada") e `PENDENTES.md`.
+4. `list_sessions` com `linked: true`; conferir com a §4 (a mestre é a mesma sessão `local_c3da800b-7ee7-436a-92f0-374d0f8bc2ec`, limpa).
+5. Avisar o usuário em uma linha: "mestre de volta; despertadores <ficaram | recriados>; começando <trabalho>".
+6. **Começar o trabalho combinado** (§10) agora.
+
+## 6. Despertadores
+- Nenhum despertador próprio da mestre (supervisor não está ligado neste projeto).
+- Avisos da limpeza (de uma vez, criados pelas sessões paradas): AR `local_eeb552b2-0b48-47c7-bcd0-60408b52bf05` em +3 min e AQ `local_947b368b-e064-46e6-bc43-5e09d058052c` em +15 min, a partir de 04/12 ~12:40.
+
+## 10. Primeiras ações do sucessor (trabalho combinado: acompanhar a frente AS, a partir de agora)
+1. `list_sessions` linked: ver o estado da AS `local_7e811d7d-8f12-4f0c-9bba-bc975110a1c6`. Se perguntou algo ao usuário, avisar em uma linha e mandar responder lá.
+2. Quando a AS terminar: revisar o diff (`git show --stat`), conferir `docs/ESTUDO-YOUTUBE-OFICIAL-AS.md`, juntar no `main` com `--no-ff`, perguntar o push.
+3. Limpar AR e AQ depois dos avisos (podem recusar com "live work": tentar uma vez por turno digitado).
+4. `get_usage` em toda resposta; contexto da mestre na linha final.
 
 ## 1. Por que
 Limpeza aos 25% de contexto (mestre em 24% em 04/12). Semanal 64%, 5 h 17%.
