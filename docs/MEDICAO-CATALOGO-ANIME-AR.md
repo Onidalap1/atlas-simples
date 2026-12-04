@@ -8,7 +8,7 @@ Um catálogo de anime do Atlas (AniList para descobrir, TMDB para o visual em pt
 traria ganho real sobre o catálogo Anime Kitsu (`anime-kitsu.strem.fun`) que o Nuvio já usa?
 
 ## Recomendação (uma linha)
-**Não fazer o catálogo; se quiser algo, fazer só uma parte: textos em pt-BR do TMDB (sinopse e títulos de episódio) para os ids `kitsu:` que já existem** — porque o Kitsu já tem 140 de 141 obras com episódios, títulos e miniaturas, e o único que falta (AniList 220558) só estreia em 07/2027 e não tem torrent para achar; o ganho real é a língua, não a descoberta.
+**Não fazer o catálogo; se quiser algo, fazer só uma parte: textos em pt-BR do TMDB (sinopse e títulos de episódio) para os ids `kitsu:` que já existem** — porque o Kitsu já tem 140 de 141 obras com episódios, títulos e miniaturas, e o único que falta (AniList 220558) só estreia em 07/2027 e não tem torrent para achar; o ganho real é a língua, não a descoberta. Os 100 anunciados mais populares (2027 e sem data) não mudam isso: o Kitsu tem 92, e os 8 que faltam são continuações sem torrent possível (seção "Anunciados").
 
 ## Amostra ✅
 141 obras do AniList: 60 de outono/2026 e 60 de verão/2026 (TV/ONA, as mais populares de cada temporada),
@@ -84,6 +84,41 @@ O AniList pede no máximo ~30/min (modo degradado); usei 2,5 s entre pedidos e n
   2nd & 3rd STAGE ([AniList 210482](https://anilist.co/anime/210482)).
 - Conhecidos: os 15 têm tudo nos três (Frieren, One Piece, Jujutsu, AoT, Apotecária, Mushoku, Shippuden, Demon Slayer,
   Stone Ocean, Steel Ball Run, Dr. STONE, Chainsaw Man, Spy x Family, My Hero Academia, Solo Leveling).
+
+## Anunciados (2027 e sem data) — continuação, 04/12 ✅
+
+Pergunta do usuário: "você mediu só de 2026, e os de 2027 não? aí valeria a pena?".
+Amostra: os 100 anunciados mais populares do AniList (`status: NOT_YET_RELEASED`, TV/ONA, por popularidade).
+Saíram 53 com estreia em 2027 e 47 sem data; nenhum ainda de 2026 (os de dez/2026 já estão no ar). 99 JP.
+A 220558 não está entre os 100 mais populares (foi medida acima).
+
+**Lembrete:** anunciado não tem torrent. O catálogo só ajudaria a **ver e seguir** a obra antes da estreia, nunca a achar vídeo.
+
+| Medida | 2027 (53) | Sem data (47) | **Total (100)** |
+|---|---|---|---|
+| Kitsu tem id (Fribb; a Kitsu API por AniList/MAL não achou nenhum a mais) | 50 | 42 | **92** |
+| Addon `anime-kitsu` devolve meta | 50 | 42 | **92** |
+| … com lista de episódios (futuros, sem título) | 45 | 42 | 87 |
+| … com `imdb_id` / fundo | 1 / 9 | 0 / 2 | **1 / 11** |
+| TMDB tem | 27 | 11 | **38** |
+| … sinopse pt-BR | 23 | 7 | 30 |
+| Fribb tem a obra | 53 | 47 | 100 |
+
+**Só no AniList (8 de 100):** todos são continuação de série que o Kitsu já tem. Exemplos: Boushoku no Berserk 2ª
+([AniList 211495](https://anilist.co/anime/211495), 04/2027), Isekai de Cheat Skill… 2ª ([AniList 209980](https://anilist.co/anime/209980), 01/2027),
+Hell Mode 3ª ([AniList 217333](https://anilist.co/anime/217333)), Mato Seihei no Slave 3, Katainaka no Ossan III, Hitoribocchi 2ª,
+Kanan-sama 2, The Boxer. Só 1 dos 8 está no TMDB (The Boxer).
+
+**Antecedência do cadastro no Kitsu** (estreia no AniList − `createdAt` na Kitsu API), nas 120 obras de verão e outono de 2026:
+mediana **292 dias antes** (p25 97 dias, p10 22 dias); 97 de 120 (81%) entraram 30+ dias antes da estreia; 1 entrou depois
+(Dawang Raoming 3, chinês, 23 dias depois); as mais justas entraram 1–9 dias antes (vários cadastrados juntos em 25/06/2026).
+Ou seja: quando a obra estreia, o Kitsu quase sempre já tem o id 🔶 (a data de estreia do AniList pode variar alguns dias).
+
+**Leitura:** os de 2027 não mudam a recomendação. O ganho do AniList para anunciados é 8 de 100 (8%), todos continuação, e
+o Kitsu costuma cadastrar meses antes da estreia. O que é fraco no Kitsu para anunciado é o **visual**: só 11 têm fundo e 1 tem
+`imdb_id`; o TMDB também só tem 38. Ninguém tem visual bom de anunciado; o AniList é quem tem capa e sinopse (em inglês).
+
+Tempo nesta continuação ✅: Kitsu API p50 304 ms (227 pedidos, nenhum recusado), addon p50 304 ms, TMDB p50 322 ms, AniList 2 lotes de 50.
 
 ## Se for fazer "só uma parte" (🔶, não medido)
 Um recurso `meta` do Atlas para `kitsu:<id>` que pega o meta do `anime-kitsu` e troca sinopse e títulos de episódio
