@@ -24,7 +24,7 @@ scratchpad, fora do repositório). Nada foi baixado além do HTML das páginas.
    iQIYI). Na lista ficaria "💬 Legenda EN (YouTube oficial)", não "Legenda PT".
 5. **Risco real:** o YouTube alterna dois formatos de página (medido: `videoRenderer` e `lockupViewModel`), deu 1
    laço de redirecionamento em ~25 pedidos seguidos, e a VM é IP do Google Cloud (YouTube costuma pedir "confirme que
-   não é um robô" a IP de datacenter: ❓ não medido da VM).
+   não é um robô" a IP de datacenter; ✅ medido na §4b: 6ª busca seguida cai na página de robô, 1 a cada 10 s passa).
 
 ## 1. Os clientes tocam `ytId`?
 
@@ -117,8 +117,9 @@ cache de 24 h por (obra, temporada, episódio), e a página do vídeo só para o
 - ✅ 1 laço de redirecionamento (`redirect count exceeded`) em ~25 pedidos seguidos do Mac sem cookie; no pedido
   seguinte voltou ao normal. 🔶 era a página de consentimento/cookie; guardar o cookie `VISITOR_INFO1_LIVE`/`YSC` da 1ª
   resposta resolve em geral.
-- ❓ IP da VM (Google Cloud): não medido. YouTube pede login ("not a bot") a IP de datacenter com frequência,
-  principalmente na página `/watch`. A busca costuma passar mais. Medir da VM antes de implementar.
+- ✅ IP da VM (Google Cloud, EUA): medido na §4b. Busca em rajada cai em `google.com/sorry` (não sou robô) a partir
+  da 6ª; em ritmo de 1 a cada 10 s passa. A `/watch` não pediu login, mas a VM está nos EUA e vê "indisponível" em
+  vídeo liberado no Brasil.
 - 🔶 Não é API oficial: os termos do YouTube não permitem raspar. A chave da YouTube Data API (cota grátis de 10 000
   unidades/dia; busca = 100 unidades → 100 buscas/dia) seria o caminho "limpo", mas é chave do Google (o pedido diz
   sem chave). ❓ para o usuário.
