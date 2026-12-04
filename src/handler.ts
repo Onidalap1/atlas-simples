@@ -248,12 +248,14 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
 
   // Frente AV (👤 04/12): no recuo sem PT, pergunta à própria rota /subtitles se há legenda PT, em paralelo com o
   // checkcached. Só diz "Legenda PT (AtlasSubs)" se achou dentro do teto; a consulta continua e enche o cache dela.
-  const subsCheck = deps.subtitles && ranked.some(c => c.noPt) ? hasPtSubs(deps.subtitles, type, rawId, Math.max(0, Math.min(SUBS_MS, TOTAL_MS - elapsed() - MARGIN_MS))) : undefined;
-  const checkBudget = Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS));
+  // Frente AW2 (👤 AV: "sem PT" só quando não há nenhum PT): legendado do Telegram é PT, então tira o recuo.
   const tgCands = tg ? tgCandidates(tg.found) : [];
+  const pool = tgCands.length ? ranked.filter(c => !c.noPt) : ranked;
+  const subsCheck = deps.subtitles && pool.some(c => c.noPt) ? hasPtSubs(deps.subtitles, type, rawId, Math.max(0, Math.min(SUBS_MS, TOTAL_MS - elapsed() - MARGIN_MS))) : undefined;
+  const checkBudget = Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS));
   const [marks, tgCached] = await Promise.all([
     useTorbox
-      ? cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, checkBudget, !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
+      ? cacheMarks(deps.torbox!.client, pool.slice(0, CHECK_WINDOW), query, checkBudget, !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
       : Promise.resolve<Marks>({ marks: new Map(), ms: 0 }),
     // SÓ LEITURA: o TorBox já baixou este post (de qualquer conta)? ⚡ na lista; senão "abrir manda baixar". Só os 3 primeiros, com cache curto.
     tgCands.length ? deps.torbox!.client.webCached(tgCands.slice(0, 3).map(c => webHashOf(c.post)), { signal: AbortSignal.timeout(checkBudget), cache: true }).catch(() => new Set<string>()) : Promise.resolve(new Set<string>()),
@@ -261,7 +263,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
   // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).
   // Frente AW: os do Telegram entram logo depois do último com áudio PT (acima dos legendados de torrent).
-  const window = useTorbox ? ranked.slice(0, CHECK_WINDOW) : ranked;
+  const window = useTorbox ? pool.slice(0, CHECK_WINDOW) : pool;
   const cut = window.filter(c => c.audioPt).length;
   const candidates = finalize([...window.slice(0, cut), ...tgCands.filter(c => c.audioPt), ...tgCands.filter(c => !c.audioPt), ...window.slice(cut)], marks.marks);
   const tgPost = new Map(tgCands.map(c => [c.hash, c.post]));

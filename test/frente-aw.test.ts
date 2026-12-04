@@ -147,7 +147,7 @@ describe('servidor: link com Telegram + TorBox', () => {
   const closers: (() => void)[] = [];
   afterEach(() => { closers.splice(0).forEach(c => c()); vi.restoreAllMocks(); });
 
-  async function boot(o: { state?: FakeState; posts?: Record<string, typeof NEVER_GIVE_UP>; webWaitMs?: number; login?: ReturnType<typeof fakeLogin>; tgHang?: boolean } = {}) {
+  async function boot(o: { state?: FakeState; posts?: Record<string, typeof NEVER_GIVE_UP>; webWaitMs?: number; login?: ReturnType<typeof fakeLogin>; tgHang?: boolean; releases?: { title: string; hash: string }[] } = {}) {
     const lines: string[] = [];
     const state = o.state ?? newState();
     const tb = fakeTorbox(state);
@@ -158,7 +158,7 @@ describe('servidor: link com Telegram + TorBox', () => {
     const login = o.login ?? fakeLogin();
     const HASH = 'e'.repeat(40);
     const app = createApp({
-      search: createSearch({ sources: [{ id: 'br', origin: 'brasileira', search: async () => [
+      search: createSearch({ sources: [{ id: 'br', origin: 'brasileira', search: async () => o.releases ? o.releases.map(r => ({ ...r, magnet: `magnet:?xt=urn:btih:${r.hash}`, source: 'br' })) : [
         { title: 'Never Give Up S01E01 Dublado 1080p', hash: HASH, magnet: `magnet:?xt=urn:btih:${HASH}`, source: 'br' },
         { title: 'Never Give Up S01E01 Legendado 720p', hash: 'f'.repeat(40), magnet: `magnet:?xt=urn:btih:${'f'.repeat(40)}`, source: 'br' },
       ] }] }),
@@ -221,7 +221,18 @@ describe('servidor: link com Telegram + TorBox', () => {
     expect(ss.length).toBeGreaterThanOrEqual(2);
     expect(tgStreams(ss)).toHaveLength(0);
     expect(t.lines.some(l => / telegram:TIMEOUT\/0 /.test(l))).toBe(true);
-  }, 12_000);
+    // Revisão AW2, achado 2: depois do TIMEOUT a conta descansa um pouco; a próxima lista não espera de novo os ~6 s.
+    const t1 = Date.now();
+    expect((await t.streams()).length).toBeGreaterThanOrEqual(2);
+    expect(Date.now() - t1).toBeLessThan(1500);
+  }, 15_000);
+
+  it('com legendado do Telegram não entra o recuo "🌐 Sem PT" (👤 AV: só quando não há nenhum PT; revisão AW2, achado 6)', async () => {
+    const t = await boot({ releases: [{ title: 'Never Give Up S01E01 1080p WEB-DL x264', hash: 'a'.repeat(40) }] });
+    const ss = await t.streams();
+    expect(tgStreams(ss).length).toBeGreaterThanOrEqual(1);
+    expect(ss.some(s => String(s.title).includes('Sem PT'))).toBe(false);
+  });
 
   it('Telegram sem TorBox no link não busca (não teria como tocar); cifra de outro servidor = 404', async () => {
     const t = await boot();

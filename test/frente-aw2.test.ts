@@ -4,7 +4,8 @@ import { createSeal } from '../src/telegram-seal.js';
 import { encodeConfig, parseConfig } from '../src/userconfig.js';
 import { createTelegramLogin, type LoginConnect } from '../src/telegram-login.js';
 import { API_HASH, API_ID, CHANNEL, CODE, PHONE, SESSION, fakeLogin } from './fake-telegram.js';
-import { installLogScrub } from '../src/scrub.js';
+import { installLogScrub, scrubLog } from '../src/scrub.js';
+import { randomBytes } from 'node:crypto';
 
 /**
  * Frente AW2: correções da revisão da AW (`docs/REVISAO-FRENTE-AW.md`), cada uma com o teste que a reproduzia.
@@ -51,6 +52,17 @@ describe('login: QR abandonado expira (revisão AW, item 1)', () => {
     await login.start('1.1.1.1', { method: 'qr', apiId: API_ID, apiHash: API_HASH, channels: [CHANNEL] });
     await vi.advanceTimersByTimeAsync(5 * 60_000 + 1000);
     expect(qr.state.closes).toBe(1);
+  });
+
+  it('login por telefone abandonado (ninguém digita o código) também fecha sozinho em 5 min (revisão AW2, achado 4)', async () => {
+    vi.useFakeTimers();
+    const fake = fakeLogin();
+    const login = createTelegramLogin({ connect: fake.connect, seal: createSeal(SECRET) });
+    await login.start('1.1.1.1', { method: 'phone', apiId: API_ID, apiHash: API_HASH, phone: PHONE, channels: [CHANNEL] });
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(fake.seen.closes).toBe(0);
+    await vi.advanceTimersByTimeAsync(60_000 + 1000);
+    expect(fake.seen.closes).toBe(1);
   });
 });
 
@@ -117,5 +129,29 @@ describe('login: prazos e limite (revisão AW, item 5)', () => {
     clock.t += 3 * 60_000;
     expect(login.input(b.id, { code: CODE })).toBeUndefined();
     expect('id' in (await start('3.3.3.3'))).toBe(true);
+  });
+});
+
+describe('filtro do log com sessão real (aleatória), não só a falsa repetitiva (revisão AW2, achado 1)', () => {
+  it('nenhum trecho de 12 caracteres de 500 sessões aleatórias sobra no log', () => {
+    for (let i = 0; i < 500; i++) {
+      const s = '1' + randomBytes(263).toString('base64');
+      const out = scrubLog(`telegram: erro x ${s} y`);
+      for (let j = 0; j + 12 <= s.length; j += 4) expect(out, `sessão ${i}`).not.toContain(s.slice(j, j + 12));
+    }
+  });
+});
+
+describe('login do Telegram com chave de acesso (revisão AW2, achado 3)', () => {
+  it('com ATLAS_ACCESS_KEY a rota de login não existe (nada fora da chave)', async () => {
+    const { createApp } = await import('../src/server.js');
+    const seal = createSeal(SECRET);
+    const app = createApp({ search: async () => ({ releases: [], reports: [], complete: true }), accessKey: 'chave-de-acesso-de-teste-123456', telegram: { seal, search: { find: async () => ({ found: [] }) }, login: createTelegramLogin({ connect: fakeLogin().connect, seal }) } } as never);
+    await new Promise<void>(r => app.listen(0, '127.0.0.1', r));
+    try {
+      const port = (app.address() as { port: number }).port;
+      const r = await fetch(`http://127.0.0.1:${port}/telegram/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: 'qr', apiId: API_ID, apiHash: API_HASH, channels: [CHANNEL] }) });
+      expect(r.status).toBe(404);
+    } finally { app.closeAllConnections(); app.close(); }
   });
 });

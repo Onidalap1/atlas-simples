@@ -7,6 +7,11 @@ import { inspect } from 'node:util';
  */
 const HIDDEN = '[oculto]';
 const RULES: [RegExp, string | ((m: string, ...g: string[]) => string)][] = [
+  // Frente AW: sessão do Telegram (StringSession ~370, base64 com + e /) ou blob cifrado: base64 longo em qualquer
+  // lugar. PRIMEIRO: as regras de caminho, hex e telefone cortariam a sessão (ela tem "/" e "+") em pedaços curtos
+  // que esta já não pegaria (revisão AW2: 35% das sessões aleatórias deixavam trecho visível). Não começa num "/" nem
+  // emenda com o que vem antes: um caminho ("/eyJ…/stream/…") fica para a regra de caminho abaixo.
+  [/(?<![A-Za-z0-9+/_-])[A-Za-z0-9+_-][A-Za-z0-9+/_-]{79,}={0,2}/g, HIDDEN],
   // cabeçalhos: valor até o fim da linha
   [/\b(authorization|proxy-authorization|cookie|set-cookie)(\s*[:=]\s*)[^\r\n]*/gi, (_m, k: string, sep: string) => `${k}${sep}${HIDDEN}`],
   // parâmetros de URL/texto
@@ -22,8 +27,7 @@ const RULES: [RegExp, string | ((m: string, ...g: string[]) => string)][] = [
   [/\/play\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, `/play/${HIDDEN}`],
   // segmento de caminho que parece config/chave: eyJ… ou qualquer base64url com 24+ caracteres
   [/(?<=\/)(?:eyJ[A-Za-z0-9_=-]*|[A-Za-z0-9_-]{24,}={0,2})(?=\/|\?|#|\s|$)/g, HIDDEN],
-  // Frente AW: sessão do Telegram (StringSession ~370, base64 com + e /) ou blob cifrado: base64 longo em qualquer
-  // lugar. Por último: os caminhos já viraram [oculto] e não emendam com o resto.
+  // Rede de segurança: base64 longo que sobrou em qualquer lugar.
   [/[A-Za-z0-9+/_-]{80,}={0,2}/g, HIDDEN],
 ];
 export function scrubLog(line: string): string {

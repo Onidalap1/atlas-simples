@@ -105,12 +105,17 @@ export interface TelegramSearch {
   find(creds: TelegramCreds, q: Query, signal: AbortSignal): Promise<{ found: TgFound[]; error?: string; fromCache?: boolean }>;
 }
 
+/** Descanso da conta depois de um TIMEOUT (revisão AW2, achado 2). */
+const SLOW_MS = 90_000;
+
 export function createTelegram(o: Options): TelegramSearch {
   const now = o.now ?? Date.now;
   const idleMs = o.idleMs ?? 15 * 60_000, ttlMs = o.ttlMs ?? 10 * 60_000, maxClients = o.maxClients ?? 8, perClient = o.perClient ?? 3;
   const clients = new Map<string, Client>();
   /** Sessão recusada pelo Telegram (encerrada no app): não tenta de novo por 6 h. Só o resumo sha256. */
   const dead = new Map<string, number>();
+  /** Conta (id) que deu TIMEOUT: até quando a lista não espera o Telegram. */
+  const slow = new Map<string, number>();
   const cache = new Map<string, { until: number; found: TgFound[] }>();
   const running = new Map<string, Promise<{ found: TgFound[]; error?: string }>>();
 
@@ -190,6 +195,9 @@ export function createTelegram(o: Options): TelegramSearch {
       const id = idOf(creds);
       const at = dead.get(id);
       if (at !== undefined) { if (now() - at < 6 * 3600_000) return { found: [], error: 'SESSAO_ENCERRADA' }; dead.delete(id); }
+      // Telegram fora do ar ou lento: depois de um TIMEOUT a conta descansa SLOW_MS e a lista não espera os ~6 s de novo
+      // a cada abertura (revisão AW2, achado 2).
+      if ((slow.get(id) ?? 0) > now()) return { found: [], error: 'PAUSADO' };
       const key = `${id}:${q.id}:${q.season ?? ''}:${q.episode ?? ''}:${titlesOf(q).join('|')}:${creds.channels.join(',')}`;
       const hit = cache.get(key);
       if (hit && hit.until > now()) return { found: hit.found, fromCache: true };
@@ -205,7 +213,16 @@ export function createTelegram(o: Options): TelegramSearch {
         }).finally(() => running.delete(key));
         running.set(key, job);
       }
-      const r = await job;
+      // Busca igual já em andamento (outro pedido): espera só até o prazo DESTE pedido (revisão AW2, achado 5).
+      const mine = new Promise<{ found: TgFound[]; error: string }>(res => {
+        const done = () => res({ found: [], error: 'TIMEOUT' });
+        if (signal.aborted) done(); else signal.addEventListener('abort', done, { once: true });
+      });
+      const r = await Promise.race([job, mine]);
+      if (r.error === 'TIMEOUT') {
+        if (slow.size >= 500) slow.delete(slow.keys().next().value!);
+        slow.set(id, now() + SLOW_MS);
+      }
       if (r.error && r.error !== 'TIMEOUT') o.onLog?.(`telegram: ${r.error}`);
       return r;
     },

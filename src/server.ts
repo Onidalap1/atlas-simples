@@ -150,7 +150,8 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
         res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
         res.end(JSON.stringify(body));
       };
-      if (!login) return json(404, { error: 'não encontrado' });
+      // Com chave de acesso (modo antigo), nada fica fora dela: o login do Telegram não é servido (revisão AW2, achado 3).
+      if (!login || deps.accessKey) return json(404, { error: 'não encontrado' });
       if (req.method !== 'POST') { res.writeHead(405, { Allow: 'POST' }); return res.end(); }
       const origin = req.headers.origin;
       if (origin !== undefined && (() => { try { return new URL(origin).host !== req.headers.host; } catch { return true; } })()) return json(403, { error: 'DADOS_INVALIDOS' });
