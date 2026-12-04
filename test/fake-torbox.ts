@@ -34,6 +34,8 @@ export interface FakeWeb {
   readyAfter?: number;
   /** createwebdownload recusado (ex.: limite de 100/dia). */
   refuse?: boolean;
+  /** Frente AW2: createwebdownload sem `webdownload_id` e `mylist` (lista) sem o item: o addon não acha o pedido. */
+  lost?: boolean;
 }
 export const newWeb = (): FakeWeb => ({ cached: new Set(), items: [] });
 
@@ -102,12 +104,12 @@ export function fakeTorbox(state: FakeState) {
         const hash = createHash('md5').update(link).digest('hex');
         const id = nextId++;
         web.items.push({ id, hash, link, download_state: 'downloading', download_present: false, download_finished: false, files: [], reads: 0 });
-        return ok({ webdownload_id: id, hash, auth_id: 'auth-falso' });
+        return ok(web.lost ? { hash, auth_id: 'auth-falso' } : { webdownload_id: id, hash, auth_id: 'auth-falso' });
       }
       if (path === '/webdl/mylist') {
         const id = url.searchParams.get('id');
         if (id !== null) { const it = web.items.find(t => String(t.id) === id); return it ? ok(tick(it)) : Response.json({ success: false, error: 'NOT_FOUND' }, { status: 404 }); }
-        return ok(web.items.map(it => { const { reads: _r, link: _l, ...out } = it; return out; })); // a lista inteira não avança o estado (pode vir velha)
+        return ok(web.items.filter(() => !web.lost).map(it => { const { reads: _r, link: _l, ...out } = it; return out; })); // a lista inteira não avança o estado (pode vir velha)
       }
       if (path === '/webdl/requestdl') return ok(`https://cdn.fake.test/web/${url.searchParams.get('web_id')}/${url.searchParams.get('file_id')}`);
     }

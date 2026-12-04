@@ -57,7 +57,10 @@ export function createSeal(secret: string): Seal {
       cipher.setAAD(Buffer.from([VERSION]));
       const plain = Buffer.from(JSON.stringify({ i: c.apiId, h: c.apiHash, s: c.session, c: c.channels }), 'utf8');
       const ct = Buffer.concat([cipher.update(plain), cipher.final()]);
-      return Buffer.concat([Buffer.from([VERSION]), iv, cipher.getAuthTag(), ct]).toString('base64url');
+      const blob = Buffer.concat([Buffer.from([VERSION]), iv, cipher.getAuthTag(), ct]).toString('base64url');
+      // O open() e o link só aceitam até o teto do BLOB: recusar aqui, nunca devolver um link que daria 404 (revisão AW, item 7).
+      if (!BLOB.test(blob)) throw new Error('Credenciais do Telegram grandes demais para o link.');
+      return blob;
     },
     open(blob) {
       try {

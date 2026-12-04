@@ -255,8 +255,8 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     useTorbox
       ? cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, checkBudget, !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
       : Promise.resolve<Marks>({ marks: new Map(), ms: 0 }),
-    // SÓ LEITURA: o TorBox já baixou este post (de qualquer conta)? ⚡ na lista; senão "abrir manda baixar".
-    tgCands.length ? deps.torbox!.client.webCached(tgCands.map(c => webHashOf(c.post)), { signal: AbortSignal.timeout(checkBudget) }).catch(() => new Set<string>()) : Promise.resolve(new Set<string>()),
+    // SÓ LEITURA: o TorBox já baixou este post (de qualquer conta)? ⚡ na lista; senão "abrir manda baixar". Só os 3 primeiros, com cache curto.
+    tgCands.length ? deps.torbox!.client.webCached(tgCands.slice(0, 3).map(c => webHashOf(c.post)), { signal: AbortSignal.timeout(checkBudget), cache: true }).catch(() => new Set<string>()) : Promise.resolve(new Set<string>()),
   ]);
   // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
   // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).

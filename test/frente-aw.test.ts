@@ -78,6 +78,17 @@ describe('casamento "<título> Ep NN"', () => {
     expect(matchTelegram('Never Give Up 2ª Temporada Ep 01', s2)).toBe(true);
     expect(matchTelegram('Never Give Up Ep 01', s2)).toBe(false); // sem marca de temporada, só a 1ª
   });
+  it('título de uma palavra e obra derivada não casam com outra obra (revisão AW, item 4)', () => {
+    const dark: Query = { type: 'series', id: 'tt5753856', title: 'Dark', season: 1, episode: 1 };
+    expect(matchTelegram('Dark Ep 01', dark)).toBe(true);
+    expect(matchTelegram('Dark Matter Ep 01', dark)).toBe(false);
+    expect(matchTelegram('O Lado Dark Ep 01', dark)).toBe(false);
+    const op: Query = { type: 'series', id: 'tt11737520', title: 'One Piece', season: 1, episode: 1 };
+    expect(matchTelegram('One Piece Ep 01', op)).toBe(true);
+    expect(matchTelegram('LEGO One Piece Ep 01', op)).toBe(false);
+    // Legenda sem o nome, arquivo com o nome: vale o arquivo.
+    expect(matchTelegram('Ep 01 #legendado', NGU, 'TALED FANSUB - Never Give Up Ep 01.mp4')).toBe(true);
+  });
   it('título PT também casa; filme precisa do ano (±1)', () => {
     expect(matchTelegram('Nunca Desista Ep 01', { ...NGU, altTitles: ['Nunca Desista'] })).toBe(true);
     const movie: Query = { type: 'movie', id: 'tt1', title: 'Hidden Love', year: 2023 };
@@ -136,13 +147,13 @@ describe('servidor: link com Telegram + TorBox', () => {
   const closers: (() => void)[] = [];
   afterEach(() => { closers.splice(0).forEach(c => c()); vi.restoreAllMocks(); });
 
-  async function boot(o: { state?: FakeState; posts?: Record<string, typeof NEVER_GIVE_UP>; webWaitMs?: number; login?: ReturnType<typeof fakeLogin> } = {}) {
+  async function boot(o: { state?: FakeState; posts?: Record<string, typeof NEVER_GIVE_UP>; webWaitMs?: number; login?: ReturnType<typeof fakeLogin>; tgHang?: boolean } = {}) {
     const lines: string[] = [];
     const state = o.state ?? newState();
     const tb = fakeTorbox(state);
     const tokens = createTokens(SECRET);
     const accounts = createAccounts({ tokens, client: k => new TorBox(k, tb.api), onLog: l => lines.push(l), play: { webWaitMs: o.webWaitMs ?? 1000, webPollMs: 0, sleep: async () => {} } });
-    const tg = fakeTelegram(o.posts ?? { [CHANNEL]: NEVER_GIVE_UP });
+    const tg = fakeTelegram(o.posts ?? { [CHANNEL]: NEVER_GIVE_UP }, { hang: !!o.tgHang });
     const seal = createSeal(SECRET);
     const login = o.login ?? fakeLogin();
     const HASH = 'e'.repeat(40);
@@ -192,6 +203,26 @@ describe('servidor: link com Telegram + TorBox', () => {
     expect(tgStreams(await t.streams())[0]!.title).toContain('⚡ Em cache no TorBox');
   });
 
+  it('lista: o checkcached do Telegram não se repete a cada abertura (cache curto) e vai no máximo 3 por lista (revisão AW, item 10)', async () => {
+    const posts = { [CHANNEL]: Array.from({ length: 6 }, (_, i) => ({ id: 9100 + i, text: 'Never Give Up Ep 01', fileName: `Fansub${i} - Never Give Up Ep 01 ${480 + i * 120}p.mp4`, size: 2e8 + i * 3e7, mime: 'video/mp4' })) };
+    const t = await boot({ posts });
+    expect(tgStreams(await t.streams()).length).toBeGreaterThanOrEqual(4);
+    const first = t.tb.callsTo('/webdl/checkcached').length;
+    expect(first).toBeLessThanOrEqual(3);
+    await t.streams();
+    expect(t.tb.callsTo('/webdl/checkcached').length).toBe(first);
+  });
+
+  it('Telegram travado: a lista volta dentro dos 8 s com os torrents e o log diz TIMEOUT (revisão AW, item 5)', async () => {
+    const t = await boot({ tgHang: true });
+    const t0 = Date.now();
+    const ss = await t.streams();
+    expect(Date.now() - t0).toBeLessThan(8000);
+    expect(ss.length).toBeGreaterThanOrEqual(2);
+    expect(tgStreams(ss)).toHaveLength(0);
+    expect(t.lines.some(l => / telegram:TIMEOUT\/0 /.test(l))).toBe(true);
+  }, 12_000);
+
   it('Telegram sem TorBox no link não busca (não teria como tocar); cifra de outro servidor = 404', async () => {
     const t = await boot();
     const onlyTg = encodeConfig({ tg: t.seal.seal(creds) });
@@ -237,6 +268,16 @@ describe('servidor: link com Telegram + TorBox', () => {
     expect(t.tb.callsTo('/webdl/createwebdownload')).toHaveLength(1);
   });
 
+  it('/play: pedido já feito que o addon não acha na conta não é pedido de novo (revisão AW, item 3)', async () => {
+    const state = newState();
+    state.web = { ...newWeb(), readyAfter: 1000, lost: true };
+    const t = await boot({ state, webWaitMs: 0 });
+    const path = new URL(tgStreams(await t.streams())[0]!.url).pathname;
+    expect((await t.get(path)).status).toBe(503);
+    expect((await t.get(path)).status).toBe(503);
+    expect(t.tb.callsTo('/webdl/createwebdownload')).toHaveLength(1);
+  });
+
   it('/play: TorBox recusa (limite de 100/dia) = 503 e não tenta de novo por 1 h', async () => {
     const state = newState();
     state.web = { ...newWeb(), refuse: true };
@@ -271,6 +312,27 @@ describe('servidor: link com Telegram + TorBox', () => {
     expect((await t.post('/telegram/login/status', { id: start.id })).status).toBe(404); // entregue uma vez
     const cfg = encodeConfig({ torbox: KEY, tg: done.tg });
     expect(tgStreams(await t.streams(`/${cfg}`))).toHaveLength(1);
+  });
+
+  it('limite de logins por IP usa o IP que o Caddy acrescentou, não o 127.0.0.1 da VM (revisão AW, item 2)', async () => {
+    const t = await boot();
+    const start = (xff: string) => fetch(t.origin + '/telegram/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, body: JSON.stringify({ method: 'phone', apiId: API_ID, apiHash: API_HASH, phone: PHONE, channels: [CHANNEL] }) }).then(r => r.json() as Promise<Record<string, unknown>>);
+    // 6 pessoas diferentes atrás do proxy: nenhuma barrada (o limite é 5 por IP).
+    for (let i = 1; i <= 6; i++) expect((await start(`10.0.0.${i}`)).error).toBeUndefined();
+    // A mesma pessoa (o cliente pode pôr um IP falso antes; vale o último, que é o do Caddy): a 6ª é barrada.
+    for (let i = 1; i <= 4; i++) expect((await start(`9.9.9.${i}, 10.0.0.1`)).error).toBeUndefined();
+    expect((await start('8.8.8.8, 10.0.0.1')).error).toBe('LIMITE');
+  });
+
+  it('login só da própria página: sem CORS no preflight e Origin de fora recusada (revisão AW, item 6)', async () => {
+    const t = await boot();
+    const pre = await fetch(t.origin + '/telegram/login', { method: 'OPTIONS', headers: { Origin: 'https://evil.test', 'Access-Control-Request-Method': 'POST' } });
+    expect(pre.headers.get('access-control-allow-origin')).toBeNull();
+    const body = JSON.stringify({ method: 'qr', apiId: API_ID, apiHash: API_HASH, channels: [CHANNEL] });
+    const evil = await fetch(t.origin + '/telegram/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.test' }, body });
+    expect(evil.status).toBe(403);
+    const same = await fetch(t.origin + '/telegram/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: t.origin }, body });
+    expect(same.status).toBe(200);
   });
 
   it('login por QR: o QR vem como imagem SVG; dados ruins e método errado são recusados', async () => {

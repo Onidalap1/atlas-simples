@@ -11,11 +11,12 @@ export const PASSWORD = 'senha-falsa-2fa';
 export const CHANNEL = 'VariadosReservaRaposa';
 
 /** Busca do Telegram simulada: todas as palavras do texto aparecem na legenda ou no nome do arquivo. */
-export function fakeTelegram(posts: Record<string, TgMessage[]>, opts: { fail?: () => TgError | undefined } = {}) {
+export function fakeTelegram(posts: Record<string, TgMessage[]>, opts: { fail?: () => TgError | undefined; hang?: boolean } = {}) {
   const calls: { channel: string; text: string; limit: number }[] = [];
   const state = { connects: 0, closes: 0 };
   const connect: TgConnect = async c => {
     state.connects++;
+    if (opts.hang) return new Promise<never>(() => undefined); // Telegram travado: a conexão nunca responde
     if (c.session !== SESSION) throw new TgError('AUTH_KEY_UNREGISTERED');
     return {
       async search(channel, text, limit) {

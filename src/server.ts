@@ -9,7 +9,7 @@ import type { Seal } from './telegram-seal.js';
 import type { TelegramSearch } from './telegram.js';
 import type { TelegramLogin } from './telegram-login.js';
 
-/** Frente AW: Telegram (busca pela sessão do link, login na página). Sem isso, `tg` no link é ignorado. */
+/** Frente AW: Telegram (busca pela sessão do link, login na página). Sem isso, link com `tg` dá 404 (o servidor não abre a cifra). */
 export interface TelegramDeps {
   seal: Seal;
   search: TelegramSearch;
@@ -88,6 +88,18 @@ function sendNotice(req: import('node:http').IncomingMessage, res: import('node:
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /**
+ * IP de quem pediu. Atrás do Caddy (VM) o socket é sempre 127.0.0.1: aí vale o último X-Forwarded-For, que é o que o
+ * próprio Caddy acrescentou (o resto pode ser inventado pelo cliente). Fora do loopback, o cabeçalho é ignorado
+ * (revisão AW, item 2: o limite "por IP" do login e das chaves novas era um só para a VM inteira).
+ */
+export function clientIp(req: import('node:http').IncomingMessage): string {
+  const sock = req.socket.remoteAddress ?? '';
+  if (!LOOPBACK.has(sock)) return sock;
+  const xff = req.headers['x-forwarded-for'];
+  const last = (Array.isArray(xff) ? xff.join(',') : xff ?? '').split(',').map(x => x.trim()).filter(Boolean).pop();
+  return last && /^[0-9a-fA-F.:]{2,45}$/.test(last) ? last : sock;
+}
+/**
  * Origem pelo Host. Atrás de proxy (Caddy na mesma máquina), o esquema vem de X-Forwarded-Proto, mas só
  * se a conexão veio de 127.0.0.1: de fora, o cabeçalho é forjável e é ignorado.
  */
@@ -113,8 +125,9 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       res.writeHead(code, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(body));
     };
-    if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     let path = new URL(req.url ?? '/', 'http://x').pathname;
+    // O login do Telegram é só da própria página: sem preflight aberto (revisão AW, item 6).
+    if (req.method === 'OPTIONS') { if (path.startsWith('/telegram/')) { res.writeHead(405, { Allow: 'POST' }); return res.end(); } res.writeHead(204, CORS); return res.end(); }
     // 👤 /health fica aberto (só diz que está de pé e a versão). Todo o resto exige /<chave>/… quando há chave.
     if (path === '/health') return send(200, { ok: true, version: manifest.version });
     const pub = /^\/(?:(waifu|icone)\.(webp|png|jpg))?$/.exec(path);
@@ -129,7 +142,7 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       res.writeHead(200, VITRINE_HEADERS);
       return res.end(req.method === 'HEAD' ? undefined : vitrine());
     }
-    // Frente AW: login do Telegram da página / (mesma origem; sem CORS aberto). O servidor só repassa e não grava nada.
+    // Frente AW: login do Telegram da página / (mesma origem: sem CORS e Origin de outro site recusada). O servidor só repassa e não grava nada.
     const tl = /^\/telegram\/login(?:\/(status|input))?$/.exec(path);
     if (tl) {
       const login = deps.telegram?.login;
@@ -139,10 +152,12 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       };
       if (!login) return json(404, { error: 'não encontrado' });
       if (req.method !== 'POST') { res.writeHead(405, { Allow: 'POST' }); return res.end(); }
+      const origin = req.headers.origin;
+      if (origin !== undefined && (() => { try { return new URL(origin).host !== req.headers.host; } catch { return true; } })()) return json(403, { error: 'DADOS_INVALIDOS' });
       const body = await readJson(req);
       if (!body) return json(400, { error: 'DADOS_INVALIDOS' });
       if (!tl[1]) {
-        const r = await login.start(req.socket.remoteAddress ?? '', { method: body.method as 'phone' | 'qr', apiId: body.apiId, apiHash: body.apiHash, phone: body.phone, channels: body.channels });
+        const r = await login.start(clientIp(req), { method: body.method as 'phone' | 'qr', apiId: body.apiId, apiHash: body.apiHash, phone: body.phone, channels: body.channels });
         return json('error' in r ? 400 : 200, r);
       }
       const id = typeof body.id === 'string' && /^[A-Za-z0-9_-]{20,40}$/.test(body.id) ? body.id : '';
@@ -172,7 +187,7 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       // Frente AW: Telegram cifrado que este servidor não abre (outro servidor, link alterado) = 404, como config inválida.
       const tgCreds = cfg.tg ? deps.telegram?.seal.open(cfg.tg) : undefined;
       if (cfg.tg && !tgCreds) return send(404, { error: 'não encontrado' });
-      const acc: Account | undefined = cfg.torbox ? deps.accounts?.get(cfg.torbox, req.socket.remoteAddress ?? '') : undefined;
+      const acc: Account | undefined = cfg.torbox ? deps.accounts?.get(cfg.torbox, clientIp(req)) : undefined;
       // Chave recusada, limite de chaves novas ou sem contas: segue sem TorBox (infoHash puro).
       d = { ...deps }; delete d.torbox; delete d.tgFind;
       if (acc) d.torbox = acc.torbox;

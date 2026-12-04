@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 /**
  * Frente AO (👤 01/12): cinto de segurança do log. Tudo que vai para o log passa por aqui e perde link com
  * config/chave, token do /play, api_key=, token=, cookie, Authorization e base64url longo no caminho.
@@ -35,6 +36,7 @@ export function scrubLog(line: string): string {
 export function installLogScrub(): void {
   for (const m of ['log', 'info', 'warn', 'error'] as const) {
     const orig = console[m].bind(console);
-    console[m] = (...args: unknown[]) => orig(...args.map(a => (typeof a === 'string' ? scrubLog(a) : a)));
+    // Objeto e erro também (o GramJS faz `console.error(new CastError(..., valor))`): vira texto e passa pelo filtro (revisão AW, item 9).
+    console[m] = (...args: unknown[]) => orig(...args.map(a => (typeof a === 'string' ? scrubLog(a) : a !== null && typeof a === 'object' ? scrubLog(inspect(a, { depth: 4 })) : a)));
   }
 }

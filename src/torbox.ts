@@ -92,6 +92,7 @@ function pauseMs(header: string | null, now: number): number {
 export class TorBox {
   private pausedUntil = 0;
   private seen = new Map<string, { until: number; entry: CachedEntry | null }>();
+  private webSeen = new Map<string, { ok: boolean; until: number }>();
 
   constructor(private readonly key: string, private readonly fetcher: typeof fetch = fetch, private readonly now: () => number = Date.now) {}
 
@@ -206,14 +207,25 @@ export class TorBox {
    * SÓ LEITURA: quais links (md5) o TorBox já tem prontos. Um pedido por hash (são poucos): a resposta medida na
    * frente AT trouxe nome e tamanho, sem garantia do campo `hash`; com um hash só, lista não vazia = achado.
    */
-  async webCached(hashes: string[], opts: { signal?: AbortSignal } = {}): Promise<Set<string>> {
+  async webCached(hashes: string[], opts: { signal?: AbortSignal; cache?: boolean } = {}): Promise<Set<string>> {
     const unique = [...new Set(hashes.map(h => h.toLowerCase()).filter(h => MD5.test(h)))].slice(0, 8);
     const out = new Set<string>();
-    await Promise.all(unique.map(async hash => {
+    // Com `cache` (a lista): lembra a resposta (achado 10 min, não achado 1 min) para não repetir os pedidos a cada
+    // abertura e arriscar 429 (revisão AW, item 10). O /play relê sem cache.
+    const t = this.now();
+    const ask = unique.filter(hash => {
+      const c = opts.cache ? this.webSeen.get(hash) : undefined;
+      if (c && c.until > t) { if (c.ok) out.add(hash); return false; }
+      return true;
+    });
+    await Promise.all(ask.map(async hash => {
       const q = new URLSearchParams({ hash, format: 'list' });
       const data = await this.request(`/webdl/checkcached?${q}`, opts.signal ? { signal: opts.signal } : {});
       const items = Array.isArray(data) ? data : obj(data) ? Object.values(data) : [];
-      if (items.some(v => obj(v) && (typeof v.hash !== 'string' || v.hash.toLowerCase() === hash))) out.add(hash);
+      const ok = items.some(v => obj(v) && (typeof v.hash !== 'string' || v.hash.toLowerCase() === hash));
+      if (ok) out.add(hash);
+      if (this.webSeen.size >= 500) this.webSeen.delete(this.webSeen.keys().next().value!);
+      this.webSeen.set(hash, { ok, until: this.now() + (ok ? 10 * 60_000 : 60_000) });
     }));
     return out;
   }

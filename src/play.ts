@@ -127,8 +127,12 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
     const find = async () => (await o.torbox.webAccount()).find(w => w.hash === md5 || w.url === link);
     let item: WebItem | undefined = await find();
     const asked = webAsked.get(md5);
-    if (!item && asked?.id !== undefined && now() - asked.at < ASKED_TTL_MS) item = await o.torbox.webItem(asked.id);
-    if (!item) {
+    const askedRecently = !!asked && now() - asked.at < ASKED_TTL_MS;
+    if (!item && asked?.id !== undefined && askedRecently) item = await o.torbox.webItem(asked.id);
+    // Já pedido nas últimas 6 h e não achado (sem id, ou o mylist ainda não mostra): não pede de novo — gastaria 1 dos
+    // 100/dia e um "operation-rejected" por duplicado viraria "limite" e travaria 1 h (revisão AW, item 3). Só espera.
+    if (!item && askedRecently) log(c, 'telegram: já pedido, esperando');
+    else if (!item) {
       if (webRefusedUntil > now()) { log(c, 'telegram: recusado antes, sem pedir'); return webRefused(); }
       let added: { id?: number };
       try { added = await o.torbox.webAdd(link); }

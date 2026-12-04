@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Query } from './types.js';
+import { matchesWork } from './match.js';
 import type { TelegramCreds } from './telegram-seal.js';
 
 /**
@@ -41,8 +42,9 @@ const titlesOf = (q: Query) => [...new Set([q.title, ...(q.altTitles ?? []), ...
 
 /** O nome traz a obra (título original, PT ou apelido) como palavras inteiras. */
 function hasTitle(text: string, q: Query): boolean {
-  const w = ` ${words(text)} `;
-  return titlesOf(q).some(t => w.includes(` ${words(t)} `));
+  // Mesma regra das fontes (`match.ts`): título no começo (depois de grupo/fansub), obra derivada fora, título de uma
+  // palavra só com marca de release depois ("Dark Matter" não é "Dark"; "LEGO One Piece" não é "One Piece"). Revisão AW, item 4.
+  return matchesWork(text, q);
 }
 
 const EP = /\b(?:ep|eps|episodio|capitulo|cap)\s*\.?\s*(\d{1,4})\b/g;
@@ -52,8 +54,9 @@ const RANGE = /\b(?:ep|eps|episodios?|capitulos?)\s*\.?\s*\d{1,4}\s*(?:-|~|a|ao|
 const SEASON = [/\b(?:season|temporada|temp)\s*(\d{1,2})\b/g, /\b(\d{1,2})\s*(?:a|o|ª|º|°)?\s*temporada\b/g, /\bs(\d{1,2})(?=\s*e\d|\b)/g];
 
 /** Mensagem do canal casa com o pedido? Série/anime: título + "Ep NN" exato (sem faixa) + temporada coerente. Filme: título + ano. */
-export function matchTelegram(text: string, q: Query): boolean {
-  if (!hasTitle(text, q)) return false;
+export function matchTelegram(text: string, q: Query, fileName?: string): boolean {
+  if (!hasTitle(text, q) && !(fileName && hasTitle(fileName, q))) return false;
+  if (fileName) text = `${text} ${fileName}`;
   const t = low(text);
   const all = (re: RegExp, g: number) => [...t.matchAll(re)].map(m => Number(m[g]));
   const eps = [...all(EP, 1), ...all(SXE, 2), ...all(NXN, 2)];
@@ -163,7 +166,7 @@ export function createTelegram(o: Options): TelegramSearch {
           const name = m.fileName || m.text.split('\n')[0]!.slice(0, 200);
           if (!m.fileName && !m.size) continue; // só post com arquivo
           if (m.mime && !/^video\//.test(m.mime) && !/\.(mp4|mkv|m4v|webm|avi|mov)$/i.test(m.fileName ?? '')) continue;
-          if (!matchTelegram(`${m.text} ${m.fileName ?? ''}`, q)) continue;
+          if (!matchTelegram(m.text, q, m.fileName)) continue;
           const post = `${channel}/${m.id}`;
           if (!found.has(post)) found.set(post, { post, name, ...(m.size ? { size: m.size } : {}) });
         }

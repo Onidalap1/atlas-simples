@@ -62,6 +62,14 @@ export function createTelegramLogin(o: Options): TelegramLogin {
     p.wait?.reject(new Error('fim'));
     void p.driver?.close().catch(() => undefined);
   }
+  /** Timer (sem segurar o processo) que encerra o login no prazo, mesmo sem nenhum pedido novo (revisão AW, item 1). */
+  function arm(id: string, p: Pending) {
+    const t = setTimeout(() => {
+      if (pending.get(id) !== p) return;
+      if (p.expires <= now()) end(id); else arm(id, p);
+    }, Math.max(1, p.expires - now()));
+    t.unref?.();
+  }
   function sweep() {
     for (const [id, p] of pending) if (p.expires <= now()) end(id);
   }
@@ -100,6 +108,7 @@ export function createTelegramLogin(o: Options): TelegramLogin {
       const id = randomBytes(18).toString('base64url');
       const p: Pending = { step: 'starting', expires: t + ttlMs };
       pending.set(id, p);
+      arm(id, p);
       const fail = (label: string) => {
         if (!pendingHas(p)) return;
         p.step = 'error'; p.error = safe(label); delete p.wait;
@@ -118,9 +127,10 @@ export function createTelegramLogin(o: Options): TelegramLogin {
         try {
           p.driver = await o.connect(apiId, apiHash);
           if (!pendingHas(p)) { void p.driver.close().catch(() => undefined); return; }
+          // O QR renovado (a cada ~30 s) não estica o prazo de 5 min: QR abandonado expira (revisão AW, item 1).
           const session = input.method === 'phone'
             ? await p.driver.phone({ phone: phone.startsWith('+') ? phone : `+${phone}`, code: () => asks(p, 'code'), password, onError })
-            : await p.driver.qr({ qr: (url, expiresAt) => { if (pendingHas(p)) { p.step = 'qr'; p.qr = url; p.expires = Math.max(p.expires, Math.min(expiresAt, now() + ttlMs)); } }, password, onError });
+            : await p.driver.qr({ qr: url => { if (pendingHas(p)) { p.step = 'qr'; p.qr = url; } }, password, onError });
           if (!pendingHas(p)) return;
           p.tg = o.seal.seal({ apiId, apiHash, session, channels: channels as string[] });
           p.step = 'done'; delete p.error; delete p.wait; delete p.qr;
