@@ -206,10 +206,11 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   // Frente AS: o YouTube corre junto com as fontes, no mesmo prazo (a fila dele é própria: 1 busca a cada 10 s).
   const ytJob: Promise<YtFound[]> = deps.youtube ? deps.youtube.find(query, Math.max(0, searchBudget)).catch(() => []) : Promise.resolve([]);
   const result = await deps.search(query, { deadlineMs: Math.max(0, searchBudget) });
+  // Com TorBox, essa espera nunca entra na reserva do checkcached (revisão da mestre: sem isso o ⚡ sumia).
   // Depois das fontes, o YouTube ganha no máximo YT_GRACE_MS a mais (a fila dele pode estar esperando os 10 s entre
   // buscas); o que não coube completa o cache e aparece na próxima abertura. Nunca atrasa a lista dos torrents.
   let ytTimer: ReturnType<typeof setTimeout> | undefined;
-  const yt = await Promise.race([ytJob, new Promise<YtFound[]>(r => { ytTimer = setTimeout(() => r([]), Math.max(0, Math.min(YT_GRACE_MS, TOTAL_MS - elapsed() - MARGIN_MS))); })]);
+  const yt = await Promise.race([ytJob, new Promise<YtFound[]>(r => { ytTimer = setTimeout(() => r([]), Math.max(0, Math.min(YT_GRACE_MS, TOTAL_MS - elapsed() - MARGIN_MS - (useTorbox ? CHECK_RESERVE_MS : 0)))); })]);
   clearTimeout(ytTimer);
   const ranked = rankAll(result.releases, query);
   const where = result.reports.map(r => `${r.id}:${r.ok ? r.count : r.error} ${r.ms}ms`).join(' ');

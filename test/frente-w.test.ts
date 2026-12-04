@@ -37,6 +37,7 @@ describe('frente W: legenda PT em filme e série', () => {
   });
   it('sem marca explícita de PT não vira PT (MULTi/legenda sem idioma; frente AV: só no recuo "sem PT")', () => {
     const out = rank([rel(1, 'The Dark Knight 2008 1080p MULTi Subs'), rel(2, 'The Dark Knight 2008 1080p ENG')], filme);
+    expect(out.length).toBe(2); // revisão da mestre: every() passa com lista vazia
     expect(out.every(c => c.noPt && !c.audioPt && !c.subPt)).toBe(true);
   });
 });
