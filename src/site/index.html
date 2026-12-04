@@ -42,6 +42,7 @@
   .row input{flex:1 1 0;min-width:0}
   #tgqr{display:block;width:220px;max-width:100%;margin:14px auto 0;background:#fff;border-radius:12px;padding:8px}
   [hidden]{display:none!important}
+  #out{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f1018;color:var(--fg);font:12px ui-monospace,monospace;word-break:break-all;resize:none;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -59,6 +60,7 @@
       <button id="copy" class="sec" type="button">Copiar link (Nuvio)</button>
     </div>
     <p id="msg" role="status"></p>
+    <textarea id="out" rows="3" readonly hidden spellcheck="false" aria-label="Seu link do addon"></textarea>
     <p class="note">A chave fica <b>só dentro do seu link</b>: este site não a guarda. Quem tiver o seu link usa o seu TorBox, então não o compartilhe. Sem chave, o addon entrega torrent puro. Com a chave do Gemini, quando não houver legenda em português, o Atlas oferece uma traduzida por IA (a 1ª vez leva ~1 min; é a sua cota grátis do Google que paga).</p>
   </form>
   <details id="tg">
@@ -96,14 +98,17 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var tb = $('tb'), gm = $('gm'), msg = $('msg'), tgBlob = '';
+  var tb = $('tb'), gm = $('gm'), msg = $('msg'), out = $('out'), tgBlob = '';
+  // Erro: some com a caixa, senão fica à mostra um link de antes (sem a chave).
+  function fail(t) { msg.textContent = t; out.hidden = true; out.value = ''; return null; }
   // Mesma codificação do servidor (src/userconfig.ts): base64url do JSON {"torbox":"…","gemini":"…","tg":"…"}, nesta ordem.
   // As chaves do TorBox e do Gemini não saem desta página; o "tg" já veio cifrado do servidor no login do Telegram.
   function link() {
     var k = tb.value.trim(), g = gm.value.trim();
-    if (k && !/^[A-Za-z0-9-]{8,128}$/.test(k)) { msg.textContent = 'Essa chave não parece uma chave do TorBox.'; return null; }
-    if (g && !/^AIza[A-Za-z0-9_-]{35}$/.test(g)) { msg.textContent = 'Essa chave não parece uma chave do Gemini (começa com AIza).'; return null; }
-    if (tgBlob && !k) { msg.textContent = 'O Telegram precisa da chave do TorBox (o vídeo vem por ele).'; return null; }
+    if (k && !/^[A-Za-z0-9-]{8,128}$/.test(k)) return fail('Essa chave não parece uma chave do TorBox.');
+    // Mesma regra do servidor (userconfig.ts): a antiga "AIza…" e a nova do AI Studio ("AQ.…", mais longa).
+    if (g && !/^[A-Za-z0-9][A-Za-z0-9._-]{29,199}$/.test(g)) return fail('Essa chave não parece uma chave do Gemini (copie de novo em aistudio.google.com → Get API key).');
+    if (tgBlob && !k) return fail('O Telegram precisa da chave do TorBox (o vídeo vem por ele).');
     var o = {}; if (k) o.torbox = k; if (g) o.gemini = g; if (tgBlob) o.tg = tgBlob;
     var cfg = k || g ? btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '/' : '';
     return location.origin + '/' + cfg + 'manifest.json';
@@ -177,9 +182,15 @@
   $('copy').addEventListener('click', function () {
     var u = link(); if (!u) return;
     tb.value = ''; gm.value = '';
+    // O link fica sempre visível e selecionado: há navegador que recusa a área de transferência e bloqueia a janela de diálogo calado.
+    out.value = u; out.hidden = false; out.focus(); out.select();
     var ok = function () { msg.textContent = 'Link copiado. Cole no Nuvio em Addons → Instalar addon.'; };
-    if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, function () { prompt('Copie o link:', u); });
-    else prompt('Copie o link:', u);
+    var manual = function () {
+      var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+      msg.textContent = done ? 'Link copiado. Cole no Nuvio em Addons → Instalar addon.' : 'Não deu para copiar sozinho: o link está na caixa abaixo, já selecionado. Copie (Ctrl+C ou toque e segure) e cole no Nuvio.';
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(ok, manual);
+    else manual();
   });
 })();
 </script>

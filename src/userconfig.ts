@@ -19,10 +19,10 @@ export interface UserConfig {
 }
 
 // Frente AW: o Telegram cifrado deixa o link maior (~1 KB).
-const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,3000}$/;
+const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,3400}$/; // teto: TorBox 128 + Gemini 200 + Telegram 2000 ≈ 3200
 const KEY = /^[A-Za-z0-9-]{8,128}$/;
-/** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Formato das chaves de API do Google. */
-const GEMINI = /^AIza[A-Za-z0-9_-]{35}$/;
+/** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Antiga "AIza"+35; a nova do AI Studio é mais longa e tem ponto ("AQ.…"). Mesma regra na página `/`. */
+const GEMINI = /^[A-Za-z0-9][A-Za-z0-9._-]{29,199}$/;
 
 /** Forma canônica: chaves sempre nesta ordem (torbox, gemini, tg). */
 export function encodeConfig(c: UserConfig): string {

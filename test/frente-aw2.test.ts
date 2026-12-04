@@ -155,3 +155,10 @@ describe('login do Telegram com chave de acesso (revisão AW2, achado 3)', () =>
     } finally { app.closeAllConnections(); app.close(); }
   });
 });
+
+describe('link mais longo possível ainda é aceito (Gemini novo "AQ.…" até 200 + TorBox 128 + Telegram no teto)', () => {
+  it('parseConfig aceita', () => {
+    const cfg = encodeConfig({ torbox: 'k'.repeat(128), gemini: 'AQ.' + 'x'.repeat(197), tg: 'A'.repeat(2000) });
+    expect(parseConfig(cfg)).toBeDefined();
+  });
+});
