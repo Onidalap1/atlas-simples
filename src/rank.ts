@@ -68,7 +68,10 @@ export function rankAll(releases: Release[], q: Query): Candidate[] {
     // Frente X: o bloco "Informações" do post diz o áudio; "Idioma: Inglês" (sem português) nega o "Dual Áudio" do título.
     const fileSaysNoPt = r.origin === 'brasileira' && (!!r.hints?.audioOther || [r.detail, r.file].some(f => !!f && fileDeniesPt(f, name)));
     const byName = fileSaysNoPt || r.hints?.tagIsSub ? { ...detectLanguage(name, r.origin), audioPt: false, ...(r.hints?.tagIsSub ? { subPt: true } : {}) } : detectLanguage(name, r.origin);
-    const audioPt = byName.audioPt || (!fileSaysNoPt && !!r.hints?.audioPt);
+    // Frente AU (04/12): "Legendado" no nome (sem marca de dublado) vence o "Idioma: Português" da página
+    // (Torrent dos Filmes copia o modelo: "Normal (2026) CAMRip Legendado" com "Idioma : Portugues | Inglês").
+    const nameSaysSub = byName.subPt && !byName.audioPt && /\blegendad[oa]s?\b/i.test(name.replace(/[._]+/g, ' '));
+    const audioPt = byName.audioPt || (!fileSaysNoPt && !nameSaysSub && !!r.hints?.audioPt);
     const subPt = byName.subPt || !!r.hints?.subPt;
     if (!(audioPt || subPt)) continue;
     if (prev !== undefined && audioPt) continue;
