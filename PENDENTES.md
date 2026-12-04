@@ -327,3 +327,8 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 04/12 (pergunta da frente AS): tradução da legenda por **Gemini com a chave de cada pessoa no link** (junto do TorBox, mesmas regras da AL: nunca em log/arquivo/Git); sem chave, sem legenda por IA.
 - ✅ Implementado na branch (04/12): fonte YouTube oficial + legenda PT por IA (doc §6). 572 testes. Medido na 7133: Never Give Up 1/20/40, The Untamed 1, Go Ahead 10, Fairy and Devil 1 com vídeo oficial em 1,2–2,9 s.
 - ⛔ Falta (não feito pela frente): tocar no Nuvio Windows/Android/NuvioOS; tradução com o Gemini real (o usuário põe a chave dele na página); publicar na VM (mestre). ❓ A legenda do OpenSubtitles fica no tempo do vídeo do YouTube?
+
+### Frente AX — YouTube trava no Nuvio para Mac (04/12)
+- ✅ Causa (código do app lido): o Nuvio desktop 1.1.41 (Mac e Windows, mesmo app) extrai o vídeo do YouTube dentro dele e o player fica preso em "Iniciando stream…". Defeito do app, não do Atlas. Não dá para separar desktop de Android pelo pedido (os dois chegam como `okhttp/4.x`). Detalhes: `docs/ESTUDO-YOUTUBE-OFICIAL-AS.md` §1.
+- 👤 04/12 (pergunta da frente AX): opções eram abrir no navegador (`externalUrl`), esconder o YouTube ou deixar como está → **"Deixar como está"**: continua só `ytId` (toca no Nuvio Android TV "full"; no computador trava). Nenhum código mudado.
+- 🔶 O código público do Nuvio (`cmp-rewrite` de 04/12) já põe o desktop para abrir o YouTube fora (`EXTERNAL`): numa versão nova do app desktop isso pode passar a abrir no navegador sem mudar o Atlas. Conferir ao atualizar o app.
