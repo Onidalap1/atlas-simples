@@ -285,3 +285,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Autohost no Apple TV (03/12, só plano: `docs/PLANO-AUTOHOST-APPLETV.md`)
 - 🔶 App separado com servidor não fica em segundo plano no tvOS; o caminho viável é o Atlas embutido no NuvioOS (JavaScriptCore).
 - 👤 03/12: **"deixa de lado por enquanto"**. Não abrir frente sem novo pedido.
+
+## Frente AT — Telegram como fonte (04/12, só estudo: `docs/ESTUDO-TELEGRAM-AT.md`)
+- 👤 04/12: teste real feito com a **conta principal** do usuário (recomendado era conta de teste); login rodado por ele no terminal; sessão só em `dados.nosync/telegram-sessao.local.json`.
+- ✅ Fluxo inteiro funciona (busca no grupo → canal → `Never Give Up Ep 01` em ~2 s; Range/seek por ffprobe/ffmpeg). O link da moderação (`/11394`) aponta para outra obra: buscar `<título> Ep NN` no canal. Vídeo legendado (legenda queimada), não dublado. 0,44 MB/s sequencial, ~2 MB/s com 4 pedidos paralelos.
+- Recomendação: não implementar na VM (1 GB/mês de saída; sessão = conta inteira; legendado + aviso da fansub). Se quiser: só uso pessoal na 7100 com a sessão em `dados.nosync/`.
+- ❓ Implementar ou não (pergunta ao usuário feita pela frente AT). Revogar a sessão "Atlas teste AT" quando não for mais usar.
