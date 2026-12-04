@@ -15,7 +15,7 @@
 
 ## 10. Primeiras ações do sucessor (trabalho combinado)
 1. **AS + AV publicadas** (push e VM `7350fd0`, 04/12 ~13h55; ✅ pela VM: "Normal" = CAM + 3 🌐 Sem PT com Legenda PT (AtlasSubs); Never Give Up 1x1 = 2 streams YouTube iQIYI com `ytId`). Falta: usuário pôr a chave Gemini pela página `/` e testar no Nuvio (YouTube + legenda IA). Depois limpar a AS e a AV (com OK).
-2. **AW** `local_8cf511f5-5f6e-495c-9593-ded786944186` (Telegram pelo TorBox, código, Opus alto) chegou a 25% de contexto: a mestre mandou parar num ponto limpo, commitar na branch `claude/frente-aw-telegram-03e3bc` e entregar. Quando entregar: abrir **AW2** (Opus 5.5 alto, a partir dessa branch, brief novo com o que falta do `ESTADO.md`). Quando a frente terminar: revisar com cuidado (sessão do Telegram = conta inteira; nunca em log), juntar, OK de push, publicar.
+2. **AW** `local_8cf511f5-5f6e-495c-9593-ded786944186` (Telegram pelo TorBox, código, Opus alto) parou aos 25% e entregou: branch `claude/frente-aw-telegram-03e3bc` em `9e4e1a6` (busca pelo Telegram, `/play` pelo TorBox webdl, login por telefone ou QR, sessão cifrada no link; 572 testes na branch, sem push). **Revisão independente não voltou e teste real com a conta não foi feito.** Próximo: abrir **AW2** (Opus 5.5 alto, a partir dessa branch, brief novo com o que falta do `ESTADO.md`). Quando a frente terminar: revisar com cuidado (sessão do Telegram = conta inteira; nunca em log), juntar, OK de push, publicar.
 3. `get_usage` em toda resposta; contexto da mestre na linha final. Avisar o usuário quando AS/AW perguntarem ou terminarem (👤 pediu).
 
 ## 1. Por que
