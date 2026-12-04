@@ -308,6 +308,10 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 04/12 cifrar a sessão no link com o segredo da VM: **sim** (o mesmo link vale em todos os aparelhos, que falam com a mesma VM).
 - Falta: mestre juntar e publicar na VM (`npm ci`: dependências novas `telegram` e `qrcode`); teste real pelo usuário (login, busca, 1º `/play` adiciona 1 item no webdl da conta dele); conferir no 1º teste se o `webdl/mylist` traz `hash` ou o link (senão, reinício pode repedir o post).
 - Sobras: trocar canais pede login de novo (não há "editar canais" sem a sessão); GramJS arquivado → `teleproto`.
+- ✅ AW2 (04/12, branch `claude/frente-aw2-telegram-a1dbb5`): revisões corrigidas com testes (635); teste real do usuário: login, busca (1 achado, 2,6 s) e `/play` (302) ✅; `webdl/mylist` casa pelo `hash`/link (o post já na conta não foi pedido de novo) ✅.
+- Falta: mestre juntar e publicar na VM (`npm ci`); tocar no Nuvio pela VM (o login lá faz uma sessão nova: o link da 7140 não abre na VM, outro segredo).
+- 🔶 Lacuna: com a lista cheia, um ⏳ do Telegram pode empurrar para fora um legendado de torrent já ⚡ (escolha de ordem, não mexida).
+- Revogar no Telegram (Configurações → Dispositivos) as sessões de teste "Atlas teste AT" e a da AW2 ("Atlas (addon)", criada na 7140) quando não forem mais usadas.
 ## Frente AV — recuo "sem PT" (👤 04/12) ✅ feita na branch `claude/frente-av-sem-pt-59b6d6`, falta juntar
 - 👤 04/12 (na mestre): "Realmente, podemos optar por essa opção ai, so se realmente nao tiver as outras tlg?" → mostrar no fim os melhores releases em outra língua **só quando não houver nenhum** com áudio ou legenda PT; a legenda PT vem à parte pela rota `/subtitles`.
 - 👤 04/12 (pergunta da frente AV): **CAM/TS/telesync com PT não conta como "tem PT"** ("CAM não conta"): o CAM fica primeiro e os bons sem PT entram abaixo dele.
