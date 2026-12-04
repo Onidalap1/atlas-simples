@@ -114,6 +114,28 @@ describe('frente AS — tradução', () => {
   });
 });
 
+describe('frente AS (revisão da mestre) — falha de chave é de quem tem a chave', () => {
+  it('chave A recusada / sem cota não vale para a chave B na mesma legenda', async () => {
+    const KEY_B = 'AIza' + 'B'.repeat(35);
+    for (const status of [403, 429]) {
+      const good = fakeNet();
+      const f = (async (input: string | URL, init?: RequestInit) => {
+        const key = (init?.headers as Record<string, string> | undefined)?.['x-goog-api-key'];
+        if (String(input).includes('generativelanguage') && key === GKEY) return new Response('{}', { status });
+        return good.f(input, init);
+      }) as typeof fetch;
+      const ai = createAiSubtitles({ fetch: f });
+      const src = { id: 'c1', url: SRC_URL, lang: 'ces' };
+      expect(await ai.serve(src, GKEY)).toMatch(status === 403 ? /recusou a chave/ : /cota grátis/);
+      const b = await ai.serve(src, KEY_B);
+      expect(b).not.toMatch(/recusou a chave|cota grátis/);
+      expect(b).toMatch(/PT:Ahoj\./);
+      // e a chave A continua vendo o aviso dela (sem chamar o Google de novo por 10 min)
+      expect(await ai.serve({ id: 'c2', url: SRC_URL + '2', lang: 'ces' }, GKEY)).toMatch(status === 403 ? /recusou a chave/ : /cota grátis/);
+    }
+  });
+});
+
 describe('frente AS — link e rotas', () => {
   it('config com Gemini: canônica (torbox, gemini), formato de chave do Google, e o filtro de log apaga a chave', () => {
     const cfg = encodeConfig({ torbox: 'tbkey-12345678', gemini: GKEY });

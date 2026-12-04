@@ -203,3 +203,27 @@ describe('frente AS — o YouTube nunca atrasa a lista dos torrents', () => {
     expect(Date.now() - t0).toBeLessThan(2000);
   });
 });
+
+describe('frente AS (revisão da mestre) — o YouTube não come a reserva do checkcached', () => {
+  it('com TorBox, busca até o prazo e YouTube parado: o ⚡ ainda sai (a espera do YouTube desconta a reserva)', async () => {
+    const { handleStream } = await import('../src/handler.js');
+    const state = newState();
+    state.cached.set(HASH, PACK);
+    const youtube = { find: () => new Promise<never>(() => undefined) };
+    const resolve = async () => ({ type: 'series' as const, id: 'tt0903747', title: 'Breaking Bad', season: 2, episode: 3 });
+    const search = async (_q: unknown, o?: { deadlineMs?: number }) => {
+      await new Promise(r => setTimeout(r, o?.deadlineMs ?? 0)); // a fonte lenta vai até o fim do prazo
+      return { releases: [{ title: base.title, hash: HASH, magnet: base.magnet, source: 't' }], reports: [{ id: 't', ok: true, count: 1, ms: o?.deadlineMs ?? 0 }], complete: true, fromCache: false };
+    };
+    // TorBox de verdade leva dezenas de ms: o falso espera 50 ms (e respeita o prazo do pedido).
+    const api = fakeTorbox(state).api;
+    const slow = (async (u: string | URL | Request, init?: RequestInit) => {
+      await new Promise((r, j) => { const t = setTimeout(r, 50); init?.signal?.addEventListener('abort', () => { clearTimeout(t); j(init.signal!.reason); }); });
+      return api(u, init);
+    }) as typeof fetch;
+    const torbox = { client: new TorBox(FAKE_KEY, slow), tokens: createTokens('c'.repeat(64)) };
+    const out = await handleStream('series', 'tt0903747:2:3', { search, resolve, youtube, torbox }, 'http://127.0.0.1:7100');
+    expect(out.streams).toHaveLength(1);
+    expect(String(out.streams[0]!.title)).toContain('⚡');
+  }, 15_000);
+});

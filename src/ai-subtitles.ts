@@ -146,7 +146,12 @@ export function createAiSubtitles(o: AiOptions = {}) {
   const waitMs = o.waitMs ?? 8000, maxFiles = o.maxFiles ?? 400, maxJobs = o.maxJobs ?? 2;
   const mem = new Map<string, string>();
   const jobs = new Map<string, Promise<string>>();
+  /** Falha da LEGENDA (fonte quebrada, resposta inválida): vale para todos, por fonte. */
   const failed = new Map<string, { code: string; at: number }>();
+  /** Falha da CHAVE (recusada, sem cota): só de quem tem a chave. Indexado pelo sha256 da chave, só em memória. */
+  const keyFailed = new Map<string, { code: string; at: number }>();
+  const KEY_CODES = new Set(['CHAVE_RECUSADA', 'COTA']);
+  const TEN_MIN = 10 * 60_000;
   if (o.dir) mkdirSync(o.dir, { recursive: true });
 
   const fileOf = (h: string) => join(o.dir!, `${h}.srt`);
@@ -197,16 +202,22 @@ export function createAiSubtitles(o: AiOptions = {}) {
     /** A rota /ia: a legenda pronta, ou dispara a tradução e entrega o aviso se não ficar pronta no prazo. */
     async serve(src: SourceSub, key: string): Promise<string> {
       const h = createHash('sha256').update(src.url).digest('hex');
+      const kh = createHash('sha256').update(`gemini:${key}`).digest('hex');
       const ready = read(h);
       if (ready) return ready;
+      const kfail = keyFailed.get(kh);
+      if (kfail && now() - kfail.at < TEN_MIN) return notice(NOTES[kfail.code]!);
       const fail = failed.get(h);
-      if (fail && now() - fail.at < 10 * 60_000) return notice(NOTES[fail.code] ?? 'Legenda por IA: não deu para traduzir esta legenda agora.');
+      if (fail && now() - fail.at < TEN_MIN) return notice(NOTES[fail.code] ?? 'Legenda por IA: não deu para traduzir esta legenda agora.');
       let job = jobs.get(h);
       if (!job) {
         if (jobs.size >= maxJobs) return notice('⏳ Legenda por IA: outras traduções na fila. Escolha a legenda de novo em 1 ou 2 minutos.');
         job = translate(src, key, h).catch(e => {
           const code = e instanceof AiError ? e.code : describeFailure(e);
-          failed.set(h, { code, at: now() });
+          if (KEY_CODES.has(code)) {
+            if (keyFailed.size >= 1000) keyFailed.delete(keyFailed.keys().next().value!);
+            keyFailed.set(kh, { code, at: now() });
+          } else failed.set(h, { code, at: now() });
           o.onLog?.(`ia:${code} ${src.id}`);
           throw e;
         }).finally(() => jobs.delete(h));
@@ -219,6 +230,8 @@ export function createAiSubtitles(o: AiOptions = {}) {
         const done = await Promise.race([job.catch(() => undefined), late]);
         if (done) return done;
       } finally { clearTimeout(timer); }
+      const k2 = keyFailed.get(kh);
+      if (k2 && now() - k2.at < TEN_MIN) return notice(NOTES[k2.code]!);
       const f2 = failed.get(h);
       if (f2) return notice(NOTES[f2.code] ?? 'Legenda por IA: não deu para traduzir esta legenda agora.');
       return notice('⏳ Traduzindo com IA (Gemini)… Volte em ~1 minuto e escolha a legenda "Português" do Atlas de novo.');

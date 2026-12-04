@@ -41,7 +41,9 @@ describe('Aniraws: leitura da API', () => {
     const latino = parseFeed(JSON.stringify([{ ...item, audio: ['JPN', 'ES-419', 'SPA'], subtitles: ['ENG', 'ES-419'] }]));
     expect(latino[0]!.hints).toBeUndefined();
     // Frente AV (👤 04/12): sem nenhum PT entra no recuo, mas nunca como PT.
-    expect(rank(latino, anime).every(c => c.noPt && !c.audioPt && !c.subPt)).toBe(true);
+    const ranked = rank(latino, anime);
+    expect(ranked.length).toBe(1); // revisão da mestre: every() passa com lista vazia
+    expect(ranked.every(c => c.noPt && !c.audioPt && !c.subPt)).toBe(true);
   });
 
   it('item ainda não processado (audio null) não ganha indício nenhum', () => {
