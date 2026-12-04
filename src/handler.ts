@@ -52,6 +52,8 @@ const CHECK_MS = 2500;
 /** Quanto do prazo fica guardado para o checkcached quando há TorBox. */
 const CHECK_RESERVE_MS = 1500;
 const MARGIN_MS = 200;
+/** Frente AV: teto da consulta de legenda PT para o item "sem PT" (o provedor responde em ~0,5 s; fica no cache 6 h). */
+const SUBS_MS = 1500;
 
 interface Marks { marks: Map<string, CacheMark>; ms: number; error?: string; notes?: Map<string, string> }
 
@@ -110,6 +112,8 @@ const claimOf = (c: Candidate, query: Query): PlayClaim => {
 export interface ReportItem {
   hash: string; source: string; title: string; detail?: string; resolution?: string; sizeBytes?: number; seeders?: number;
   audioPt: boolean; subPt: boolean; ptFromPage: boolean; pack: boolean; cache?: CacheMark;
+  /** Frente AV: recuo sem PT. */
+  noPt?: true;
 }
 /** O que a linha do log sabe, em JSON (painel). Só rótulos e números: nunca URL, mensagem de erro nem chave. */
 export interface StreamReport {
@@ -151,6 +155,15 @@ export async function handleStream(type: string, rawId: string, deps: Deps, orig
 }
 
 /** O fluxo do /stream, devolvendo também o relatório que vira a linha do log (o painel mostra os dois). */
+/** Há legenda PT na rota /subtitles para este id? Falha ou demora além do teto = não (nunca promete sem ver). */
+async function hasPtSubs(subtitles: NonNullable<Deps['subtitles']>, type: string, rawId: string, ms: number): Promise<boolean> {
+  if (ms <= 0) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<boolean>(r => { timer = setTimeout(() => r(false), ms); });
+  const found = subtitles(type, rawId).then(r => r.subtitles.length > 0, () => false);
+  try { return await Promise.race([found, late]); } finally { clearTimeout(timer); }
+}
+
 export async function runStream(type: string, rawId: string, deps: Deps, origin = deps.publicUrl): Promise<{ streams: Stream[]; report: StreamReport }> {
   const t0 = Date.now();
   const elapsed = () => Date.now() - t0;
@@ -186,12 +199,16 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   const anyOk = result.reports.some(r => r.ok);
   const why = anyOk ? '' : result.busy ? ' sem resposta: LOTADO (fila de buscas cheia)' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
 
+  // Frente AV (👤 04/12): no recuo sem PT, pergunta à própria rota /subtitles se há legenda PT, em paralelo com o
+  // checkcached. Só diz "Legenda PT (AtlasSubs)" se achou dentro do teto; a consulta continua e enche o cache dela.
+  const subsCheck = deps.subtitles && ranked.some(c => c.noPt) ? hasPtSubs(deps.subtitles, type, rawId, Math.max(0, Math.min(SUBS_MS, TOTAL_MS - elapsed() - MARGIN_MS))) : undefined;
   const marks: Marks = useTorbox
     ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)), !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
     : { marks: new Map(), ms: 0 };
   // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
   // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).
   const candidates = finalize(useTorbox ? ranked.slice(0, CHECK_WINDOW) : ranked, marks.marks);
+  const ptSubs = (await subsCheck) ?? false;
   const cachedCount = candidates.filter(c => marks.marks.get(c.hash) === 'cached').length;
   const torboxLog = !useTorbox ? ''
     : marks.error ? ` torbox:${marks.error} ${marks.ms}ms`
@@ -200,10 +217,11 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     `${candidates.length}/${result.releases.length} ${result.complete ? 'completo' : 'parcial'}${result.fromCache ? ' (cache)' : ''} ` +
     `[metadados:${metaMs}ms ${where}]${why}${torboxLog} total ${elapsed()}ms`;
   deps.onLog?.(log);
-  const streams = !useTorbox ? candidates.map(c => toStream(c)) : candidates.map(c => {
+  const extra = ptSubs ? { ptSubs } : undefined;
+  const streams = !useTorbox ? candidates.map(c => toStream(c, undefined, extra)) : candidates.map(c => {
     const cache = marks.marks.get(c.hash);
     const note = marks.notes?.get(c.hash);
-    return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}), ...(note ? { note } : {}) });
+    return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}), ...(note ? { note } : {}) }, extra);
   });
   const ptUsed = query.type === 'anime' ? query.asImdb?.altTitles : query.altTitles;
   const empty = candidates.length ? undefined
@@ -223,7 +241,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
       items: candidates.map(c => ({
         hash: c.hash, source: c.source, title: c.title, ...(c.detail ? { detail: c.detail } : {}),
         ...(c.resolution ? { resolution: c.resolution } : {}), ...(c.sizeBytes !== undefined ? { sizeBytes: c.sizeBytes } : {}),
-        ...(c.seeders !== undefined ? { seeders: c.seeders } : {}), audioPt: c.audioPt, subPt: c.subPt, ptFromPage: !!c.ptFromPage, pack: c.pack,
+        ...(c.seeders !== undefined ? { seeders: c.seeders } : {}), audioPt: c.audioPt, subPt: c.subPt, ptFromPage: !!c.ptFromPage, pack: c.pack, ...(c.noPt ? { noPt: true as const } : {}),
         ...(marks.marks.get(c.hash) ? { cache: marks.marks.get(c.hash)! } : {}),
       })),
     },

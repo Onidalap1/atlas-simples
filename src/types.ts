@@ -92,4 +92,6 @@ export interface Candidate extends Release {
   pack: boolean;
   /** O idioma mostrado (áudio ou legenda PT) veio só do indício da página, não do nome. */
   ptFromPage?: boolean;
+  /** Frente AV (👤 04/12): recuo "sem PT", só quando não há PT bom (CAM/TS não conta); sempre no fim da lista. */
+  noPt?: boolean;
 }

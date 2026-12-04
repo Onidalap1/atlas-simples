@@ -35,8 +35,9 @@ describe('frente W: legenda PT em filme e série', () => {
     const out = rank([rel(1, 'The Dark Knight 2008 2160p Legendado PT-BR', 'S', 999), rel(2, 'The Dark Knight 2008 720p Dublado', 'S', 1)], filme);
     expect(out.map(c => [c.hash, c.audioPt, c.subPt])).toEqual([[H(2), true, false], [H(1), false, true]]);
   });
-  it('sem marca explícita de PT não entra (MULTi/legenda sem idioma)', () => {
-    expect(rank([rel(1, 'The Dark Knight 2008 1080p MULTi Subs'), rel(2, 'The Dark Knight 2008 1080p ENG')], filme)).toEqual([]);
+  it('sem marca explícita de PT não vira PT (MULTi/legenda sem idioma; frente AV: só no recuo "sem PT")', () => {
+    const out = rank([rel(1, 'The Dark Knight 2008 1080p MULTi Subs'), rel(2, 'The Dark Knight 2008 1080p ENG')], filme);
+    expect(out.every(c => c.noPt && !c.audioPt && !c.subPt)).toBe(true);
   });
 });
 

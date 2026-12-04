@@ -209,7 +209,7 @@
   }
 
   function streamCard(s, it, i) {
-    const lang = it.audioPt ? chip('🇧🇷 áudio PT' + (it.ptFromPage ? ' (MediaInfo)' : ''), 'ok') : chip('💬 legenda PT' + (it.ptFromPage ? ' (MediaInfo)' : ''), 'warn');
+    const lang = it.noPt ? chip('🌐 sem PT', 'warn') : it.audioPt ? chip('🇧🇷 áudio PT' + (it.ptFromPage ? ' (MediaInfo)' : ''), 'ok') : chip('💬 legenda PT' + (it.ptFromPage ? ' (MediaInfo)' : ''), 'warn');
     const cache = it.cache === 'cached' ? chip('⚡ em cache', 'ok') : it.cache === 'uncached' ? chip('⏳ fora do cache', 'warn') : it.cache === 'missing-episode' ? chip('⚠️ sem o episódio', 'bad') : null;
     const badges = el('div', 'badges', lang, cache, it.pack ? chip('📦 pacote') : null, it.resolution ? chip(it.resolution) : null,
       it.sizeBytes ? chip(gb(it.sizeBytes)) : null, it.seeders !== undefined ? chip('👥 ' + it.seeders) : null, it.source ? chip('fonte: ' + it.source) : null);

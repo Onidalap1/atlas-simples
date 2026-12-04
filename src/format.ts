@@ -1,6 +1,7 @@
 import type { Candidate } from './types.js';
 import type { AccountTorrent } from './torbox.js';
 import { techOf } from './tech.js';
+import { otherAudioLabel } from './language.js';
 
 const size = (b?: number) => (b ? `${(b / 1024 ** 3).toFixed(1)} GB` : '');
 
@@ -33,15 +34,19 @@ export function accountNote(item: AccountTorrent | undefined, prepare: boolean, 
  * Formato Stremio. Sem `play`: stream de torrent (o cliente resolve pelo infoHash).
  * Com `play`: url http do próprio addon (/play/<token>), sem infoHash, e o addon resolve o episódio.
  */
-export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark; note?: string }) {
+export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark; note?: string }, extra?: { ptSubs?: boolean }) {
   const tech = techOf([c.title, c.detail, c.file].filter(Boolean).join(' '));
-  const idioma = (c.audioPt ? '🇧🇷 Áudio PT' : '💬 Legenda PT') + (c.ptFromPage ? ' (MediaInfo)' : '') + (tech.audio ? ` · 🔊 ${tech.audio}` : '');
+  // Frente AV: recuo sem PT, rótulo honesto (nunca 🇧🇷); a legenda PT, se houver, vem pela rota /subtitles.
+  // 👤 04/12: "Legenda PT (AtlasSubs)" = há legenda PT no menu de legendas, vinda da rota /subtitles do Atlas.
+  const lingua = c.noPt ? `🌐 Sem PT · ${otherAudioLabel([c.title, c.detail].filter(Boolean).join(' '))}${extra?.ptSubs ? ' · 💬 Legenda PT (AtlasSubs)' : ''}`
+    : (c.audioPt ? '🇧🇷 Áudio PT' : '💬 Legenda PT') + (c.ptFromPage ? ' (MediaInfo)' : '');
+  const idioma = lingua + (tech.audio ? ` · 🔊 ${tech.audio}` : '');
   const pacote = c.pack ? '📦 Pacote da temporada' : '';
   const detalhes = [pacote, c.resolution, size(c.sizeBytes), c.seeders !== undefined ? `👥 ${c.seeders}` : '', c.source].filter(Boolean).join(' · ');
   return {
     name: `Atlas\n${c.resolution ?? ''}`.trim(),
     title: [c.title, c.detail && c.detail !== c.title ? `📄 ${c.detail}` : '', idioma, tech.video ? `🎬 ${tech.video}` : '', detalhes, play?.note && play.cache === 'uncached' ? play.note : play?.cache ? MARKS[play.cache] : ''].filter(Boolean).join('\n'),
     ...(play ? { url: play.url } : { infoHash: c.hash, sources: [`dht:${c.hash}`] }),
-    behaviorHints: { bingeGroup: `atlas-${c.resolution ?? 'x'}-${c.audioPt ? 'dub' : 'leg'}` },
+    behaviorHints: { bingeGroup: `atlas-${c.resolution ?? 'x'}-${c.noPt ? 'sem-pt' : c.audioPt ? 'dub' : 'leg'}` },
   };
 }
