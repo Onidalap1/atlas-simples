@@ -34,10 +34,11 @@ export function accountNote(item: AccountTorrent | undefined, prepare: boolean, 
  * Formato Stremio. Sem `play`: stream de torrent (o cliente resolve pelo infoHash).
  * Com `play`: url http do próprio addon (/play/<token>), sem infoHash, e o addon resolve o episódio.
  */
-export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark; note?: string }) {
+export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark; note?: string }, extra?: { ptSubs?: boolean }) {
   const tech = techOf([c.title, c.detail, c.file].filter(Boolean).join(' '));
   // Frente AV: recuo sem PT, rótulo honesto (nunca 🇧🇷); a legenda PT, se houver, vem pela rota /subtitles.
-  const lingua = c.noPt ? `🌐 Sem PT · ${otherAudioLabel([c.title, c.detail].filter(Boolean).join(' '))}`
+  // 👤 04/12: "Legenda PT (AtlasSubs)" = há legenda PT no menu de legendas, vinda da rota /subtitles do Atlas.
+  const lingua = c.noPt ? `🌐 Sem PT · ${otherAudioLabel([c.title, c.detail].filter(Boolean).join(' '))}${extra?.ptSubs ? ' · 💬 Legenda PT (AtlasSubs)' : ''}`
     : (c.audioPt ? '🇧🇷 Áudio PT' : '💬 Legenda PT') + (c.ptFromPage ? ' (MediaInfo)' : '');
   const idioma = lingua + (tech.audio ? ` · 🔊 ${tech.audio}` : '');
   const pacote = c.pack ? '📦 Pacote da temporada' : '';

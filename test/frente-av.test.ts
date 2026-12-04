@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { finalize, rank, rankAll } from '../src/rank.js';
 import { toStream } from '../src/format.js';
+import { runStream } from '../src/handler.js';
 import type { Query, Release } from '../src/types.js';
 
 const normal: Query = { type: 'movie', id: 'tt31195136', title: 'Normal', year: 2026, altYears: [2025] };
@@ -120,5 +121,43 @@ describe('rótulo honesto', () => {
     const p = toStream(c, { url: 'http://h/k/play/t', cache: 'cached' }) as Record<string, any>;
     expect(p.url).toBe('http://h/k/play/t');
     expect(p.infoHash).toBeUndefined();
+  });
+});
+
+/**
+ * 👤 04/12: "Podemos fazer assim Legenda PT (AtlasSubs) tlg?" — o item sem PT avisa que há legenda PT no menu de
+ * legendas (rota /subtitles do próprio Atlas), só quando ela existe de verdade.
+ */
+describe('sem PT: "Legenda PT (AtlasSubs)" só quando a legenda existe', () => {
+  const boot = (subs: number, calls: string[] = [], releases = apibay()) => runStream('movie', 'tt31195136', {
+    search: async () => ({ releases, reports: [], complete: true, fromCache: false }),
+    resolve: async () => normal,
+    subtitles: async (type, id) => { calls.push(`${type}/${id}`); return { subtitles: Array.from({ length: subs }, (_, i) => ({ id: `atlas-${i}`, url: 'https://x/s.srt', lang: 'pob' })) }; },
+  });
+  it('com legenda PT achada: todo item 🌐 diz "💬 Legenda PT (AtlasSubs)"', async () => {
+    const calls: string[] = [];
+    const { streams } = await boot(2, calls);
+    expect(streams.length).toBe(3);
+    for (const s of streams) expect(s.title).toMatch(/🌐 Sem PT.*💬 Legenda PT \(AtlasSubs\)/);
+    expect(calls).toEqual(['movie/tt31195136']);
+  });
+  it('sem legenda PT: não promete', async () => {
+    const { streams } = await boot(0);
+    for (const s of streams) expect(s.title).not.toMatch(/AtlasSubs/);
+  });
+  it('legenda lenta: não espera além do teto nem promete', async () => {
+    const t0 = Date.now();
+    const { streams } = await runStream('movie', 'tt31195136', {
+      search: async () => ({ releases: apibay(), reports: [], complete: true, fromCache: false }),
+      resolve: async () => normal,
+      subtitles: () => new Promise(r => setTimeout(() => r({ subtitles: [{ id: 'a', url: 'https://x', lang: 'pob' }] }), 5000)),
+    });
+    expect(Date.now() - t0).toBeLessThan(2500);
+    for (const s of streams) expect(s.title).not.toMatch(/AtlasSubs/);
+  });
+  it('com PT na lista: nem consulta a legenda', async () => {
+    const calls: string[] = [];
+    await boot(2, calls, [rel('Normal 2026 1080p WEB-DL Dublado', { source: 'Comando', origin: 'brasileira' })]);
+    expect(calls).toEqual([]);
   });
 });
