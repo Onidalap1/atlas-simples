@@ -9,6 +9,8 @@ const RULES: [RegExp, string | ((m: string, ...g: string[]) => string)][] = [
   [/\b(authorization|proxy-authorization|cookie|set-cookie)(\s*[:=]\s*)[^\r\n]*/gi, (_m, k: string, sep: string) => `${k}${sep}${HIDDEN}`],
   // parâmetros de URL/texto
   [/\b(api[_-]?key|apikey|token|access[_-]?token|secret|password|passwd|key)(=)[^&\s"'#]+/gi, (_m, k: string, eq: string) => `${k}${eq}${HIDDEN}`],
+  // chave de API do Google (Gemini, frente AS), em qualquer lugar da linha
+  [/AIza[A-Za-z0-9_-]{35}/g, HIDDEN],
   // /play/<token> (corpo.assinatura em base64url)
   [/\/play\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, `/play/${HIDDEN}`],
   // segmento de caminho que parece config/chave: eyJ… ou qualquer base64url com 24+ caracteres

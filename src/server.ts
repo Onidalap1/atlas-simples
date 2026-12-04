@@ -5,6 +5,7 @@ import { createPlay, createPlayCheck, NOTICES, type Notice } from './play.js';
 import { describeFailure } from './failure.js';
 import { stripAccessKey } from './access.js';
 import { parseConfig, type Account } from './userconfig.js';
+import type { createAiSubtitles, Signer } from './ai-subtitles.js';
 
 export const manifest = {
   id: 'org.atlas.simples', version: '0.1.0', name: 'Atlas',
@@ -67,7 +68,10 @@ const originOf = (host: string | undefined, fromLoopback: boolean, proto: unknow
   return `${scheme}://${host}`;
 };
 
-export function createApp(deps: Deps): Server {
+/** Frente AS: rota da legenda por IA (/<cfg>/ia/<token>.srt). Sem isso, 404. */
+export interface AiRoute { signer: Signer; ai: ReturnType<typeof createAiSubtitles> }
+
+export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
   const fixed = deps.torbox && createPlay({
     torbox: deps.torbox.client, tokens: deps.torbox.tokens, ...(deps.torbox.prepare ? { prepare: true } : {}),
     ...(deps.torbox.prepareLimit ? { prepareLimit: deps.torbox.prepareLimit } : {}), ...(deps.torbox.onPrepared ? { onPrepared: deps.torbox.onPrepared } : {}),
@@ -104,6 +108,7 @@ export function createApp(deps: Deps): Server {
     }
     // Frente AL: /<cfg>/… = config da pessoa (a chave do TorBox dela). Só o 1º segmento depois do acesso.
     let d: Deps = deps, play = fixed, check = fixedCheck;
+    let gemini: string | undefined;
     const seg = /^\/(eyJ[^/]*)(\/.*)?$/.exec(path);
     if (seg) {
       const cfg = parseConfig(seg[1]!);
@@ -113,6 +118,8 @@ export function createApp(deps: Deps): Server {
       // Chave recusada, limite de chaves novas ou sem contas: segue sem TorBox (infoHash puro).
       d = { ...deps }; delete d.torbox;
       if (acc) d.torbox = acc.torbox;
+      gemini = cfg.gemini;
+      if (gemini && aiRoute) d.aiSubtitles = true;
       play = acc?.play; check = acc?.check;
     }
     /** Endereço pelo qual o cliente chegou, já com a chave: os tokens do /play levam o prefixo. */
@@ -170,7 +177,18 @@ export function createApp(deps: Deps): Server {
         if (!d.subtitles) return send(200, { subtitles: [] });
         let id: string;
         try { id = decodeURIComponent(sub[2]!); } catch { return send(200, { subtitles: [] }); } // %-escape malformado: vazio, sem erro
-        return send(200, await d.subtitles(sub[1]!, id, sub[3]));
+        return send(200, await d.subtitles(sub[1]!, id, sub[3], gemini ? { gemini, ...(base() ? { base: base()! } : {}) } : {}));
+      }
+      // Frente AS: legenda PT por IA. Só com a chave Gemini no link; o token diz qual legenda fonte (assinado).
+      const ia = /^\/ia\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\.srt$/.exec(path);
+      if (ia) {
+        const src = gemini && aiRoute ? aiRoute.signer.verify(ia[1]!) : undefined;
+        if (!src || (req.method !== 'GET' && req.method !== 'HEAD')) return send(404, { error: 'não encontrado' });
+        const head = { ...CORS, 'Content-Type': 'application/x-subrip; charset=utf-8', 'Cache-Control': 'no-store' };
+        if (req.method === 'HEAD') { res.writeHead(200, head); return res.end(); } // sonda: não traduz
+        const srt = await aiRoute!.ai.serve(src, gemini!);
+        res.writeHead(200, head);
+        return res.end(srt);
       }
       const m = /^\/stream\/([a-z]+)\/(.+)\.json$/.exec(path);
       if (m) {

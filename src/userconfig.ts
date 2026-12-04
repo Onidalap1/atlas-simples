@@ -9,13 +9,16 @@ import type { Tokens } from './tokens.js';
  * cfg = base64url(JSON {"torbox":"<chave>"}). A página pública monta no navegador; o servidor não guarda nada.
  * O link É a chave: nunca vai para log, mensagem nem arquivo.
  */
-export interface UserConfig { torbox?: string }
+export interface UserConfig { torbox?: string; gemini?: string }
 
 const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,1024}$/;
 const KEY = /^[A-Za-z0-9-]{8,128}$/;
+/** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Formato das chaves de API do Google. */
+const GEMINI = /^AIza[A-Za-z0-9_-]{35}$/;
 
 export function encodeConfig(c: UserConfig): string {
-  return Buffer.from(JSON.stringify(c.torbox ? { torbox: c.torbox } : {}), 'utf8').toString('base64url');
+  // Ordem fixa (torbox, gemini): a mesma config dá sempre o mesmo link.
+  return Buffer.from(JSON.stringify({ ...(c.torbox ? { torbox: c.torbox } : {}), ...(c.gemini ? { gemini: c.gemini } : {}) }), 'utf8').toString('base64url');
 }
 
 /** Segmento do caminho → config; `undefined` se não for config válida e canônica (mesma config = um só link). */
@@ -24,9 +27,12 @@ export function parseConfig(segment: string): UserConfig | undefined {
   let o: unknown;
   try { o = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8')); } catch { return undefined; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
-  const t = Object.prototype.hasOwnProperty.call(o, 'torbox') ? (o as Record<string, unknown>).torbox : undefined;
+  const rec = o as Record<string, unknown>;
+  const own = (k: string) => (Object.prototype.hasOwnProperty.call(rec, k) ? rec[k] : undefined);
+  const t = own('torbox'), g = own('gemini');
   if (t !== undefined && (typeof t !== 'string' || !KEY.test(t))) return undefined;
-  const c: UserConfig = typeof t === 'string' ? { torbox: t } : {};
+  if (g !== undefined && (typeof g !== 'string' || !GEMINI.test(g))) return undefined;
+  const c: UserConfig = { ...(typeof t === 'string' ? { torbox: t } : {}), ...(typeof g === 'string' ? { gemini: g } : {}) };
   return encodeConfig(c) === segment ? c : undefined;
 }
 

@@ -1,6 +1,7 @@
 import type { Candidate } from './types.js';
 import type { AccountTorrent } from './torbox.js';
 import { techOf } from './tech.js';
+import type { YtFound } from './youtube.js';
 
 const size = (b?: number) => (b ? `${(b / 1024 ** 3).toFixed(1)} GB` : '');
 
@@ -27,6 +28,25 @@ export function accountNote(item: AccountTorrent | undefined, prepare: boolean, 
     return `⏳ Baixando no TorBox ${pct}%${min ? ` · volte em ~${min} min` : ''}`;
   }
   return '⏳ TorBox preparando · volte em alguns minutos';
+}
+
+/**
+ * Frente AS: vídeo oficial do YouTube. Só `ytId` (o cliente toca: Android no app, tvOS pelo app do YouTube);
+ * sem `url`, `infoHash` nem `externalUrl` (no fork bobsupra o `externalUrl` iria para o player e não tocaria).
+ * Idioma pelo título do vídeo: áudio PT só com marca explícita ("Dublado", "PT DUB").
+ */
+export function toYouTubeStream(v: YtFound, opts: { aiSubtitles?: boolean } = {}) {
+  const idioma = v.language === 'audio' ? '🇧🇷 Áudio PT'
+    : v.language === 'sub' ? '💬 Legenda PT'
+    : opts.aiSubtitles ? '💬 Sem legenda PT oficial · escolha "Português" nas legendas do Atlas (tradução por IA)'
+    : '💬 Sem legenda PT oficial';
+  const min = v.seconds ? `${Math.round(v.seconds / 60)} min` : '';
+  return {
+    name: 'Atlas\n▶ YouTube',
+    title: [v.title, idioma, [`▶ YouTube oficial · ${v.channel.name}`, min].filter(Boolean).join(' · ')].join('\n'),
+    ytId: v.id,
+    behaviorHints: { bingeGroup: `atlas-yt-${v.channelId}` },
+  };
 }
 
 /**
