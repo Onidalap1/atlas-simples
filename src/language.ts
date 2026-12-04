@@ -80,3 +80,38 @@ export function pageLanguage(text: string): { audioPt?: boolean; audioOther?: bo
   if ([...t.matchAll(SUB_LABEL)].some(m => PT_WORD.test(m[1]!))) out.subPt = true;
   return out;
 }
+
+/** Gravação de cinema (CAM, TS, telesync, telecine): não conta como "tem PT" no recuo sem PT (👤 04/12, frente AV). */
+export function isCamRip(name: string): boolean {
+  return /\b(?:cam|camrip|hdcam|hd ?cam|ts|hdts|hd ?ts|tsrip|telesync|tele ?sync|pdvd|predvd|tc|hdtc|telecine)\b/i.test(name.replace(/[._-]+/g, ' '));
+}
+
+/**
+ * Rótulo do áudio de um release sem PT, só pelo que o nome diz (frente AV). Sem marca: "áudio original".
+ * "MULTi" não prova português (regra do produto), mas pode ter: diz só "MULTi".
+ */
+export function otherAudioLabel(name: string): string {
+  const t = name.replace(/[._]+/g, ' ');
+  const langs: string[] = [];
+  const add = (re: RegExp, l: string) => { if (re.test(t) && !langs.includes(l)) langs.push(l); };
+  add(/\b(?:VFF|VFQ|VFI|VF2|TRUEFRENCH|FRENCH|VOSTFR)\b/i, 'FR');
+  add(/\b(?:English|ENG)\b/i, 'EN');
+  add(/\b(?:Spanish|Castellano|Latino|ESP|SPA)\b/i, 'ES');
+  add(/\b(?:German|GER)\b/i, 'DE');
+  add(/\b(?:Italian|ITA)\b/i, 'IT');
+  add(/\b(?:Japanese|JPN|JAP)\b/i, 'JA');
+  add(/\b(?:Korean|KOR)\b/i, 'KO');
+  add(/\b(?:Hindi|HIN)\b/i, 'HI');
+  add(/\b(?:Russian|RUS)\b/i, 'RU');
+  const multi = /\bMULTi\b/i.test(t);
+  // NORDiC é o grupo de legendas/trilhas nórdicas da cena, não prova o áudio: só o nome.
+  const nordic = /\bNORDiC\b/i.test(t) ? 'NORDiC' : '';
+  if (!langs.length) return multi ? 'MULTi' : nordic || 'áudio original';
+  return `áudio ${langs.join('+')}${multi ? ' (MULTi)' : ''}`;
+}
+
+/** Dublagem em outra língua sem MULTi (o "MULTi" da cena traz a versão original junto): fica por último no recuo. */
+export function foreignDubOnly(name: string): boolean {
+  const t = name.replace(/[._]+/g, ' ');
+  return !/\bMULTi\b/i.test(t) && /\b(?:VFF|VFQ|VFI|TRUEFRENCH|FRENCH|Castellano|Latino|SPANISH|GERMAN|ITALIAN|iTALiAN|RUSSIAN|HINDI)\b/i.test(t);
+}

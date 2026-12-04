@@ -291,3 +291,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - Clientes: NuvioTV Android "full" toca `ytId` no app; Play Store e fork tvOS vatax3 abrem o app do YouTube; Orivio toca; fork tvOS bobsupra descarta. NuvioOS e Nuvio para Windows ❓.
 - Achado: canais oficiais em português (WeTV Portuguese, iQIYI Portuguese, MangoTV Portuguese, Huace Croton TV Português, Crunchyroll Brasil) com "Dublado"/"PT DUB"/"Legendado PT-BR" no título.
 - ❓ (pergunta da frente ao usuário) implementar a fonte "YouTube oficial" (lista fixa de canais, `ytId`, sem chave)?
+
+## Frente AV — recuo "sem PT" (👤 04/12) ✅ feita na branch `claude/frente-av-sem-pt-59b6d6`, falta juntar
+- 👤 04/12 (na mestre): "Realmente, podemos optar por essa opção ai, so se realmente nao tiver as outras tlg?" → mostrar no fim os melhores releases em outra língua **só quando não houver nenhum** com áudio ou legenda PT; a legenda PT vem à parte pela rota `/subtitles`.
+- 👤 04/12 (pergunta da frente AV): **CAM/TS/telesync com PT não conta como "tem PT"** ("CAM não conta"): o CAM fica primeiro e os bons sem PT entram abaixo dele.
+- ✅ `rankAll` (`rank.ts`): até 3 (`NO_PT_MAX`), 720p+, nunca CAM/TS (`isCamRip`), dublagem estrangeira sem MULTi por último (`foreignDubOnly`), um por resolução + áudio; `noPt` no `Candidate`; `finalize` nunca deixa um 🌐 ⚡ subir acima de PT ⏳. Rótulo `🌐 Sem PT · áudio EN/FR…/MULTi/áudio original` (`otherAudioLabel`), `bingeGroup` `sem-pt`; mesmo `/play`/⚡. Teste `test/frente-av.test.ts`. Medição: `docs/MEDICAO-SEM-PT-AV.md`.
+- ❓ (sobra, sem pedido) nome com lista de idiomas que inclui "Por" ("Interstellar 2014 Eng Fre Ger Ita Por Spa … Remux") não é lido como áudio PT (`language.ts`) e no recuo sai "Sem PT".

@@ -116,7 +116,8 @@ describe('GET /painel/api/stream/<tipo>/<id>', () => {
     expect(m.empty).toMatch(/metadados/);
     expect((await (await boot({ resolve: async () => undefined })).json('/painel/api/stream/series/tt1234567:1:1')).body.report.empty).toMatch(/título/);
     expect((await (await boot()).json('/painel/api/stream/series/lixo')).body.report.empty).toMatch(/id/);
-    const eng: Source = { id: 'eng', search: async () => [{ ...release, title: 'Breaking Bad S02E03 1080p' }] };
+    // 480p: abaixo do recuo "sem PT" (frente AV, só 720p+), então a lista fica vazia.
+    const eng: Source = { id: 'eng', search: async () => [{ ...release, title: 'Breaking Bad S02E03 480p' }] };
     const e = (await (await boot({ sources: [eng] })).json('/painel/api/stream/series/tt0903747:2:3')).body.report;
     expect(e).toMatchObject({ releases: 1, candidates: 0 });
     expect(e.empty).toMatch(/português/);

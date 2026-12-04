@@ -110,6 +110,8 @@ const claimOf = (c: Candidate, query: Query): PlayClaim => {
 export interface ReportItem {
   hash: string; source: string; title: string; detail?: string; resolution?: string; sizeBytes?: number; seeders?: number;
   audioPt: boolean; subPt: boolean; ptFromPage: boolean; pack: boolean; cache?: CacheMark;
+  /** Frente AV: recuo sem PT. */
+  noPt?: true;
 }
 /** O que a linha do log sabe, em JSON (painel). Só rótulos e números: nunca URL, mensagem de erro nem chave. */
 export interface StreamReport {
@@ -223,7 +225,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
       items: candidates.map(c => ({
         hash: c.hash, source: c.source, title: c.title, ...(c.detail ? { detail: c.detail } : {}),
         ...(c.resolution ? { resolution: c.resolution } : {}), ...(c.sizeBytes !== undefined ? { sizeBytes: c.sizeBytes } : {}),
-        ...(c.seeders !== undefined ? { seeders: c.seeders } : {}), audioPt: c.audioPt, subPt: c.subPt, ptFromPage: !!c.ptFromPage, pack: c.pack,
+        ...(c.seeders !== undefined ? { seeders: c.seeders } : {}), audioPt: c.audioPt, subPt: c.subPt, ptFromPage: !!c.ptFromPage, pack: c.pack, ...(c.noPt ? { noPt: true as const } : {}),
         ...(marks.marks.get(c.hash) ? { cache: marks.marks.get(c.hash)! } : {}),
       })),
     },
