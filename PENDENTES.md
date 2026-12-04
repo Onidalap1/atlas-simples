@@ -285,3 +285,9 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 ## Autohost no Apple TV (03/12, só plano: `docs/PLANO-AUTOHOST-APPLETV.md`)
 - 🔶 App separado com servidor não fica em segundo plano no tvOS; o caminho viável é o Atlas embutido no NuvioOS (JavaScriptCore).
 - 👤 03/12: **"deixa de lado por enquanto"**. Não abrir frente sem novo pedido.
+
+## Frente AS — episódio oficial no YouTube (👤 04/12 "Abre a frente") ✅ estudo feito, sem código
+- Estudo e medição: `docs/ESTUDO-YOUTUBE-OFICIAL-AS.md`. Never Give Up `tt26743807` 1/20/40: os 3 episódios achados no canal oficial do iQIYI (busca 1,1–1,2 s, sem chave); legenda em faixa ar/zh/en/…, **sem pt**.
+- Clientes: NuvioTV Android "full" toca `ytId` no app; Play Store e fork tvOS vatax3 abrem o app do YouTube; Orivio toca; fork tvOS bobsupra descarta. NuvioOS e Nuvio para Windows ❓.
+- Achado: canais oficiais em português (WeTV Portuguese, iQIYI Portuguese, MangoTV Portuguese, Huace Croton TV Português, Crunchyroll Brasil) com "Dublado"/"PT DUB"/"Legendado PT-BR" no título.
+- ❓ (pergunta da frente ao usuário) implementar a fonte "YouTube oficial" (lista fixa de canais, `ytId`, sem chave)?
