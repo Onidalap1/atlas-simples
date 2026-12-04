@@ -134,4 +134,11 @@ describe('servidor com config no link', () => {
     expect(html).toContain('Copiar link');
     expect(html).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
   });
+
+  it('página /: "Copiar" sempre mostra o link numa caixa (sem prompt, que o navegador pode bloquear calado)', async () => {
+    const html = await (await (await boot({})).get('/')).text();
+    expect(html).toMatch(/<textarea id="out"[^>]*readonly/);
+    expect(html).not.toContain('prompt(');
+    expect(html).toContain("execCommand('copy')");
+  });
 });

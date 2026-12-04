@@ -34,6 +34,7 @@
   .sec{background:#232536;color:var(--fg);border:1px solid var(--line)}
   #msg{margin-top:10px;font-size:13px;color:var(--mut);min-height:1em}
   .note{margin-top:12px;font-size:12.5px;color:var(--mut)}
+  #out{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f1018;color:var(--fg);font:12px ui-monospace,monospace;word-break:break-all;resize:none;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -51,6 +52,7 @@
       <button id="copy" class="sec" type="button">Copiar link (Nuvio)</button>
     </div>
     <p id="msg" role="status"></p>
+    <textarea id="out" rows="3" readonly hidden spellcheck="false" aria-label="Seu link do addon"></textarea>
     <p class="note">A chave fica <b>só dentro do seu link</b>: este site não a guarda. Quem tiver o seu link usa o seu TorBox, então não o compartilhe. Sem chave, o addon entrega torrent puro. Com a chave do Gemini, quando não houver legenda em português, o Atlas oferece uma traduzida por IA (a 1ª vez leva ~1 min; é a sua cota grátis do Google que paga).</p>
   </form>
   <ol>
@@ -80,9 +82,16 @@
   document.getElementById('copy').addEventListener('click', function () {
     var u = link(); if (!u) return;
     tb.value = ''; gm.value = '';
+    // O link fica sempre visível e selecionado: há navegador que recusa a área de transferência e bloqueia a janela de diálogo calado.
+    var out = document.getElementById('out');
+    out.value = u; out.hidden = false; out.focus(); out.select();
     var ok = function () { msg.textContent = 'Link copiado. Cole no Nuvio em Addons → Instalar addon.'; };
-    if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, function () { prompt('Copie o link:', u); });
-    else prompt('Copie o link:', u);
+    var manual = function () {
+      var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+      msg.textContent = done ? 'Link copiado. Cole no Nuvio em Addons → Instalar addon.' : 'Não deu para copiar sozinho: o link está na caixa abaixo, já selecionado. Copie (Ctrl+C ou toque e segure) e cole no Nuvio.';
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(ok, manual);
+    else manual();
   });
 })();
 </script>
