@@ -24,7 +24,7 @@ scratchpad, fora do repositório). Nada foi baixado além do HTML das páginas.
    iQIYI). Na lista ficaria "💬 Legenda EN (YouTube oficial)", não "Legenda PT".
 5. **Risco real:** o YouTube alterna dois formatos de página (medido: `videoRenderer` e `lockupViewModel`), deu 1
    laço de redirecionamento em ~25 pedidos seguidos, e a VM é IP do Google Cloud (YouTube costuma pedir "confirme que
-   não é um robô" a IP de datacenter: ❓ não medido da VM).
+   não é um robô" a IP de datacenter; ✅ medido na §4b: 6ª busca seguida cai na página de robô, 1 a cada 10 s passa).
 
 ## 1. Os clientes tocam `ytId`?
 
@@ -117,8 +117,9 @@ cache de 24 h por (obra, temporada, episódio), e a página do vídeo só para o
 - ✅ 1 laço de redirecionamento (`redirect count exceeded`) em ~25 pedidos seguidos do Mac sem cookie; no pedido
   seguinte voltou ao normal. 🔶 era a página de consentimento/cookie; guardar o cookie `VISITOR_INFO1_LIVE`/`YSC` da 1ª
   resposta resolve em geral.
-- ❓ IP da VM (Google Cloud): não medido. YouTube pede login ("not a bot") a IP de datacenter com frequência,
-  principalmente na página `/watch`. A busca costuma passar mais. Medir da VM antes de implementar.
+- ✅ IP da VM (Google Cloud, EUA): medido na §4b. Busca em rajada cai em `google.com/sorry` (não sou robô) a partir
+  da 6ª; em ritmo de 1 a cada 10 s passa. A `/watch` não pediu login, mas a VM está nos EUA e vê "indisponível" em
+  vídeo liberado no Brasil.
 - 🔶 Não é API oficial: os termos do YouTube não permitem raspar. A chave da YouTube Data API (cota grátis de 10 000
   unidades/dia; busca = 100 unidades → 100 buscas/dia) seria o caminho "limpo", mas é chave do Google (o pedido diz
   sem chave). ❓ para o usuário.
@@ -150,6 +151,60 @@ queimada na imagem; o título diz).
   "legenda PT" por faixa precisa de teste antes de prometer.
 - Tradução automática (`translationLanguages`) nunca conta como legenda PT.
 
+## 3b. Legenda PT por IA (👤 04/12, pedido pela mestre: "aprender com os addons que já fazem")
+
+Duas opções para dar legenda PT ao vídeo do YouTube que só tem faixa EN: (A) tradução automática do próprio YouTube
+(`tlang=pt`), (B) traduzir com IA uma legenda EN, guardar e servir pela rota `/subtitles`. Rótulo sempre
+"(tradução automática)" ou "(IA)".
+
+**Medido aqui (04/12, Mac):**
+- ✅ **As duas esbarram na mesma parede: o servidor não consegue a legenda do YouTube.** A URL da faixa
+  (`captionTracks[].baseUrl`, já assinada) devolveu **200 com 0 bytes** para `en` (`fmt=vtt`) e **429** para
+  `tlang=pt`, em 2 vídeos (Never Give Up EP01 e Fairy and Devil EP01). 🔶 Desde 2025 o YouTube exige um token de
+  origem (`pot`) que o app oficial gera; sem ele a legenda vem vazia. Gerar esse token é contornar proteção: fora.
+  Logo **(A) não dá pelo addon**; só o app do YouTube mostra a tradução automática (quem abre pelo `externalUrl`).
+- ✅ **A fonte que os addons de IA usam (OpenSubtitles) não tem Never Give Up em inglês:** `tt26743807:1:1` só
+  tcheco, `1:20` tcheco e malaio. Fairy and Devil ep. 1 tem 2 `eng` e 2 `por`; Go Ahead ep. 1 tem `eng` e `pob`
+  (esses dois já têm PT humano, IA nem precisa).
+- 🔶 Mesmo com EN do OpenSubtitles, o **tempo** pode não bater com o vídeo do YouTube (o upload do canal pode ter
+  abertura/corte diferente do release da legenda). ❓ só testando.
+
+**Addons que já traduzem legenda por IA** (páginas lidas em 04/12; datas de commit não visíveis):
+
+| Addon | IA | Chave, de quem | Custo | Cache | Entrega |
+|---|---|---|---|---|---|
+| [StremioSubMaker](https://github.com/xtremexq/StremioSubMaker) (Node, AGPL-3.0, ~756 commits) | Gemini padrão (sugere Flash-Lite); também OpenAI, Claude, DeepL, DeepSeek, Grok, Mistral, OpenRouter, Google Translate não oficial, local | **do usuário**, no config | addon grátis; Gemini tem cota grátis | **compartilhado** entre todos ("traduz uma vez") | botão "Make <língua>" na lista de legendas; espera 1–3 min e escolhe de novo |
+| [luizsilva-dev/stremio-ai-subtitles](https://github.com/luizsilva-dev/stremio-ai-subtitles) (Node 20, MIT, sem dependências) e a versão hospedada [ElfHosted AI Subtitles](https://docs.elfhosted.com/app/aisubtitles/) | OpenAI, Anthropic, Gemini, Groq, OpenRouter, DeepSeek, Mistral, xAI | **do usuário**, cifrada **dentro do link** de instalação | addon grátis; paga a IA (ElfHosted: teste de 7 dias) | disco, **por usuário**, nunca compartilhado; apaga 24 h após o último uso; teto 2 GB | traduz ao abrir o título; a legenda mostra o progresso; reabrir |
+| [Guy-Builds/stremio-ai-subtitles](https://github.com/Guy-Builds/stremio-ai-subtitles) (Node, AGPL-3.0) | só Gemini (`gemini-flash-latest`, cai para `flash-lite`) | do servidor (`GEMINI_API_KEY`) ou, no modo público, de cada pessoa no link | "nada": Render grátis + cota grátis do Gemini | **disco, um arquivo por episódio/língua, compartilhado** no servidor | traduz ao abrir o episódio, ~1 min na 1ª vez; mantém os tempos |
+| [awerks/stremio-double-subtitles](https://github.com/awerks/stremio-double-subtitles) (Node, MIT) | sem IA: Google Translate não oficial ou DeepL | nenhuma (Google) | grátis | não diz | VTT duplo (original em cima, tradução embaixo) |
+| [Subtitle Translator V3](https://translatoraddon.duckdns.org/) (código não publicado) | OpenRouter, modelos pagos | chave OpenRouter opcional no formulário | doações | guarda prontas | **cita NuvioTV** explicitamente |
+| [Subtito](https://subtito.com) (fechado) | modelos próprios; ou OpenRouter próprio | nenhuma no grátis | 3 traduções/semana grátis; ~US$ 0,08 por tradução | não diz | ao escolher a legenda, < 30 s; reescolher |
+| [llm-subtrans](https://github.com/machinewrapped/llm-subtrans) (Python, MIT; não é addon) | OpenRouter, Gemini, OpenAI… | do usuário | só a IA | — | arquivo; diz que Gemini Flash foi o mais rápido e fluente |
+
+**Padrão comum (o que aprender):** (1) fonte = legenda EN do OpenSubtitles (a mesma API v3 pública que o Atlas já
+usa em `subtitles.ts`); (2) **chave da IA é da pessoa**, dentro do link (igual ao TorBox na frente AL) — ninguém usa
+chave do dono para o público, salvo o Guy-Builds em servidor pessoal; (3) Gemini Flash/Flash-Lite é o padrão por ter
+cota grátis; (4) a tradução leva ~0,5–3 min, então aparece uma legenda "traduzindo…" e a pessoa escolhe de novo
+depois; (5) cache em disco por episódio+língua, com prazo; (6) entrega como legenda do addon (`subtitles` com `url`
+para `.srt`/`.vtt`).
+
+**Custo 🔶 (não medido; ordem de grandeza):** um episódio de ~40 min tem ~600–900 falas, ~10–20 mil tokens de
+entrada e o mesmo de saída. Na cota grátis do Gemini (Google AI Studio) isso cabe às dezenas por dia; pago, em
+modelos "Flash-Lite", fica em frações de centavo de dólar por episódio. Conferir preço e cota na página do Google
+antes de decidir; o agente não cria conta nem digita chave.
+
+**O que dá para reaproveitar aqui:**
+- ✅ A rota `/subtitles` e o cliente do OpenSubtitles v3 já existem (`src/subtitles.ts`); o caminho "EN do
+  OpenSubtitles → IA → `.vtt` servido por `/subtitles`, rótulo `pt (IA)`" encaixa sem mudar o contrato.
+- ✅ A chave da IA iria no link como a do TorBox (`userconfig.ts`, cfg base64url), com as mesmas regras: nunca em
+  log (`scrub.ts`), nunca em arquivo nem Git; uma instância por chave.
+- 🔶 Ideia do Guy-Builds/SubMaker para a VM fraca: cache em disco por (imdb, temporada, episódio, id da legenda
+  fonte) com teto de tamanho, e a tradução em segundo plano (a 1ª abertura mostra "traduzindo…").
+- ⛔ Não serve para o caso que motivou a frente: **Never Give Up não tem EN no OpenSubtitles e o YouTube não
+  entrega a faixa EN ao servidor.** Para ele, legenda PT por IA hoje não tem de onde sair.
+- Licenças: MIT (luizsilva, awerks, llm-subtrans) pode ser lido e adaptado com aviso; AGPL (SubMaker, Guy-Builds)
+  obrigaria abrir o código do Atlas se copiado: só ler as ideias.
+
 ## 4. Medição (episódio pedido → o que a regra escolheria)
 
 | Obra (IMDb) | Ep. | Busca | Escolhido (canal oficial) | Legenda/áudio |
@@ -175,6 +230,28 @@ varia: Youku corta para resumos depois do 1º episódio, a busca "EPnn" nem semp
 (Fairy and Devil 20), e anime oficial completo no YouTube é quase só **ep. 1** (Crunchyroll/HIDIVE). Não houve falso
 positivo com a regra de lista fixa.
 
+## 4b. Medição a partir da VM (👤 04/12 "Sim, medir VM antes")
+
+VM `us-central1-a` (EUA, Google Cloud), Node 22, mesmo script (só GET, sem cookie), apagado de `/tmp` no fim. Nada
+mudou na VM nem no addon.
+
+- ✅ **Rajada bloqueia:** 12 buscas com 1 s entre elas: as 5 primeiras 200 em 0,6–0,9 s (só formato
+  `videoRenderer`, 1,4 MB); da 6ª em diante **302 para `www.google.com/sorry/index`** (página "não sou robô"),
+  inclusive a de Never Give Up EP33. Não há como passar dali sem resolver o desafio (e não vamos contornar).
+- ✅ **Passa sozinho:** ~2 min depois, uma busca voltou a dar 200 (0,8 s).
+- ✅ **Ritmo calmo passa:** 6 buscas com 10 s entre elas: 6 × 200, 0,67–0,84 s.
+- ✅ **`/watch` da VM não serve para julgar se toca no Brasil:** Never Give Up EP20 e EP40 e "O Indomável" (WeTV
+  Portuguese) deram `UNPLAYABLE` "Video unavailable" na VM (EUA), mas tocam do Brasil (`availableCountries` com `BR`,
+  §3). EP01, Fairy and Devil PT, Go Ahead PT, Jujutsu dublado e Dress-Up Darling deram `OK`, com as mesmas legendas e
+  áudios do Mac. A página de vídeo não pediu login em nenhum dos 8.
+
+**Consequência para o plano:** a busca na VM tem de ser **rara e espaçada**: no máximo 1 busca a cada ~10 s no addon
+inteiro (fila própria, fora da fila das outras fontes), cache de 24 h por episódio (e de 6 h para "não achou"),
+e ao primeiro 302 para `/sorry` o YouTube fica desligado por 15 min (log `youtube:BLOQUEADO`), sem repetir. A página
+`/watch` não pode decidir "toca/não toca" (a VM está nos EUA): só ler legendas/áudio e, se vier `UNPLAYABLE`,
+manter o vídeo com o rótulo tirado do título. 🔶 Com o link aberto e várias pessoas ao mesmo tempo, muitos episódios
+ficarão sem o resultado do YouTube na 1ª abertura (vem na 2ª, do cache).
+
 ## 5. Plano curto de implementação (só com OK 👤)
 
 1. `src/youtube.ts`: `searchYouTube(q, signal)` (GET `/results`, lê os dois formatos), `officialChannels` (lista de
@@ -195,15 +272,68 @@ positivo com a regra de lista fixa.
    `[A-Za-z0-9_-]`, sem `url`/`infoHash`/`externalUrl`/`sources`, mesmo formato com e sem TorBox, e o `/play` nunca é
    usado para YouTube.
 6. Log: só `youtube <ms>ms <n> achados` ou `youtube:BLOQUEADO`/`youtube:FORMATO`, nunca a consulta nem o id.
-7. Medir da VM antes de publicar (a busca e a página `/watch` respondem do IP do Google Cloud?).
+7. Limite da §4b: 1 busca a cada ~10 s no addon todo, desliga 15 min ao ver `/sorry`, `/watch` nunca decide se toca.
 
 Esforço 🔶: um arquivo novo + formato + testes; Opus médio (fonte nova com teste claro), contrato com o Nuvio → revisar.
 
 ## O que ficou ❓
 - **NuvioOS** e **Nuvio para Windows** tocam `ytId`? (§1). Windows só testando.
-- **VM no Google Cloud:** o YouTube responde à busca e à `/watch` desse IP, ou pede "não sou robô"?
+- ~~VM no Google Cloud~~ ✅ medido (§4b): responde em ritmo calmo; rajada de 6+ buscas em segundos vai para
+  `/sorry` por ~2 min. Falta saber o ritmo exato que o YouTube tolera ao longo de horas.
 - **Termos:** raspar o HTML (sem chave) ou usar a YouTube Data API com chave do usuário (100 buscas/dia grátis)?
 - Legenda em **faixa** aparece no player do Nuvio? (provável que não; a queimada sim).
 - Faixa de **áudio** "Portuguese" (Crunchyroll global): o cliente consegue tocar nela? (proposta: não marcar).
 - Série com **2+ temporadas** e episódio numerado só por "EPnn".
 - Qualidade da imagem pelo extrator do Android (`extractSingleUrl`).
+- Legenda por IA (§3b): vale fazer só para os casos com EN no OpenSubtitles (filmes/séries em geral, não o YouTube
+  oficial de Never Give Up)? Com chave da pessoa no link? O tempo da legenda do OpenSubtitles bate com o vídeo do
+  YouTube?
+
+## 6. Implementado (👤 04/12 "Sim, implementa" + "traduz pra PT-BR" + "Gemini no link")
+
+**Fonte YouTube oficial** (`src/youtube.ts`, ligada em `cli.ts`, usada em `handler.ts`, formato `toYouTubeStream` em `format.ts`):
+- Uma busca por episódio: `"<título> EPnn Episódio nn"` (medido: acha os canais internacionais e os brasileiros na mesma
+  página; duas buscas por episódio deixavam a 1ª abertura sem vídeo por causa da fila de 10 s).
+- Lista fixa `OFFICIAL` (19 canais da §2), episódio único no título, 15 min–2 h, temporada só se escrita (sem ela,
+  só a 1ª), um vídeo por canal, no máximo 3. Idioma pelo título (`languageOf`).
+- Fila global: 1 busca a cada 10 s; `google.com/sorry` ou 429 → YouTube desligado 15 min (`youtube:BLOQUEADO`).
+  Cache 24 h (achou) / 6 h (não achou). O handler espera o YouTube no máximo 1,5 s depois das fontes: nunca atrasa a
+  lista dos torrents.
+- Ordem: torrent com áudio PT, YouTube com áudio PT, resto dos torrents, YouTube com legenda PT, YouTube sem PT.
+- Stream: `{ name: "Atlas\n▶ YouTube", title, ytId, behaviorHints.bingeGroup }`, igual com e sem TorBox.
+- Só série com episódio (anime do Kitsu pela série do IMDb). Filme fica fora.
+
+**Legenda PT por IA** (`src/ai-subtitles.ts`, `subtitles.ts`, rota `/<cfg>/ia/<token>.srt` em `server.ts`):
+- Chave Gemini da pessoa no link (`userconfig.ts`: `{"torbox","gemini"}` nessa ordem; formato `AIza` + 35); campo novo
+  na página `/`. Sem chave, nada muda.
+- `/subtitles` sem legenda PT: oferece uma `pob` (id `atlas-ia-<id>`) da melhor legenda do OpenSubtitles em qualquer
+  língua (inglês primeiro; Never Give Up = tcheco/malaio). Token HMAC (30 dias) que só aceita o provedor público.
+- A rota traduz com Gemini (`gemini-flash-latest`, cai para `flash-lite` em 429/404), 120 falas por chamada, tempos
+  preservados; a 1ª fala diz "Legenda traduzida por IA (Gemini) do <língua>. Pode ter erros." (o Nuvio só mostra a
+  língua). Espera 8 s; depois disso entrega o aviso "⏳ Traduzindo… escolha de novo em ~1 min" e termina em segundo plano.
+- Cache em disco `<dados>/legendas-ia/<sha256 da fonte>.srt` (teto 400 arquivos, apaga os mais antigos), 2
+  traduções ao mesmo tempo. Chave recusada / cota: aviso na própria legenda, `ia:CHAVE_RECUSADA`/`ia:COTA` no log.
+- A chave só vai no cabeçalho `x-goog-api-key` do Google; `scrub.ts` apaga `AIza…` de qualquer linha de log.
+
+**Testes:** `test/youtube.test.ts` (15, com 5 páginas reais reduzidas em `test/fixtures/youtube-*.html`, os dois
+formatos), `test/legenda-ia.test.ts` (8, Gemini e OpenSubtitles falsos), `test/contrato-nuvio.test.ts` (+4: só
+`ytId`; igual nos dois modos; YouTube parado não atrasa). `npm run check`: 572 testes.
+
+**Medido de verdade (04/12, Mac, instância de teste na 7133 sem TorBox nem TMDB, 11 s entre pedidos):**
+
+| Pedido | Resposta | YouTube |
+|---|---|---|
+| Never Give Up 1:1 | 2,2 s | iQIYI `fXcGERGhToU` + iQIYI Philippines (sem PT) |
+| Never Give Up 1:20 | 1,2 s | iQIYI `KN4tGy-Y7j8` |
+| Never Give Up 1:40 | 1,6 s | iQIYI `blqNF6V1cXQ` |
+| The Untamed 1:1 | 2,9 s | **WeTV Portuguese** `R9Qm5SAXKvU` (💬 Legenda PT) + 2 em inglês |
+| Go Ahead 1:10 | 2,6 s | **Huace Croton TV Português** `UqZofJsagOA` (💬 Legenda PT) + 2 |
+| Love Between Fairy and Devil 1:1 | 2,3 s | iQIYI Portuguese `iICd46NemRg` (sem marca no título → "sem PT oficial") + Philippines |
+| Breaking Bad 2:3 | 2,8 s | nenhum (certo); 2 torrents como antes |
+
+Nenhum `youtube:BLOQUEADO`. **Não testado:** tocar no Nuvio (Windows, Android, NuvioOS); a tradução com o Gemini
+real (só o usuário, com a chave dele); a VM com o código novo; se a legenda do OpenSubtitles fica no tempo do vídeo
+do YouTube.
+
+**NuvioOS:** ✅ o modelo do stream decodifica `ytId` (`Pacotes/NuvioModelos/Sources/NuvioModelos/Models.swift:900`);
+❓ o caminho de tocar não foi lido (arquivos presos no iCloud).

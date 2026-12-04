@@ -13,6 +13,9 @@ import { setMetaLog, setTmdb, warmTmdb } from './meta.js';
 import { createTokens, loadSecret } from './tokens.js';
 import { createAccounts } from './userconfig.js';
 import { createSubtitles } from './subtitles.js';
+import { createYouTube } from './youtube.js';
+import { createAiSubtitles, createSigner } from './ai-subtitles.js';
+import { dirname, join } from 'node:path';
 
 import { serverConfig } from './config.js';
 import { installLogScrub } from './scrub.js';
@@ -28,7 +31,12 @@ const search = createSearch({ sources });
 // Frente AL (👤 01/12): cada pessoa põe a PRÓPRIA chave do TorBox no link (/<cfg>/manifest.json, montado na página /).
 // A VM não guarda chave do TorBox; ATLAS_PREPARE, registro e limpeza ficam desligados nesse modo.
 if (process.env.TORBOX_API_KEY) console.log('Aviso: TORBOX_API_KEY no ambiente é ignorada (frente AL: a chave vem do link de cada pessoa). Tire-a do ambiente.');
-const accounts = createAccounts({ tokens: createTokens(config.tokenSecret ?? loadSecret(config.secretFile)), onLog: line => log(line) });
+const secret = config.tokenSecret ?? loadSecret(config.secretFile);
+const accounts = createAccounts({ tokens: createTokens(secret), onLog: line => log(line) });
+// Frente AS (👤 04/12): YouTube oficial (sem chave; 1 busca a cada 10 s) e legenda PT por IA (chave Gemini de cada link).
+const youtube = createYouTube({ onLog: line => log(line) });
+const signer = createSigner(secret);
+const ai = createAiSubtitles({ dir: join(dirname(config.secretFile), 'legendas-ia'), onLog: line => log(line) });
 // Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
 const tmdbKey = process.env.TMDB_API_KEY?.trim();
 if (tmdbKey) setTmdb({ key: tmdbKey });
@@ -40,7 +48,7 @@ function log(line: string) { console.log(new Date().toISOString().slice(11, 19),
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
-createApp({ search, accounts, ...(accessKey ? { accessKey } : {}), ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(publicUrl ? { publicUrl } : {}), onLog: log })
+createApp({ search, accounts, ...(accessKey ? { accessKey } : {}), ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log, ai: signer }), youtube, ...(publicUrl ? { publicUrl } : {}), onLog: log }, { signer, ai })
   .listen({ port, ...(config.host ? { host: config.host } : {}) }, () => {
     console.log(`Atlas Simples na porta ${port}${config.host ? ` (só ${config.host})` : ''}: http://127.0.0.1:${port}/ (página para montar o link de cada pessoa)`);
     console.log('Modo TorBox: pela chave de cada link (só o que já está em cache); link sem chave = torrent puro');

@@ -3,6 +3,8 @@ import { metaFetch } from './meta.js';
 import { describeFailure } from './failure.js';
 import { lookup } from 'node:dns/promises';
 import { createSourceNetwork } from './sources/network.js';
+import { pickSource, type Signer } from './ai-subtitles.js';
+import type { SubtitleContext } from './handler.js';
 
 /**
  * Legendas em português pela rota /subtitles do Stremio (frente J).
@@ -113,6 +115,8 @@ export interface SubtitlesOptions {
   metaFetch?: Fetcher;
   onLog?: (line: string) => void;
   timeoutMs?: number;
+  /** Frente AS: assina o link da rota /ia (legenda PT por IA). Sem isso, nada de IA. */
+  ai?: Signer;
 }
 
 /** Cria o tratador do /subtitles com cache em memória (só respostas boas; falha não é guardada). */
@@ -121,7 +125,7 @@ export function createSubtitles(o: SubtitlesOptions = {}) {
   const kitsuFetch = o.metaFetch ?? metaFetch;
   const cache = new Map<string, { list: Raw[]; until: number }>();
 
-  return async function subtitles(type: string, rawId: string, rawExtras?: string): Promise<{ subtitles: Subtitle[] }> {
+  return async function subtitles(type: string, rawId: string, rawExtras?: string, ctx: SubtitleContext = {}): Promise<{ subtitles: Subtitle[] }> {
     const t0 = Date.now();
     const id = parseId(rawId);
     if (!id || !/^(movie|series|anime)$/.test(type)) return { subtitles: [] };
@@ -152,7 +156,13 @@ export function createSubtitles(o: SubtitlesOptions = {}) {
       }
       const out = pickSubtitles(hit.list, { ...(target.season !== undefined ? { season: target.season, episode: target.episode } : {}), ...(extras.filename ? { filename: extras.filename } : {}) });
       const pob = out.filter(s => s.lang === 'pob').length;
-      o.onLog?.(`legendas ${label} -> ${pob} pt-BR + ${out.length - pob} pt${fromCache ? ' (cache)' : ''}${extras.videoHash ? ' hash' : ''} ${Date.now() - t0}ms`);
+      // Frente AS (👤 04/12): sem legenda PT e com chave Gemini no link, oferece uma PT-BR traduzida por IA de outra língua.
+      let ia = '';
+      if (!out.length && ctx.gemini && ctx.base && o.ai) {
+        const src = pickSource(hit.list, target.season !== undefined ? { season: target.season, episode: target.episode! } : {}, l => !!ptLang(l));
+        if (src) { out.push({ id: `atlas-ia-${src.id}`, url: `${ctx.base}/ia/${o.ai.sign(src)}.srt`, lang: 'pob' }); ia = ` + IA(${src.lang})`; }
+      }
+      o.onLog?.(`legendas ${label} -> ${pob} pt-BR + ${out.length - pob - (ia ? 1 : 0)} pt${ia}${fromCache ? ' (cache)' : ''}${extras.videoHash ? ' hash' : ''} ${Date.now() - t0}ms`);
       return { subtitles: out };
     } catch (error) {
       o.onLog?.(`legendas:${describeFailure(error)} ${label} ${Date.now() - t0}ms`);
