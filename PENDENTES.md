@@ -290,4 +290,6 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - Estudo e medição: `docs/ESTUDO-YOUTUBE-OFICIAL-AS.md`. Never Give Up `tt26743807` 1/20/40: os 3 episódios achados no canal oficial do iQIYI (busca 1,1–1,2 s, sem chave); legenda em faixa ar/zh/en/…, **sem pt**.
 - Clientes: NuvioTV Android "full" toca `ytId` no app; Play Store e fork tvOS vatax3 abrem o app do YouTube; Orivio toca; fork tvOS bobsupra descarta. NuvioOS e Nuvio para Windows ❓.
 - Achado: canais oficiais em português (WeTV Portuguese, iQIYI Portuguese, MangoTV Portuguese, Huace Croton TV Português, Crunchyroll Brasil) com "Dublado"/"PT DUB"/"Legendado PT-BR" no título.
-- ❓ (pergunta da frente ao usuário) implementar a fonte "YouTube oficial" (lista fixa de canais, `ytId`, sem chave)?
+- 👤 04/12 (pergunta da frente AS): implementar a fonte "YouTube oficial" → **"Sim, medir VM antes"**: primeiro medir busca e `/watch` a partir da VM; o código só depois da medição.
+- ✅ VM medida (04/12, §4b do doc): rajada de buscas → `google.com/sorry` a partir da 6ª (passa em ~2 min); 1 busca a cada 10 s passa; `/watch` da VM (EUA) não serve para dizer se toca no Brasil.
+- ❓ (próxima pergunta da frente ao usuário) implementar com limite de 1 busca a cada ~10 s e cache de 24 h, sabendo que em uso simultâneo o YouTube pode só aparecer na 2ª abertura?

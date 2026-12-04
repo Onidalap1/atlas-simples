@@ -175,6 +175,28 @@ varia: Youku corta para resumos depois do 1º episódio, a busca "EPnn" nem semp
 (Fairy and Devil 20), e anime oficial completo no YouTube é quase só **ep. 1** (Crunchyroll/HIDIVE). Não houve falso
 positivo com a regra de lista fixa.
 
+## 4b. Medição a partir da VM (👤 04/12 "Sim, medir VM antes")
+
+VM `us-central1-a` (EUA, Google Cloud), Node 22, mesmo script (só GET, sem cookie), apagado de `/tmp` no fim. Nada
+mudou na VM nem no addon.
+
+- ✅ **Rajada bloqueia:** 12 buscas com 1 s entre elas: as 5 primeiras 200 em 0,6–0,9 s (só formato
+  `videoRenderer`, 1,4 MB); da 6ª em diante **302 para `www.google.com/sorry/index`** (página "não sou robô"),
+  inclusive a de Never Give Up EP33. Não há como passar dali sem resolver o desafio (e não vamos contornar).
+- ✅ **Passa sozinho:** ~2 min depois, uma busca voltou a dar 200 (0,8 s).
+- ✅ **Ritmo calmo passa:** 6 buscas com 10 s entre elas: 6 × 200, 0,67–0,84 s.
+- ✅ **`/watch` da VM não serve para julgar se toca no Brasil:** Never Give Up EP20 e EP40 e "O Indomável" (WeTV
+  Portuguese) deram `UNPLAYABLE` "Video unavailable" na VM (EUA), mas tocam do Brasil (`availableCountries` com `BR`,
+  §3). EP01, Fairy and Devil PT, Go Ahead PT, Jujutsu dublado e Dress-Up Darling deram `OK`, com as mesmas legendas e
+  áudios do Mac. A página de vídeo não pediu login em nenhum dos 8.
+
+**Consequência para o plano:** a busca na VM tem de ser **rara e espaçada**: no máximo 1 busca a cada ~10 s no addon
+inteiro (fila própria, fora da fila das outras fontes), cache de 24 h por episódio (e de 6 h para "não achou"),
+e ao primeiro 302 para `/sorry` o YouTube fica desligado por 15 min (log `youtube:BLOQUEADO`), sem repetir. A página
+`/watch` não pode decidir "toca/não toca" (a VM está nos EUA): só ler legendas/áudio e, se vier `UNPLAYABLE`,
+manter o vídeo com o rótulo tirado do título. 🔶 Com o link aberto e várias pessoas ao mesmo tempo, muitos episódios
+ficarão sem o resultado do YouTube na 1ª abertura (vem na 2ª, do cache).
+
 ## 5. Plano curto de implementação (só com OK 👤)
 
 1. `src/youtube.ts`: `searchYouTube(q, signal)` (GET `/results`, lê os dois formatos), `officialChannels` (lista de
@@ -195,13 +217,14 @@ positivo com a regra de lista fixa.
    `[A-Za-z0-9_-]`, sem `url`/`infoHash`/`externalUrl`/`sources`, mesmo formato com e sem TorBox, e o `/play` nunca é
    usado para YouTube.
 6. Log: só `youtube <ms>ms <n> achados` ou `youtube:BLOQUEADO`/`youtube:FORMATO`, nunca a consulta nem o id.
-7. Medir da VM antes de publicar (a busca e a página `/watch` respondem do IP do Google Cloud?).
+7. Limite da §4b: 1 busca a cada ~10 s no addon todo, desliga 15 min ao ver `/sorry`, `/watch` nunca decide se toca.
 
 Esforço 🔶: um arquivo novo + formato + testes; Opus médio (fonte nova com teste claro), contrato com o Nuvio → revisar.
 
 ## O que ficou ❓
 - **NuvioOS** e **Nuvio para Windows** tocam `ytId`? (§1). Windows só testando.
-- **VM no Google Cloud:** o YouTube responde à busca e à `/watch` desse IP, ou pede "não sou robô"?
+- ~~VM no Google Cloud~~ ✅ medido (§4b): responde em ritmo calmo; rajada de 6+ buscas em segundos vai para
+  `/sorry` por ~2 min. Falta saber o ritmo exato que o YouTube tolera ao longo de horas.
 - **Termos:** raspar o HTML (sem chave) ou usar a YouTube Data API com chave do usuário (100 buscas/dia grátis)?
 - Legenda em **faixa** aparece no player do Nuvio? (provável que não; a queimada sim).
 - Faixa de **áudio** "Portuguese" (Crunchyroll global): o cliente consegue tocar nela? (proposta: não marcar).
