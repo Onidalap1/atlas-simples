@@ -12,6 +12,8 @@ import { BLOB } from './telegram-seal.js';
  */
 export interface UserConfig {
   torbox?: string;
+  /** Frente AS: chave do Gemini (legenda PT por IA). */
+  gemini?: string;
   /** Frente AW: credenciais do Telegram CIFRADAS pelo servidor (`telegram-seal.ts`); opacas aqui. */
   tg?: string;
 }
@@ -19,11 +21,13 @@ export interface UserConfig {
 // Frente AW: o Telegram cifrado deixa o link maior (~1 KB).
 const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,3000}$/;
 const KEY = /^[A-Za-z0-9-]{8,128}$/;
+/** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Formato das chaves de API do Google. */
+const GEMINI = /^AIza[A-Za-z0-9_-]{35}$/;
 
-/** Forma canônica: chaves sempre nesta ordem (torbox, tg). A página monta igual. */
+/** Forma canônica: chaves sempre nesta ordem (torbox, gemini, tg). */
 export function encodeConfig(c: UserConfig): string {
-  const o: UserConfig = { ...(c.torbox ? { torbox: c.torbox } : {}), ...(c.tg ? { tg: c.tg } : {}) };
-  return Buffer.from(JSON.stringify(o), 'utf8').toString('base64url');
+  // Ordem fixa (torbox, gemini, tg): a mesma config dá sempre o mesmo link. A página monta igual.
+  return Buffer.from(JSON.stringify({ ...(c.torbox ? { torbox: c.torbox } : {}), ...(c.gemini ? { gemini: c.gemini } : {}), ...(c.tg ? { tg: c.tg } : {}) }), 'utf8').toString('base64url');
 }
 
 /** Segmento do caminho → config; `undefined` se não for config válida e canônica (mesma config = um só link). */
@@ -32,11 +36,13 @@ export function parseConfig(segment: string): UserConfig | undefined {
   let o: unknown;
   try { o = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8')); } catch { return undefined; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
-  const own = (k: string) => Object.prototype.hasOwnProperty.call(o, k) ? (o as Record<string, unknown>)[k] : undefined;
-  const t = own('torbox'), g = own('tg');
+  const rec = o as Record<string, unknown>;
+  const own = (k: string) => (Object.prototype.hasOwnProperty.call(rec, k) ? rec[k] : undefined);
+  const t = own('torbox'), g = own('gemini'), tg = own('tg');
   if (t !== undefined && (typeof t !== 'string' || !KEY.test(t))) return undefined;
-  if (g !== undefined && (typeof g !== 'string' || !BLOB.test(g))) return undefined;
-  const c: UserConfig = { ...(typeof t === 'string' ? { torbox: t } : {}), ...(typeof g === 'string' ? { tg: g } : {}) };
+  if (g !== undefined && (typeof g !== 'string' || !GEMINI.test(g))) return undefined;
+  if (tg !== undefined && (typeof tg !== 'string' || !BLOB.test(tg))) return undefined;
+  const c: UserConfig = { ...(typeof t === 'string' ? { torbox: t } : {}), ...(typeof g === 'string' ? { gemini: g } : {}), ...(typeof tg === 'string' ? { tg } : {}) };
   return encodeConfig(c) === segment ? c : undefined;
 }
 

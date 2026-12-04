@@ -11,10 +11,12 @@ const RULES: [RegExp, string | ((m: string, ...g: string[]) => string)][] = [
   // parâmetros de URL/texto
   [/\b(api[_-]?key|apikey|token|access[_-]?token|secret|password|passwd|key|api[_-]?hash|session|phone|code|tg)(=)[^&\s"'#]+/gi, (_m, k: string, eq: string) => `${k}${eq}${HIDDEN}`],
   // Frente AW: campos de JSON com segredo (login do Telegram, config)
-  [/("(?:session|apiHash|api_hash|password|phone|code|tg|torbox|apiId|api_id)"\s*:\s*)("[^"]*"|\d+)/gi, (_m, k: string) => `${k}"${HIDDEN}"`],
+  [/("(?:session|apiHash|api_hash|password|phone|code|tg|torbox|gemini|apiId|api_id)"\s*:\s*)("[^"]*"|\d+)/gi, (_m, k: string) => `${k}"${HIDDEN}"`],
   // api_hash do Telegram (32 hex) e telefone internacional
   [/\b[a-f0-9]{32}\b/gi, HIDDEN],
   [/\+\d{8,15}\b/g, HIDDEN],
+  // chave de API do Google (Gemini, frente AS), em qualquer lugar da linha
+  [/AIza[A-Za-z0-9_-]{35}/g, HIDDEN],
   // /play/<token> (corpo.assinatura em base64url)
   [/\/play\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, `/play/${HIDDEN}`],
   // segmento de caminho que parece config/chave: eyJ… ou qualquer base64url com 24+ caracteres

@@ -52,12 +52,14 @@
   <form id="cfg" autocomplete="off">
     <label for="tb">Sua chave de API do TorBox <span>(opcional)</span></label>
     <input id="tb" name="tb-api" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="cole aqui (torbox.app → Settings → API Key)">
+    <label for="gm">Sua chave do Gemini <span>(opcional: legenda PT por IA)</span></label>
+    <input id="gm" name="gm-api" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="cole aqui (aistudio.google.com → Get API key, grátis)">
     <div class="btns">
       <a id="stremio" class="pri" href="#">Instalar no Stremio</a>
       <button id="copy" class="sec" type="button">Copiar link (Nuvio)</button>
     </div>
     <p id="msg" role="status"></p>
-    <p class="note">A chave fica <b>só dentro do seu link</b>: este site não a guarda. Quem tiver o seu link usa o seu TorBox, então não o compartilhe. Sem chave, o addon entrega torrent puro.</p>
+    <p class="note">A chave fica <b>só dentro do seu link</b>: este site não a guarda. Quem tiver o seu link usa o seu TorBox, então não o compartilhe. Sem chave, o addon entrega torrent puro. Com a chave do Gemini, quando não houver legenda em português, o Atlas oferece uma traduzida por IA (a 1ª vez leva ~1 min; é a sua cota grátis do Google que paga).</p>
   </form>
   <details id="tg">
     <summary>Telegram <span class="note">(opcional · vídeos legendados de canais públicos, pelo TorBox)</span></summary>
@@ -94,15 +96,16 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var tb = $('tb'), msg = $('msg'), tgBlob = '';
-  // Mesma codificação do servidor (src/userconfig.ts): base64url do JSON {"torbox":"…","tg":"…"}, nesta ordem.
-  // A chave do TorBox não sai desta página; o "tg" já veio cifrado do servidor no login do Telegram.
+  var tb = $('tb'), gm = $('gm'), msg = $('msg'), tgBlob = '';
+  // Mesma codificação do servidor (src/userconfig.ts): base64url do JSON {"torbox":"…","gemini":"…","tg":"…"}, nesta ordem.
+  // As chaves do TorBox e do Gemini não saem desta página; o "tg" já veio cifrado do servidor no login do Telegram.
   function link() {
-    var k = tb.value.trim();
+    var k = tb.value.trim(), g = gm.value.trim();
     if (k && !/^[A-Za-z0-9-]{8,128}$/.test(k)) { msg.textContent = 'Essa chave não parece uma chave do TorBox.'; return null; }
+    if (g && !/^AIza[A-Za-z0-9_-]{35}$/.test(g)) { msg.textContent = 'Essa chave não parece uma chave do Gemini (começa com AIza).'; return null; }
     if (tgBlob && !k) { msg.textContent = 'O Telegram precisa da chave do TorBox (o vídeo vem por ele).'; return null; }
-    var o = {}; if (k) o.torbox = k; if (tgBlob) o.tg = tgBlob;
-    var cfg = k ? btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '/' : '';
+    var o = {}; if (k) o.torbox = k; if (g) o.gemini = g; if (tgBlob) o.tg = tgBlob;
+    var cfg = k || g ? btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '/' : '';
     return location.origin + '/' + cfg + 'manifest.json';
   }
 
@@ -168,12 +171,12 @@
   $('stremio').addEventListener('click', function (e) {
     e.preventDefault();
     var u = link(); if (!u) return;
-    tb.value = '';
+    tb.value = ''; gm.value = '';
     location.href = u.replace(/^https?:\/\//, 'stremio://');
   });
   $('copy').addEventListener('click', function () {
     var u = link(); if (!u) return;
-    tb.value = '';
+    tb.value = ''; gm.value = '';
     var ok = function () { msg.textContent = 'Link copiado. Cole no Nuvio em Addons → Instalar addon.'; };
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, function () { prompt('Copie o link:', u); });
     else prompt('Copie o link:', u);

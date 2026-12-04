@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
-import { toStream } from '../src/format.js';
+import { toStream, toYouTubeStream } from '../src/format.js';
 import { createApp } from '../src/server.js';
 import { createSearch } from '../src/search.js';
 import { TorBox } from '../src/torbox.js';
@@ -167,4 +167,74 @@ describe('contrato — /subtitles (frente J), debaixo da chave de acesso', () =>
     const origin = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
     expect(await (await fetch(`${origin}/${KEY}/subtitles/movie/tt0468569.json`)).json()).toEqual({ subtitles: [] });
   });
+});
+
+describe('contrato — YouTube oficial (frente AS)', () => {
+  const v = { id: 'fXcGERGhToU', title: '【FULL】Never Give Up EP01', channelId: 'UCUhpu5MJQ_bjPkXO00jyxsw', seconds: 1399, channel: { name: 'iQIYI' }, language: 'none' as const };
+
+  it('só ytId de 11 caracteres: sem url, infoHash, externalUrl, sources nem fileIdx (o cliente toca pelo YouTube)', () => {
+    const s = toYouTubeStream(v) as Record<string, unknown>;
+    expect(s.ytId).toMatch(/^[A-Za-z0-9_-]{11}$/);
+    for (const k of ['url', 'infoHash', 'externalUrl', 'sources', 'fileIdx', 'filename']) expect(s).not.toHaveProperty(k);
+    expect(String(s.title)).toContain('YouTube oficial · iQIYI');
+    expect(String(s.title)).toContain('Sem legenda PT oficial');
+    expect((s.behaviorHints as { bingeGroup: string }).bingeGroup).toBe('atlas-yt-UCUhpu5MJQ_bjPkXO00jyxsw');
+  });
+
+  it('áudio PT só com marca no título; com Gemini no link a lista aponta a legenda por IA', () => {
+    expect(toYouTubeStream({ ...v, language: 'audio' }).title).toContain('🇧🇷 Áudio PT');
+    expect(toYouTubeStream({ ...v, language: 'sub' }).title).toContain('💬 Legenda PT');
+    expect(toYouTubeStream(v, { aiSubtitles: true }).title).toContain('tradução por IA');
+  });
+
+  it('pelo /stream, nos dois modos: o vídeo do YouTube sai igual (o /play nunca é usado para YouTube)', async () => {
+    const youtube = { find: async () => [v] };
+    const resolve = async () => ({ type: 'series' as const, id: 'tt26743807', title: 'Never Give Up', season: 1, episode: 1 });
+    const search = async () => ({ releases: [], reports: [], complete: true, fromCache: false });
+    for (const torbox of [false, true]) {
+      const { handleStream } = await import('../src/handler.js');
+      const deps = { search, resolve, youtube, ...(torbox ? { torbox: { client: new TorBox(FAKE_KEY, fakeTorbox(newState()).api), tokens: createTokens('c'.repeat(64)) } } : {}) };
+      const out = await handleStream('series', 'tt26743807:1:1', deps, 'http://127.0.0.1:7100');
+      expect(out.streams).toHaveLength(1);
+      expect(out.streams[0]).toMatchObject({ ytId: 'fXcGERGhToU' });
+      expect(out.streams[0]).not.toHaveProperty('url');
+    }
+  });
+});
+
+describe('frente AS — o YouTube nunca atrasa a lista dos torrents', () => {
+  it('fila do YouTube parada: a resposta sai até ~1,5 s depois das fontes, sem o vídeo', async () => {
+    const { handleStream } = await import('../src/handler.js');
+    const youtube = { find: () => new Promise<never>(() => undefined) };
+    const resolve = async () => ({ type: 'series' as const, id: 'tt26743807', title: 'Never Give Up', season: 1, episode: 40 });
+    const search = async () => ({ releases: [], reports: [], complete: true, fromCache: false });
+    const t0 = Date.now();
+    const out = await handleStream('series', 'tt26743807:1:40', { search, resolve, youtube });
+    expect(out.streams).toEqual([]);
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
+
+describe('frente AS (revisão da mestre) — o YouTube não come a reserva do checkcached', () => {
+  it('com TorBox, busca até o prazo e YouTube parado: o ⚡ ainda sai (a espera do YouTube desconta a reserva)', async () => {
+    const { handleStream } = await import('../src/handler.js');
+    const state = newState();
+    state.cached.set(HASH, PACK);
+    const youtube = { find: () => new Promise<never>(() => undefined) };
+    const resolve = async () => ({ type: 'series' as const, id: 'tt0903747', title: 'Breaking Bad', season: 2, episode: 3 });
+    const search = async (_q: unknown, o?: { deadlineMs?: number }) => {
+      await new Promise(r => setTimeout(r, o?.deadlineMs ?? 0)); // a fonte lenta vai até o fim do prazo
+      return { releases: [{ title: base.title, hash: HASH, magnet: base.magnet, source: 't' }], reports: [{ id: 't', ok: true, count: 1, ms: o?.deadlineMs ?? 0 }], complete: true, fromCache: false };
+    };
+    // TorBox de verdade leva dezenas de ms: o falso espera 50 ms (e respeita o prazo do pedido).
+    const api = fakeTorbox(state).api;
+    const slow = (async (u: string | URL | Request, init?: RequestInit) => {
+      await new Promise((r, j) => { const t = setTimeout(r, 50); init?.signal?.addEventListener('abort', () => { clearTimeout(t); j(init.signal!.reason); }); });
+      return api(u, init);
+    }) as typeof fetch;
+    const torbox = { client: new TorBox(FAKE_KEY, slow), tokens: createTokens('c'.repeat(64)) };
+    const out = await handleStream('series', 'tt0903747:2:3', { search, resolve, youtube, torbox }, 'http://127.0.0.1:7100');
+    expect(out.streams).toHaveLength(1);
+    expect(String(out.streams[0]!.title)).toContain('⚡');
+  }, 15_000);
 });
