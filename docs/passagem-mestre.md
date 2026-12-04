@@ -1,6 +1,6 @@
 **Status: não lida**
 
-# Passagem do mestre (04/12/2026 ~13h45)
+# Passagem do mestre (04/12/2026 ~13h50, 2ª versão)
 
 ## Ao receber o aviso ou ao assumir (limpo ou não)
 1. Trocar a 1ª linha para `**Status: lida em <dd/mm HH:MM>**`.
@@ -14,15 +14,15 @@
 - Nenhum (supervisor não está ligado neste projeto).
 
 ## 10. Primeiras ações do sucessor (trabalho combinado)
-1. **AS** `local_7e811d7d-8f12-4f0c-9bba-bc975110a1c6` está corrigindo 2 achados da revisão (espera do YouTube come a reserva do checkcached em `handler.ts`; falha da chave Gemini de uma pessoa vale para todos em `ai-subtitles.ts`), na branch dela depois de `git merge main`. Quando avisar: revisar o diff, juntar no `main` com `--no-ff`, `npm run check`, **pedir OK de push** e publicar na VM (`ssh -i ~/.ssh/atlas_google ubuntu@35.255.168.235 'sudo bash ~/atlas-deploy/vm/instalar.sh'`; a VM puxa do GitHub, então push antes). Conferir pela VM `curl http://127.0.0.1:7100/stream/movie/tt31195136.json` ("Normal": CAM + até 3 🌐 Sem PT) e `/stream/series/tt26743807:1:1.json` (YouTube iQIYI). Depois: dizer ao usuário para pôr a chave Gemini pela página `/` e testar no Nuvio.
-2. **AW** `local_8cf511f5-5f6e-495c-9593-ded786944186` (Telegram pelo TorBox, código, Opus alto): esperando o usuário. Quando terminar: revisar com cuidado (sessão do Telegram = conta inteira; nunca em log), juntar, OK de push, publicar.
+1. **AS pronta:** correções da revisão (`6b8d743`) juntadas no `main` local (594 testes). Falta: **pedir OK de push** ao usuário (se ele já deu, só fazer), push e publicar na VM (`ssh -i ~/.ssh/atlas_google ubuntu@35.255.168.235 'sudo bash ~/atlas-deploy/vm/instalar.sh'`; a VM puxa do GitHub). Conferir pela VM `curl -s http://127.0.0.1:7100/stream/movie/tt31195136.json` ("Normal": CAM + até 3 🌐 Sem PT) e `/stream/series/tt26743807:1:1.json` (YouTube iQIYI). Depois dizer ao usuário para pôr a chave Gemini pela página `/` e testar no Nuvio. Então limpar a AS (com OK).
+2. **AW** `local_8cf511f5-5f6e-495c-9593-ded786944186` (Telegram pelo TorBox, código, Opus alto) chegou a 25% de contexto: a mestre mandou parar num ponto limpo, commitar na branch `claude/frente-aw-telegram-03e3bc` e entregar. Quando entregar: abrir **AW2** (Opus 5.5 alto, a partir dessa branch, brief novo com o que falta do `ESTADO.md`). Quando a frente terminar: revisar com cuidado (sessão do Telegram = conta inteira; nunca em log), juntar, OK de push, publicar.
 3. `get_usage` em toda resposta; contexto da mestre na linha final. Avisar o usuário quando AS/AW perguntarem ou terminarem (👤 pediu).
 
 ## 1. Por que
 Limpeza aos 25% de contexto (mestre em 23% em 04/12 ~13h45). Semanal 66%, 5 h 29%.
 
 ## 2. Checkpoint
-- `main` local = `a81b675` + esta passagem, **à frente do origin** (origin = `e4693e4`): merges da AV (`e6bb88c`) e da AS (`a81b675`), 592 testes. **Não fazer push antes das correções da AS** (§10.1). VM no código de `560b07f` (AU).
+- `main` local = merges da AV (`e6bb88c`), da AS (`a81b675`) e das correções da AS (`6b8d743`) + esta passagem, 594 testes, **à frente do origin** (`e4693e4`): push só com OK do usuário (§10.1). VM no código de `560b07f` (AU).
 - VM: `https://atlas-nuviotv.duckdns.org`; app em `/opt/atlas-simples`. O DNS do Mac bloqueia as fontes BR: medir fonte BR pela VM.
 - Git deste Mac sem identidade: `git -c user.name="Gustavo Wesley" -c user.email="gustavowesley@Mac-mini-de-Gustavo.local" …`.
 - Conflitos de doc (`ESTADO.md`/`PENDENTES.md`) entre frentes: união dos dois lados, sem a linha "Agora" antiga do outro lado (script de uma linha em Python resolve).
@@ -36,7 +36,7 @@ Limpeza aos 25% de contexto (mestre em 23% em 04/12 ~13h45). Semanal 66%, 5 h 29
 - AR e AQ limpas pelo usuário.
 
 ## 4. Em andamento
-- AS (corrigindo, §10.1) · AW (esperando o usuário).
+- AS pronta, falta push/VM (§10.1) · AW parando aos 25% (§10.2).
 - Sessão do Telegram "Atlas teste AT" na conta do usuário ainda ativa (revogar quando não usar).
 
 ## 5. Pendentes do usuário
