@@ -37,7 +37,7 @@ scratchpad, fora do repositório). Nada foi baixado além do HTML das páginas.
 | Orivio (tvOS) | ✅ toca no app: `TrailerService.resolve(yt)` → URL | `orivio/OrivioTV/Core/Sources/StreamResolver.swift:21-25`; `StreamModels.swift:89` (`isPlayable` aceita `ytId`) |
 | Fork tvOS bobsupra | ⛔ **ignora**: o decodificador do stream nem lê `ytId` (só trailer) e o stream sem `url`/`infoHash` vira `nil` | `bobsupra-NuvioTVOS/tvosApp/NuvioTV/Sources/Data/Repository/StreamsRepository.swift:1025` (CodingKeys sem `ytId`) e `:1129-1133` (`guard … else { return nil }`) |
 | NuvioOS (app do usuário) | ❓ não lido: os arquivos (e o `.git`) estão só na nuvem do iCloud ("dataless") e não baixaram em 5 min. 🔶 Tem extrator de YouTube próprio para trailer (`Pacotes/NuvioTrailers/Sources/NuvioTrailers/ExtratorYouTube.swift`, nome visto no `git ls-files`), então dá para ligar ao `ytId` se ainda não estiver | `git ls-files` do `nuvioos` (`d5fd8b4`, 02/12) |
-| Nuvio para Windows | ❓ não está em `_referencias/nuvio-bases`; só testando | — |
+| Nuvio para Mac/Windows (app desktop "Nuvio" 1.1.41 = `NuvioMedia/NuvioDesktop` 0.1.41-alpha, Kotlin/Compose, mesmo código do `NuvioMedia/NuvioMobile`) | ⛔ **trava** (frente AX, ✅ visto pelo usuário no Mac 04/12: "Iniciando stream…" para sempre). O app compilado está em modo `IN_APP` (`AppFeaturePolicy.class` só cita `IN_APP`): extrai o vídeo no próprio app (`InAppYouTubeExtractor.extractSingleUrl`, clientes VISIONOS/ANDROID/IOS do YouTube) e entrega a URL do googlevideo/HLS ao player do desktop, que não abre e não dá erro. O código-fonte público de hoje (`cmp-rewrite` `c03674b`) já põe o desktop em `EXTERNAL` (vira `externalUrl` = página do YouTube); 🔶 a próxima versão do desktop pode abrir no navegador sozinha. O pedido ao addon vem do OkHttp sem `User-Agent` próprio (`okhttp/4.12.0`), igual ao Android: não dá para separar o cliente pelo pedido | `YouTubeStreamResolver.kt`, `StreamDestination.kt:854`, `AppFeaturePolicy.desktop.kt` (NuvioMobile); jar instalado `/Applications/Nuvio.app/Contents/app/composeApp-desktop-*.jar` |
 
 **`externalUrl` como plano B:** 🔶 no Android ele abre fora do app (mesmo caminho do `playstore`); no bobsupra o
 `externalUrl` entra no parser de URL direta (`StreamsRepository.swift:1129`) e tentaria tocar a página do YouTube no
@@ -277,7 +277,7 @@ ficarão sem o resultado do YouTube na 1ª abertura (vem na 2ª, do cache).
 Esforço 🔶: um arquivo novo + formato + testes; Opus médio (fonte nova com teste claro), contrato com o Nuvio → revisar.
 
 ## O que ficou ❓
-- **NuvioOS** e **Nuvio para Windows** tocam `ytId`? (§1). Windows só testando.
+- **NuvioOS** toca `ytId`? (§1). Nuvio para Mac/Windows: ⛔ trava (frente AX, §1); 👤 deixar como está.
 - ~~VM no Google Cloud~~ ✅ medido (§4b): responde em ritmo calmo; rajada de 6+ buscas em segundos vai para
   `/sorry` por ~2 min. Falta saber o ritmo exato que o YouTube tolera ao longo de horas.
 - **Termos:** raspar o HTML (sem chave) ou usar a YouTube Data API com chave do usuário (100 buscas/dia grátis)?
