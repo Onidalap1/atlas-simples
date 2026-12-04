@@ -109,6 +109,40 @@ Se o usuário quiser mesmo assim, o caminho menos ruim é **uso pessoal na 7100 
 
 Alternativa sem código: usar o **StreamGram** (nº 2) ou o **TeleStremio** (app local do nº 1) como addon separado no Nuvio, na máquina de casa; eles já fazem exatamente isto.
 
-## 5. Arquivos
+## 5. Depois da recomendação: respostas do usuário e caminho pelo TorBox (04/12)
+👤 Respostas: **banda** → tentar o TorBox no lugar da VM; **segurança** → só o usuário vai usar, login no site na hora com os dados da pessoa, sessão **só no link**; **conteúdo** → legendado é aceito (só registrar).
+
+✅ **O TorBox baixa do Telegram.** `GET /v1/api/webdl/hosters` (público, sem chave) lista o hoster **"Telegram"**, domínio `t.me`, `status: true`, nota "só canais e grupos públicos", 100 links/dia, até 100 GB por link. `VariadosReservaRaposa` é público.
+
+Desenho novo (o vídeo não passa pela VM):
+1. **Busca** (`/<cfg>/stream`): com a sessão do Telegram que vem no link, como no teste (§3): ~2 s, alguns KB. Devolve o stream com `url` = `/<cfg>/play/<token>`, rótulo "Legendado (Telegram)".
+2. **`/play`** (só GET): `webdl/checkcached` (hash = md5 do link) → se não estiver, `webdl/createwebdownload` com `https://t.me/<canal>/<id>` → espera ficar pronto → `webdl/requestdl` → **302 para o TorBox**, igual ao torrent. Usa a mesma chave do TorBox que já vai no link.
+3. A VM só passa JSON; a cota de 1 GB/mês deixa de importar.
+
+Login no site (como pedido): a página `/` ganha "Entrar no Telegram": a pessoa digita api_id/api_hash (ou usamos um api_id do projeto 🔶), telefone, código e 2FA **no navegador**; a VM só repassa ao Telegram durante o login (ou o login roda todo no navegador com mtcute/GramJS, que funcionam em navegador ✅ pelos READMEs) e devolve a sessão para dentro do `cfg` do link. Nada gravado na VM. Alternativa sem digitar telefone: QR (como o nº 5 da tabela).
+
+Teste real pelo TorBox: ver §5.1.
+
+### 5.1 Teste do TorBox baixando o post (conta do usuário, 1 item adicionado com OK 👤)
+Script `scripts/telegram-at/torbox-webdl.cjs`, rodado pelo usuário (chave digitada escondida no terminal dele).
+
+| Passo | Resultado medido |
+|---|---|
+| `webdl/checkcached` (md5 do link) antes | `[]` (ninguém tinha pedido) |
+| `webdl/createwebdownload` com `https://t.me/VariadosReservaRaposa/9035` | ✅ aceito (item 2550661) |
+| TorBox baixar do Telegram (230 MB) | ✅ **~51 s** (painel do TorBox: "Initially Cached 51 seconds ago", "Download Ready") |
+| `webdl/checkcached` depois | ✅ achado (nome, 241404520 bytes): o próximo pedido do mesmo link é instantâneo |
+| `webdl/requestdl` | ✅ link no CDN do TorBox (`*.tb-cdn.cx`) |
+| Range no meio | ✅ 206, `Accept-Ranges: bytes`, 0,7 s |
+| 40 MB seguidos | ✅ 2,2 s = **17,9 MB/s** (40× o Telegram direto no Mac) |
+| `ffprobe` no link do TorBox | ✅ H.264 1728×720, AAC, 23:19 |
+
+⚠️ Armadilha achada: o `webdl/mylist?id=` ficou dizendo `downloading · 0%`, com `cached`/`download_finished`/`download_present` falsos e `files` vazio, por 139 s, enquanto o painel já mostrava pronto (a 1ª execução do script esperou à toa; o erro foi do script confiar só nesses campos). Na 2ª execução, a 1ª leitura ainda veio velha e a seguinte, 6 s depois, veio `completed`. Para o `/play`: decidir por `checkcached` (respondeu certo nas duas vezes) e, se precisar esperar, reler o `mylist` em vez de confiar na 1ª resposta.
+
+⛔ Não rodou: tocar no Nuvio; login pelo site (só desenhado); busca rodando na VM (a VM teria de conectar ao Telegram com a sessão do link: ~2 s medidos no Mac).
+
+**Recomendação revista (com as respostas 👤):** **implementar**, só para o usuário, nesse desenho: busca pelo Telegram com a sessão no link + reprodução pelo TorBox (`webdl`), sem vídeo na VM. Fica: (1) `src/sources/telegram.ts` (GramJS ou mtcute, busca `<título> Ep NN` no canal; grupo/canais configuráveis no link), casando por `matchesWork` + número do episódio, rótulo "Legendado (Telegram)"; (2) `/play` com o ramo `webdl` (checkcached → create → reler mylist → requestdl → 302); (3) login do Telegram na página `/` que devolve a sessão para o `cfg`; (4) testes com Telegram e TorBox falsos (`test/fake-torbox.ts`). Riscos que ficam: a sessão no link é a conta inteira (link só com o usuário); 100 links/dia no hoster do TorBox; risco de FloodWait/ban pequeno no uso de uma pessoa (cache das buscas); aviso da fansub registrado. Modelo e esforço sugeridos: Opus 5.5 alto (`/play`/TorBox + contrato com o Nuvio).
+
+## 6. Arquivos
 - `scripts/telegram-at/comum.cjs`, `login.cjs`, `fluxo.cjs` — teste, fora do `src/`.
 - Sessão: `<repositório principal>/dados.nosync/telegram-sessao.local.json` (fora do Git e do iCloud). Para revogar: Telegram → Configurações → Dispositivos → "Atlas teste AT" → Encerrar, e apagar o arquivo.
