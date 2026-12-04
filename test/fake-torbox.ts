@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { createHash } from 'node:crypto';
 
 /** TorBox de mentira: nenhuma rede, nenhuma chave real. Guarda as chamadas para os testes olharem. */
 export const FAKE_KEY = 'chave-falsa-do-teste';
@@ -18,7 +19,23 @@ export interface FakeState {
   queueUncached?: boolean;
   /** força uma resposta de erro em qualquer rota (ex.: 429). */
   fail?: (path: string) => Response | undefined;
+  /** Frente AW: web downloads (Telegram). */
+  web?: FakeWeb;
 }
+
+/**
+ * Frente AW: webdl como medido na frente AT. `readyAfter` = quantas leituras do item ainda vêm VELHAS
+ * ("downloading", sem arquivos) depois do pedido; o `checkcached` já diz pronto `cachedAfter` leituras antes.
+ */
+export interface FakeWeb {
+  /** md5 do link -> já baixado pelo TorBox (qualquer conta). */
+  cached: Set<string>;
+  items: { id: number; hash: string; link: string; download_state: string; download_present: boolean; download_finished: boolean; files: { id: number; name: string; short_name?: string; size: number }[]; reads: number }[];
+  readyAfter?: number;
+  /** createwebdownload recusado (ex.: limite de 100/dia). */
+  refuse?: boolean;
+}
+export const newWeb = (): FakeWeb => ({ cached: new Set(), items: [] });
 
 export const newState = (): FakeState => ({ cached: new Map(), account: [] });
 export const files = (...names: string[]): FakeFile[] => names.map((name, i) => ({ name, size: 1_000_000 + i }));
@@ -63,6 +80,36 @@ export function fakeTorbox(state: FakeState) {
       if (body.operation !== 'delete' || i < 0) return Response.json({ success: false, error: 'NOT_FOUND' }, { status: 404 });
       state.account.splice(i, 1);
       return ok(null);
+    }
+    if (path.startsWith('/webdl/')) {
+      const web = state.web ??= newWeb();
+      const tick = (it: FakeWeb['items'][number]) => {
+        it.reads++;
+        if (it.download_state !== 'completed' && it.reads > (web.readyAfter ?? 0)) {
+          Object.assign(it, { download_state: 'completed', download_present: true, download_finished: true, files: [{ id: 0, name: `x/${it.hash}.mp4`, short_name: 'TALED FANSUB - Never Give Up Ep 01.mp4', size: 241_404_520 }] });
+          web.cached.add(it.hash);
+        }
+        const { reads: _r, link: _l, ...out } = it;
+        return out;
+      };
+      if (path === '/webdl/checkcached') {
+        const hashes = (url.searchParams.get('hash') ?? '').split(',');
+        return ok(hashes.filter(h => web.cached.has(h)).map(h => ({ hash: h, name: 'video.mp4', size: 241_404_520 })));
+      }
+      if (path === '/webdl/createwebdownload') {
+        if (web.refuse) return Response.json({ success: false, error: 'BAD_REQUEST', detail: 'limite diário' }, { status: 400 });
+        const link = new URLSearchParams(String(init?.body)).get('link')!;
+        const hash = createHash('md5').update(link).digest('hex');
+        const id = nextId++;
+        web.items.push({ id, hash, link, download_state: 'downloading', download_present: false, download_finished: false, files: [], reads: 0 });
+        return ok({ webdownload_id: id, hash, auth_id: 'auth-falso' });
+      }
+      if (path === '/webdl/mylist') {
+        const id = url.searchParams.get('id');
+        if (id !== null) { const it = web.items.find(t => String(t.id) === id); return it ? ok(tick(it)) : Response.json({ success: false, error: 'NOT_FOUND' }, { status: 404 }); }
+        return ok(web.items.map(it => { const { reads: _r, link: _l, ...out } = it; return out; })); // a lista inteira não avança o estado (pode vir velha)
+      }
+      if (path === '/webdl/requestdl') return ok(`https://cdn.fake.test/web/${url.searchParams.get('web_id')}/${url.searchParams.get('file_id')}`);
     }
     if (path === '/torrents/requestdl') {
       return ok(`https://store.fake.test/dl/${url.searchParams.get('torrent_id')}/${url.searchParams.get('file_id')}`);

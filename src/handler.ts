@@ -9,6 +9,10 @@ import { countsInLimit } from './play.js';
 import type { PlayClaim, Tokens } from './tokens.js';
 import type { Candidate, Query } from './types.js';
 import type { SearchResult, SourceReport } from './search.js';
+import { detectLanguage, detectResolution } from './language.js';
+import { telegramClaimHash } from './tokens.js';
+import { webHashOf } from './play.js';
+import type { TgFound } from './telegram.js';
 
 export interface TorBoxDeps {
   client: TorBox;
@@ -29,6 +33,8 @@ export interface Deps {
   onLog?: (line: string) => void;
   /** TorBox fixo (testes). Com ele, o addon resolve o episódio e entrega uma url /play. Sem isso, infoHash puro. */
   torbox?: TorBoxDeps;
+  /** Frente AW: Telegram (cifra do link, busca e login). */
+  telegram?: import('./server.js').TelegramDeps;
   /** Frente AL: contas por link (/<cfg>/…), cada pessoa com o próprio TorBox. */
   accounts?: import('./userconfig.js').Accounts;
   /** Endereço público do addon (ATLAS_PUBLIC_URL); sem ele vale o Host da requisição. */
@@ -41,6 +47,11 @@ export interface Deps {
   noticeVideo?: boolean;
   /** Espera o título PT que o TMDB ainda vai entregar (frente Q). Padrão: `ptReady` do meta.ts. */
   ptReady?: (q: Query) => Promise<void>;
+  /**
+   * Frente AW: busca no Telegram com a sessão do link (o servidor monta por pedido, já com as credenciais abertas).
+   * Só vale junto com o TorBox (o vídeo vem pelo webdl dele). Nunca lança.
+   */
+  tgFind?: (q: Query, signal: AbortSignal) => Promise<{ found: TgFound[]; error?: string; fromCache?: boolean }>;
   /** Legendas PT (/subtitles). Sem isso, a rota responde lista vazia. */
   subtitles?: (type: string, rawId: string, rawExtras?: string) => Promise<{ subtitles: { id: string; url: string; lang: string }[] }>;
 }
@@ -145,6 +156,18 @@ function completeWithPt(type: string, id: ParsedId, label: string, query: Query,
   })().catch(() => undefined);
 }
 
+/** Frente AW: vídeos do Telegram como candidatos. Sem marca de dublagem no nome = legendado (💬, nunca 🇧🇷). */
+function tgCandidates(found: TgFound[]): (Candidate & { post: string })[] {
+  return found.map(f => {
+    const lang = detectLanguage(f.name, 'internacional');
+    const resolution = detectResolution(f.name);
+    return {
+      title: f.name, hash: telegramClaimHash(f.post), magnet: '', source: 'telegram', origin: 'internacional' as const, post: f.post,
+      audioPt: lang.audioPt, subPt: !lang.audioPt, pack: false, ...(f.size ? { sizeBytes: f.size } : {}), ...(resolution ? { resolution } : {}),
+    };
+  });
+}
+
 /** id do Stremio -> lista de streams. `origin` é o endereço pelo qual o cliente chegou (para montar o /play). */
 export async function handleStream(type: string, rawId: string, deps: Deps, origin = deps.publicUrl) {
   return { streams: (await runStream(type, rawId, deps, origin)).streams };
@@ -180,27 +203,50 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
 
   const useTorbox = deps.torbox && origin;
   const searchBudget = TOTAL_MS - metaMs - MARGIN_MS - (useTorbox ? CHECK_RESERVE_MS : 0);
+  // Frente AW: Telegram em paralelo com as fontes, no mesmo prazo. Sem TorBox não há como tocar: fica de fora.
+  const tgT0 = Date.now();
+  const tgJob = useTorbox && deps.tgFind
+    ? deps.tgFind(query, AbortSignal.timeout(Math.max(1, searchBudget))).then(r => ({ ...r, ms: Date.now() - tgT0 }), (): { found: TgFound[]; error?: string; fromCache?: boolean; ms: number } => ({ found: [], error: 'ERRO', ms: Date.now() - tgT0 }))
+    : undefined;
   const result = await deps.search(query, { deadlineMs: Math.max(0, searchBudget) });
+  const tg = tgJob ? await tgJob : undefined;
   const ranked = rankAll(result.releases, query);
   const where = result.reports.map(r => `${r.id}:${r.ok ? r.count : r.error} ${r.ms}ms`).join(' ');
   const anyOk = result.reports.some(r => r.ok);
   const why = anyOk ? '' : result.busy ? ' sem resposta: LOTADO (fila de buscas cheia)' : result.complete ? ' sem resposta: todas as fontes falharam' : ' sem resposta: nenhuma fonte respondeu no prazo';
 
-  const marks: Marks = useTorbox
-    ? await cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS)), !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
-    : { marks: new Map(), ms: 0 };
+  const checkBudget = Math.max(1, Math.min(CHECK_MS, TOTAL_MS - elapsed() - MARGIN_MS));
+  const tgCands = tg ? tgCandidates(tg.found) : [];
+  const [marks, tgCached] = await Promise.all([
+    useTorbox
+      ? cacheMarks(deps.torbox!.client, ranked.slice(0, CHECK_WINDOW), query, checkBudget, !!deps.torbox!.prepare, deps.torbox!.prepareLimit, deps.torbox!.onAccount)
+      : Promise.resolve<Marks>({ marks: new Map(), ms: 0 }),
+    // SÓ LEITURA: o TorBox já baixou este post (de qualquer conta)? ⚡ na lista; senão "abrir manda baixar".
+    tgCands.length ? deps.torbox!.client.webCached(tgCands.map(c => webHashOf(c.post)), { signal: AbortSignal.timeout(checkBudget) }).catch(() => new Set<string>()) : Promise.resolve(new Set<string>()),
+  ]);
   // Frente W: marca antes do corte (⚡ não some), ⏳/⚠️ no fim, versões repetidas agrupadas. Com TorBox, só a janela
   // marcada entra (o que ficou fora dela não tem marca e subiria acima do ⏳).
-  const candidates = finalize(useTorbox ? ranked.slice(0, CHECK_WINDOW) : ranked, marks.marks);
+  // Frente AW: os do Telegram entram logo depois do último com áudio PT (acima dos legendados de torrent).
+  const window = useTorbox ? ranked.slice(0, CHECK_WINDOW) : ranked;
+  const cut = window.filter(c => c.audioPt).length;
+  const candidates = finalize([...window.slice(0, cut), ...tgCands.filter(c => c.audioPt), ...tgCands.filter(c => !c.audioPt), ...window.slice(cut)], marks.marks);
+  const tgPost = new Map(tgCands.map(c => [c.hash, c.post]));
   const cachedCount = candidates.filter(c => marks.marks.get(c.hash) === 'cached').length;
   const torboxLog = !useTorbox ? ''
     : marks.error ? ` torbox:${marks.error} ${marks.ms}ms`
     : ` torbox:⚡${cachedCount} ${marks.ms}ms`;
+  const tgLog = !tg ? '' : ` telegram:${tg.error ? `${tg.error}/` : ''}${tg.found.length}${tg.fromCache ? '(cache)' : ''} ${tg.ms}ms`;
   const log = `${query.title} ${query.season ?? ''}${query.episode !== undefined ? 'x' + query.episode : ''} -> ` +
     `${candidates.length}/${result.releases.length} ${result.complete ? 'completo' : 'parcial'}${result.fromCache ? ' (cache)' : ''} ` +
-    `[metadados:${metaMs}ms ${where}]${why}${torboxLog} total ${elapsed()}ms`;
+    `[metadados:${metaMs}ms ${where}]${why}${torboxLog}${tgLog} total ${elapsed()}ms`;
   deps.onLog?.(log);
   const streams = !useTorbox ? candidates.map(c => toStream(c)) : candidates.map(c => {
+    const post = tgPost.get(c.hash);
+    if (post) {
+      const ready = tgCached.has(webHashOf(post));
+      const claim: PlayClaim = { h: c.hash, k: query.type, t: post, ...(query.season !== undefined ? { s: query.season } : {}), ...(query.episode !== undefined ? { e: query.episode } : {}), x: true };
+      return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claim)}`, ...(ready ? { cache: 'cached' as const } : { cache: 'uncached' as const, note: '⏳ Telegram: abrir manda o TorBox baixar (~1 min)' }) });
+    }
     const cache = marks.marks.get(c.hash);
     const note = marks.notes?.get(c.hash);
     return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claimOf(c, query))}`, ...(cache ? { cache } : {}), ...(note ? { note } : {}) });

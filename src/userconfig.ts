@@ -3,19 +3,27 @@ import { TorBox, TorBoxError } from './torbox.js';
 import { createPlay, createPlayCheck, type PlayCheck, type PlayOutcome } from './play.js';
 import type { TorBoxDeps } from './handler.js';
 import type { Tokens } from './tokens.js';
+import { BLOB } from './telegram-seal.js';
 
 /**
  * Frente AL (👤 01/12): configuração DENTRO DO LINK, como Torrentio/Comet: /<cfg>/manifest.json,
  * cfg = base64url(JSON {"torbox":"<chave>"}). A página pública monta no navegador; o servidor não guarda nada.
  * O link É a chave: nunca vai para log, mensagem nem arquivo.
  */
-export interface UserConfig { torbox?: string }
+export interface UserConfig {
+  torbox?: string;
+  /** Frente AW: credenciais do Telegram CIFRADAS pelo servidor (`telegram-seal.ts`); opacas aqui. */
+  tg?: string;
+}
 
-const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,1024}$/;
+// Frente AW: o Telegram cifrado deixa o link maior (~1 KB).
+const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,3000}$/;
 const KEY = /^[A-Za-z0-9-]{8,128}$/;
 
+/** Forma canônica: chaves sempre nesta ordem (torbox, tg). A página monta igual. */
 export function encodeConfig(c: UserConfig): string {
-  return Buffer.from(JSON.stringify(c.torbox ? { torbox: c.torbox } : {}), 'utf8').toString('base64url');
+  const o: UserConfig = { ...(c.torbox ? { torbox: c.torbox } : {}), ...(c.tg ? { tg: c.tg } : {}) };
+  return Buffer.from(JSON.stringify(o), 'utf8').toString('base64url');
 }
 
 /** Segmento do caminho → config; `undefined` se não for config válida e canônica (mesma config = um só link). */
@@ -24,9 +32,11 @@ export function parseConfig(segment: string): UserConfig | undefined {
   let o: unknown;
   try { o = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8')); } catch { return undefined; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
-  const t = Object.prototype.hasOwnProperty.call(o, 'torbox') ? (o as Record<string, unknown>).torbox : undefined;
+  const own = (k: string) => Object.prototype.hasOwnProperty.call(o, k) ? (o as Record<string, unknown>)[k] : undefined;
+  const t = own('torbox'), g = own('tg');
   if (t !== undefined && (typeof t !== 'string' || !KEY.test(t))) return undefined;
-  const c: UserConfig = typeof t === 'string' ? { torbox: t } : {};
+  if (g !== undefined && (typeof g !== 'string' || !BLOB.test(g))) return undefined;
+  const c: UserConfig = { ...(typeof t === 'string' ? { torbox: t } : {}), ...(typeof g === 'string' ? { tg: g } : {}) };
   return encodeConfig(c) === segment ? c : undefined;
 }
 
@@ -45,6 +55,8 @@ interface Options {
   /** Chave recusada pelo TorBox fica lembrada (só o resumo) e nem é tentada (padrão 6 h). */
   deniedMs?: number;
   now?: () => number;
+  /** Frente AW: ajustes do /play (testes encurtam a espera do webdl). */
+  play?: { webWaitMs?: number; webPollMs?: number; sleep?: (ms: number) => Promise<void> };
 }
 
 /**
@@ -99,7 +111,7 @@ export function createAccounts(o: Options): Accounts {
       const torbox: TorBoxDeps = { client, tokens: o.tokens };
       const acc: Account = {
         torbox,
-        play: createPlay({ torbox: client, tokens: o.tokens, ...(o.onLog ? { onLog: o.onLog } : {}) }),
+        play: createPlay({ torbox: client, tokens: o.tokens, ...(o.onLog ? { onLog: o.onLog } : {}), ...(o.play ?? {}) }),
         check: createPlayCheck({ torbox: client, tokens: o.tokens }),
       };
       live.set(id, acc);

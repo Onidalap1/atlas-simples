@@ -26,7 +26,10 @@ describe('vitrine pública em /', () => {
     expect(html).not.toContain('Simples');
     expect(html).not.toContain(KEY);
     expect(html).not.toMatch(/href="(stremio|https?):\/\/[^"]*manifest/); // frente AL: o link só é montado no navegador
-    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/); // frente AL: há script (monta o link), mas não fala com nada
+    expect(html).not.toMatch(/XMLHttpRequest|sendBeacon/); // frente AL: há script (monta o link)
+    // Frente AW: um único fetch, relativo, só para o login do Telegram.
+    expect(html.match(/fetch\(/g)).toHaveLength(1);
+    expect(html).toContain("fetch('/telegram/login'");
   });
   it('só GET/HEAD; o resto continua atrás da chave', async () => {
     const base = await boot(KEY);

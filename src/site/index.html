@@ -34,6 +34,14 @@
   .sec{background:#232536;color:var(--fg);border:1px solid var(--line)}
   #msg{margin-top:10px;font-size:13px;color:var(--mut);min-height:1em}
   .note{margin-top:12px;font-size:12.5px;color:var(--mut)}
+  details{margin:-8px 0 22px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 20px}
+  summary{cursor:pointer;font-weight:600;font-size:15px}
+  details label{margin-top:14px}
+  textarea{width:100%;min-height:64px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e0f14;color:var(--fg);font:inherit;font-size:14px;resize:vertical}
+  .row{display:flex;gap:8px}
+  .row input{flex:1 1 0;min-width:0}
+  #tgqr{display:block;width:220px;max-width:100%;margin:14px auto 0;background:#fff;border-radius:12px;padding:8px}
+  [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -51,6 +59,32 @@
     <p id="msg" role="status"></p>
     <p class="note">A chave fica <b>só dentro do seu link</b>: este site não a guarda. Quem tiver o seu link usa o seu TorBox, então não o compartilhe. Sem chave, o addon entrega torrent puro.</p>
   </form>
+  <details id="tg">
+    <summary>Telegram <span class="note">(opcional · vídeos legendados de canais públicos, pelo TorBox)</span></summary>
+    <label for="tgid">api_id e api_hash <span>(my.telegram.org → API development tools)</span></label>
+    <div class="row">
+      <input id="tgid" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="api_id">
+      <input id="tghash" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="api_hash">
+    </div>
+    <label for="tgch">Canais públicos <span>(um por linha)</span></label>
+    <textarea id="tgch" spellcheck="false" autocapitalize="off">VariadosReservaRaposa</textarea>
+    <label for="tgphone">Telefone <span>(só para entrar por telefone; com DDI, ex.: +55…)</span></label>
+    <input id="tgphone" type="tel" autocomplete="off" placeholder="+55…">
+    <div class="btns">
+      <button id="tgbyphone" class="sec" type="button">Entrar por telefone</button>
+      <button id="tgbyqr" class="sec" type="button">Entrar por QR</button>
+    </div>
+    <img id="tgqr" alt="QR para entrar no Telegram" hidden>
+    <div id="tgask" hidden>
+      <label id="tgasklabel" for="tgval">Código</label>
+      <div class="row">
+        <input id="tgval" autocomplete="one-time-code" spellcheck="false" autocapitalize="off">
+        <button id="tgsend" class="pri" type="button" style="flex:0 0 auto;padding:11px 16px;border-radius:10px;border:0;font-weight:600">Enviar</button>
+      </div>
+    </div>
+    <p id="tgmsg" role="status" class="note"></p>
+    <p class="note">A sessão do Telegram vai <b>cifrada dentro do seu link</b> (só este servidor abre) e não fica guardada aqui. Ela dá acesso à sua conta: não compartilhe o link. Para desligar: Telegram → Configurações → Dispositivos → <b>Atlas (addon)</b> → Encerrar.</p>
+  </details>
   <ol>
     <li>Cole a chave do TorBox e toque em <b>Instalar no Stremio</b>, ou <b>Copiar link</b>.</li>
     <li>No <b>Nuvio</b>: <b>Addons</b> → <b>Instalar addon</b> → cole o link.</li>
@@ -59,21 +93,85 @@
   <small>Atlas · episódio certo, português primeiro.</small>
 <script>
 (function () {
-  var tb = document.getElementById('tb'), msg = document.getElementById('msg');
-  // Mesma codificação do servidor (src/userconfig.ts): base64url do JSON {"torbox":"…"}. Nada sai desta página.
+  var $ = function (id) { return document.getElementById(id); };
+  var tb = $('tb'), msg = $('msg'), tgBlob = '';
+  // Mesma codificação do servidor (src/userconfig.ts): base64url do JSON {"torbox":"…","tg":"…"}, nesta ordem.
+  // A chave do TorBox não sai desta página; o "tg" já veio cifrado do servidor no login do Telegram.
   function link() {
     var k = tb.value.trim();
     if (k && !/^[A-Za-z0-9-]{8,128}$/.test(k)) { msg.textContent = 'Essa chave não parece uma chave do TorBox.'; return null; }
-    var cfg = k ? btoa(JSON.stringify({ torbox: k })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '/' : '';
+    if (tgBlob && !k) { msg.textContent = 'O Telegram precisa da chave do TorBox (o vídeo vem por ele).'; return null; }
+    var o = {}; if (k) o.torbox = k; if (tgBlob) o.tg = tgBlob;
+    var cfg = k ? btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '/' : '';
     return location.origin + '/' + cfg + 'manifest.json';
   }
-  document.getElementById('stremio').addEventListener('click', function (e) {
+
+  // ---- Telegram (frente AW): o servidor só repassa o login e devolve a sessão cifrada ----
+  var tgmsg = $('tgmsg'), qr = $('tgqr'), ask = $('tgask'), val = $('tgval'), loginId = '', timer = 0, asking = '';
+  var ERROS = {
+    DADOS_INVALIDOS: 'Confira o api_id (número) e o api_hash (32 letras/números).', CANAIS_INVALIDOS: 'Confira os canais (nomes públicos, até 8).',
+    PHONE_NUMBER_INVALID: 'Telefone inválido: use o DDI, ex.: +55 11 9…', PHONE_CODE_INVALID: 'Código errado. Tente de novo.',
+    PHONE_CODE_EXPIRED: 'O código venceu. Comece de novo.', PASSWORD_HASH_INVALID: 'Senha de 2 etapas errada. Tente de novo.',
+    API_ID_INVALID: 'O Telegram recusou o api_id/api_hash.', FLOOD_WAIT: 'O Telegram pediu para esperar. Tente mais tarde.',
+    SEM_CONTA: 'Esse telefone não tem conta no Telegram.', LIMITE: 'Muitas tentativas. Espere alguns minutos.',
+    TEMPO_ESGOTADO: 'O login expirou (5 min). Comece de novo.', AUTH_TOKEN_EXPIRED: 'O QR venceu. Comece de novo.'
+  };
+  function say(t) { tgmsg.textContent = t; }
+  function post(path, body) {
+    return fetch('/telegram/login' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { return r.json(); });
+  }
+  function stop() { clearTimeout(timer); loginId = ''; asking = ''; ask.hidden = true; qr.hidden = true; }
+  function show(st) {
+    if (!st || !st.step) return;
+    if (st.step === 'done' && st.tg) {
+      tgBlob = st.tg; stop();
+      $('tghash').value = ''; $('tgphone').value = ''; val.value = '';
+      say('Telegram conectado ✓. Agora use Instalar no Stremio ou Copiar link (com a chave do TorBox).');
+      return;
+    }
+    if (st.step === 'error') { stop(); say(ERROS[st.error] || 'Não deu certo (' + (st.error || 'erro') + '). Tente de novo.'); return; }
+    qr.hidden = st.step !== 'qr' || !st.qrSvg;
+    if (st.step === 'qr' && st.qrSvg) { qr.src = st.qrSvg; say('No celular: Telegram → Configurações → Dispositivos → Conectar dispositivo, e aponte para o QR.'); }
+    if (st.step === 'code' || st.step === 'password') {
+      if (asking !== st.step) { val.value = ''; asking = st.step; }
+      ask.hidden = false;
+      $('tgasklabel').textContent = st.step === 'code' ? 'Código que o Telegram mandou' : 'Senha de 2 etapas' + (st.hint ? ' (dica: ' + st.hint + ')' : '');
+      val.type = st.step === 'password' ? 'password' : 'text';
+      say(st.error ? (ERROS[st.error] || st.error) : st.step === 'code' ? 'Digite o código que chegou no seu Telegram.' : 'Sua conta tem senha de 2 etapas.');
+    } else { ask.hidden = true; if (st.step === 'starting') say('Conectando ao Telegram…'); }
+  }
+  function poll() {
+    if (!loginId) return;
+    post('/status', { id: loginId }).then(function (st) { show(st); if (loginId) timer = setTimeout(poll, 1500); }, function () { if (loginId) timer = setTimeout(poll, 3000); });
+  }
+  function start(method) {
+    stop(); tgBlob = '';
+    var body = { method: method, apiId: $('tgid').value.trim(), apiHash: $('tghash').value.trim(), phone: $('tgphone').value.trim(),
+      channels: $('tgch').value.split(/[\s,]+/).filter(Boolean) };
+    say('Conectando ao Telegram…');
+    post('', body).then(function (r) {
+      if (r.error) { say(ERROS[r.error] || 'Não deu certo (' + r.error + ').'); return; }
+      loginId = r.id; poll();
+    }, function () { say('Não consegui falar com o servidor.'); });
+  }
+  $('tgbyphone').addEventListener('click', function () { start('phone'); });
+  $('tgbyqr').addEventListener('click', function () { start('qr'); });
+  function send() {
+    if (!loginId || !asking || !val.value) return;
+    var b = { id: loginId }; b[asking === 'code' ? 'code' : 'password'] = val.value;
+    val.value = ''; ask.hidden = true; asking = ''; say('Conferindo…');
+    post('/input', b).then(show, function () { say('Não consegui falar com o servidor.'); });
+  }
+  $('tgsend').addEventListener('click', send);
+  val.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+  $('stremio').addEventListener('click', function (e) {
     e.preventDefault();
     var u = link(); if (!u) return;
     tb.value = '';
     location.href = u.replace(/^https?:\/\//, 'stremio://');
   });
-  document.getElementById('copy').addEventListener('click', function () {
+  $('copy').addEventListener('click', function () {
     var u = link(); if (!u) return;
     tb.value = '';
     var ok = function () { msg.textContent = 'Link copiado. Cole no Nuvio em Addons → Instalar addon.'; };

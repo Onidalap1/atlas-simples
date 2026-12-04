@@ -62,6 +62,24 @@ export function findInAccount(list: AccountTorrent[], hash: string): AccountTorr
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 const HASH = /^[a-f0-9]{40}$/;
+const MD5 = /^[a-f0-9]{32}$/;
+
+/** Web download da conta (frente AW). `ready` = há arquivo e o TorBox diz que terminou/está presente. */
+export interface WebItem { id: number; hash: string; ready: boolean; files: AccountFile[]; state?: string; /** link pedido, se o TorBox informar */ url?: string }
+
+function toWebItem(raw: unknown): WebItem | undefined {
+  if (!obj(raw) || !Number.isSafeInteger(raw.id)) return undefined;
+  const t: Obj = typeof raw.hash === 'string' ? raw : { ...raw, hash: '' };
+  const files = (Array.isArray(t.files) ? t.files : []).filter(obj).flatMap(f =>
+    Number.isSafeInteger(f.id) && Number(f.id) >= 0
+      ? [{ id: f.id as number, name: String(f.short_name ?? f.name ?? ''), ...(typeof f.size === 'number' ? { size: f.size } : {}) }]
+      : []);
+  const state = typeof t.download_state === 'string' && /^[A-Za-z0-9 ()_.-]{1,40}$/.test(t.download_state) ? t.download_state : undefined;
+  // Visto na conta real (frente AT): leitura velha diz "downloading 0%" com tudo falso e `files` vazio. Sem arquivo, nunca pronto.
+  const done = t.download_present === true || t.download_finished === true || t.cached === true || /complet|cached|upload/i.test(state ?? '');
+  const url = [t.original_url, t.url, t.link].find((u): u is string => typeof u === 'string' && /^https:\/\/t\.me\//.test(u));
+  return { id: t.id as number, hash: String(t.hash).toLowerCase(), ready: done && files.length > 0, files, ...(state ? { state } : {}), ...(url ? { url } : {}) };
+}
 
 /** Retry-After em segundos ou data HTTP; inválido ou zero vira 30 s. */
 function pauseMs(header: string | null, now: number): number {
@@ -178,6 +196,58 @@ export class TorBox {
       if (error instanceof TorBoxError && error.status === 409) throw new TorBoxError('Fora do cache do TorBox.', 'not-cached', 409);
       throw error;
     }
+  }
+
+  // ---- Web downloads (frente AW: posts públicos do Telegram, hoster "Telegram" do TorBox) ----
+  // Medido na frente AT (04/12): o `hash` de um web download é o md5 do link; `checkcached` acha o que o TorBox já
+  // baixou (de qualquer conta) e responde certo; o `mylist?id=` pode vir VELHO logo depois ("downloading 0%").
+
+  /**
+   * SÓ LEITURA: quais links (md5) o TorBox já tem prontos. Um pedido por hash (são poucos): a resposta medida na
+   * frente AT trouxe nome e tamanho, sem garantia do campo `hash`; com um hash só, lista não vazia = achado.
+   */
+  async webCached(hashes: string[], opts: { signal?: AbortSignal } = {}): Promise<Set<string>> {
+    const unique = [...new Set(hashes.map(h => h.toLowerCase()).filter(h => MD5.test(h)))].slice(0, 8);
+    const out = new Set<string>();
+    await Promise.all(unique.map(async hash => {
+      const q = new URLSearchParams({ hash, format: 'list' });
+      const data = await this.request(`/webdl/checkcached?${q}`, opts.signal ? { signal: opts.signal } : {});
+      const items = Array.isArray(data) ? data : obj(data) ? Object.values(data) : [];
+      if (items.some(v => obj(v) && (typeof v.hash !== 'string' || v.hash.toLowerCase() === hash))) out.add(hash);
+    }));
+    return out;
+  }
+
+  /** SÓ LEITURA: os web downloads da conta. */
+  async webAccount(opts: { signal?: AbortSignal } = {}): Promise<WebItem[]> {
+    const data = await this.request('/webdl/mylist?bypass_cache=true', opts.signal ? { signal: opts.signal } : {});
+    if (!Array.isArray(data)) throw new TorBoxError('Resposta do TorBox ilegível.', 'invalid-response');
+    return data.flatMap(t => toWebItem(t) ?? []);
+  }
+
+  /** SÓ LEITURA: um web download pelo id. Não achou = undefined. */
+  async webItem(id: number): Promise<WebItem | undefined> {
+    try {
+      return toWebItem(await this.request(`/webdl/mylist?id=${id}&bypass_cache=true`));
+    } catch (error) {
+      if (error instanceof TorBoxError && error.reason === 'operation-rejected') return undefined;
+      throw error;
+    }
+  }
+
+  /** ESCREVE na conta: pede ao TorBox que baixe o link (gasta 1 dos 100 links/dia do hoster). Devolve o id. */
+  async webAdd(link: string): Promise<{ id?: number }> {
+    const data = await this.request('/webdl/createwebdownload', { method: 'POST', body: new URLSearchParams({ link }) });
+    const id = obj(data) ? (data.webdownload_id ?? data.id) : undefined;
+    return Number.isSafeInteger(id) && Number(id) > 0 ? { id: id as number } : {};
+  }
+
+  /** Link http do arquivo de um web download. */
+  async webLink(webId: number, fileId: number): Promise<string> {
+    const q = new URLSearchParams({ token: this.key, web_id: String(webId), file_id: String(fileId), redirect: 'false' });
+    const url = await this.request(`/webdl/requestdl?${q}`);
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) throw new TorBoxError('O TorBox não devolveu um link válido.', 'invalid-response');
+    return url;
   }
 
   /** Link http do arquivo (vale por algumas horas). */

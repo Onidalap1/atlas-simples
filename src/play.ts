@@ -1,6 +1,7 @@
 import { pickFile, type Want } from './episode-file.js';
-import { TorBox, TorBoxError, findInAccount, type AccountFile, type AccountTorrent, type CachedEntry } from './torbox.js';
-import type { PlayClaim, Tokens } from './tokens.js';
+import { createHash } from 'node:crypto';
+import { TorBox, TorBoxError, findInAccount, type AccountFile, type AccountTorrent, type CachedEntry, type WebItem } from './torbox.js';
+import { telegramLink, type PlayClaim, type Tokens } from './tokens.js';
 
 export interface PlayRedirect { status: 302; location: string }
 /** Vídeos curtos de aviso em `avisos/` (12 s: o Nuvio não salva progresso de vídeo de até 2 min). */
@@ -22,6 +23,21 @@ interface Options {
   onAccount?: (account: AccountTorrent[]) => void;
   onLog?: (line: string) => void;
   now?: () => number;
+  /** Frente AW: quanto o GET espera o TorBox baixar do Telegram antes de responder 503 (padrão 25 s). */
+  webWaitMs?: number;
+  /** Intervalo entre releituras do web download (padrão 3 s). Testes passam 0. */
+  webPollMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** Frente AW: TorBox recusou o pedido (limite de 100 links/dia do hoster, 👤 sem contador próprio): para de pedir por 1 h. */
+const WEB_REFUSED_MS = 3600_000;
+const VIDEO = /\.(mp4|mkv|m4v|mov|webm|avi|ts)$/i;
+export const webHashOf = (post: string) => createHash('md5').update(telegramLink(post)).digest('hex');
+/** O vídeo do post: o maior arquivo de vídeo (um post do Telegram tem um arquivo só). */
+export function webVideo(files: AccountFile[]): AccountFile | undefined {
+  const videos = files.filter(f => VIDEO.test(f.name));
+  return (videos.length ? videos : files).reduce<AccountFile | undefined>((a, f) => (!a || (f.size ?? 0) > (a.size ?? 0) ? f : a), undefined);
 }
 
 const LINK_TTL_MS = 5 * 60_000;
@@ -94,8 +110,59 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
   const running = new Map<string, Promise<PlayOutcome>>();
   const asked = new Map<string, number>();
   const limit = Math.max(1, o.prepareLimit ?? 2);
+  const webAsked = new Map<string, { id?: number; at: number }>();
+  let webRefusedUntil = 0;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
+
+  /**
+   * Frente AW: post do Telegram pelo TorBox (webdl). Na conta e pronto → link. Senão pede UM download (lembrado 6 h)
+   * e espera até `webWaitMs` relendo o item (o `mylist` vem velho; o `checkcached` diz quando já terminou).
+   */
+  async function resolveWeb(c: PlayClaim): Promise<PlayOutcome> {
+    const post = c.t!;
+    const md5 = webHashOf(post);
+    const deadline = now() + (o.webWaitMs ?? 25_000);
+    const pollMs = o.webPollMs ?? 3000;
+    const link = telegramLink(post);
+    const find = async () => (await o.torbox.webAccount()).find(w => w.hash === md5 || w.url === link);
+    let item: WebItem | undefined = await find();
+    const asked = webAsked.get(md5);
+    if (!item && asked?.id !== undefined && now() - asked.at < ASKED_TTL_MS) item = await o.torbox.webItem(asked.id);
+    if (!item) {
+      if (webRefusedUntil > now()) { log(c, 'telegram: recusado antes, sem pedir'); return webRefused(); }
+      let added: { id?: number };
+      try { added = await o.torbox.webAdd(link); }
+      catch (error) {
+        if (error instanceof TorBoxError && error.reason === 'operation-rejected') { webRefusedUntil = now() + WEB_REFUSED_MS; log(c, 'telegram: TorBox recusou o pedido'); return webRefused(); }
+        throw error;
+      }
+      if (webAsked.size >= 500) webAsked.delete(webAsked.keys().next().value!);
+      webAsked.set(md5, { ...(added.id !== undefined ? { id: added.id } : {}), at: now() });
+      log(c, 'telegram: pedido ao TorBox');
+      item = added.id !== undefined ? await o.torbox.webItem(added.id) : await find();
+    }
+    while (!item?.ready && now() < deadline) {
+      if (item?.state && /error|fail/i.test(item.state)) { log(c, `telegram: erro no TorBox (${item.state})`); return fail(502, 'O TorBox não conseguiu baixar este vídeo do Telegram. Escolha outra fonte.'); }
+      // O checkcached responde certo; o item pode vir velho por alguns segundos: relê logo quando o cache já tem.
+      const cached = (await o.torbox.webCached([md5])).has(md5);
+      await sleep(cached ? Math.min(pollMs, 1000) : pollMs);
+      const id = item?.id ?? webAsked.get(md5)?.id;
+      item = (id !== undefined ? await o.torbox.webItem(id) : undefined) ?? await find();
+    }
+    if (!item?.ready) {
+      log(c, `telegram: baixando (estado=${item?.state ?? '?'})`);
+      return fail(503, '⏳ O TorBox está baixando este vídeo do Telegram (cerca de 1 min). Volte e abra de novo.', 60, 'baixando');
+    }
+    const file = webVideo(item.files);
+    if (!file) { log(c, 'telegram: sem arquivo'); return fail(404, 'O TorBox baixou o post, mas não achei o vídeo nele.'); }
+    const location = await o.torbox.webLink(item.id, file.id);
+    log(c, 'telegram: ok');
+    return { status: 302, location };
+  }
+  const webRefused = () => fail(503, 'O TorBox recusou baixar do Telegram agora (pode ser o limite de 100 links por dia). Tente mais tarde.', 3600);
 
   async function resolve(c: PlayClaim): Promise<PlayOutcome> {
+    if (c.t) return resolveWeb(c);
     const want = wantOf(c);
     const episodeName = c.e !== undefined ? `${c.s !== undefined ? 'S' + String(c.s).padStart(2, '0') : ''}E${String(c.e).padStart(2, '0')}` : 'filme';
     const missing = fail(404, `O episódio ${episodeName} não está neste pacote do TorBox. Escolha outra fonte.`, undefined, 'sem-episodio');
@@ -150,7 +217,7 @@ export function createPlay(o: Options): (token: string) => Promise<PlayOutcome> 
   }
 
   function log(c: PlayClaim, what: string) {
-    o.onLog?.(`play ${c.h.slice(0, 8)} ${c.k}${c.e !== undefined ? ` ${c.s ?? ''}x${c.e}` : ''} -> ${what}`);
+    o.onLog?.(`play ${c.t ? 'tg:' : ''}${c.h.slice(0, 8)} ${c.k}${c.e !== undefined ? ` ${c.s ?? ''}x${c.e}` : ''} -> ${what}`);
   }
 
   function describe(error: unknown, c: PlayClaim): PlayFailure {
@@ -233,6 +300,20 @@ export function createPlayCheck(o: Pick<Options, 'torbox' | 'tokens' | 'prepare'
       claim: { hash: c.h, type: c.k, ...(c.s !== undefined ? { season: c.s } : {}), ...(c.e !== undefined ? { episode: c.e } : {}), exactRelease: !!c.x },
     };
     const one = (f: { name: string; size?: number }) => ({ name: f.name, ...(f.size !== undefined ? { size: f.size } : {}) });
+    if (c.t) {
+      // Frente AW: só leitura (mylist + checkcached do webdl); nunca pede download nem link.
+      try {
+        const md5 = webHashOf(c.t);
+        const item = (await o.torbox.webAccount()).find(w => w.hash === md5 || w.url === telegramLink(c.t!));
+        if (item?.ready) { const f = webVideo(item.files); return { ...out, account: 'ready', ...(f ? { file: one(f) } : {}), wouldStatus: f ? 302 : 404, says: 'Telegram: já na conta do TorBox; o GET tocaria (302).' }; }
+        if (item) return { ...out, account: 'preparing', wouldStatus: 503, says: 'Telegram: na conta, o TorBox ainda está baixando.' };
+        const cached = (await o.torbox.webCached([md5])).has(md5);
+        return { ...out, account: 'absent', cached, wouldStatus: 302, says: `Telegram: fora da conta${cached ? ' (em cache no TorBox)' : ''}; o GET pediria o download (gasta 1 dos 100/dia) e esperaria até ~25 s.` };
+      } catch (error) {
+        const reason = error instanceof TorBoxError ? error.reason : 'erro-interno';
+        return { ...out, error: reason, says: `O TorBox falhou na checagem (${reason}).` };
+      }
+    }
     const fileOf = (f?: { name: string; size?: number }) => (f ? { file: one(f) } : {});
     const filesOf = (fs: { name: string; size?: number }[]) => ({ files: fs.slice(0, 300).map(one) });
     try {

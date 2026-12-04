@@ -16,6 +16,11 @@ import { createSubtitles } from './subtitles.js';
 
 import { serverConfig } from './config.js';
 import { installLogScrub } from './scrub.js';
+import { createSeal } from './telegram-seal.js';
+import { createTelegram } from './telegram.js';
+import { createTelegramLogin } from './telegram-login.js';
+import { gramjsConnect, gramjsLogin } from './telegram-gramjs.js';
+import QRCode from 'qrcode';
 
 installLogScrub(); // frente AO: cinto de segurança, todo log passa pelo filtro de chaves/links
 
@@ -28,7 +33,16 @@ const search = createSearch({ sources });
 // Frente AL (👤 01/12): cada pessoa põe a PRÓPRIA chave do TorBox no link (/<cfg>/manifest.json, montado na página /).
 // A VM não guarda chave do TorBox; ATLAS_PREPARE, registro e limpeza ficam desligados nesse modo.
 if (process.env.TORBOX_API_KEY) console.log('Aviso: TORBOX_API_KEY no ambiente é ignorada (frente AL: a chave vem do link de cada pessoa). Tire-a do ambiente.');
-const accounts = createAccounts({ tokens: createTokens(config.tokenSecret ?? loadSecret(config.secretFile)), onLog: line => log(line) });
+const secret = config.tokenSecret ?? loadSecret(config.secretFile);
+const accounts = createAccounts({ tokens: createTokens(secret), onLog: line => log(line) });
+// Frente AW (👤 04/12): Telegram pela sessão de cada link, cifrada com chave derivada do mesmo segredo. A VM não grava nada.
+const seal = createSeal(secret);
+const telegram = {
+  seal,
+  search: createTelegram({ connect: gramjsConnect, onLog: line => log(line) }),
+  login: createTelegramLogin({ connect: gramjsLogin, seal, onLog: line => log(line) }),
+  qrSvg: (text: string) => QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }),
+};
 // Chave do TMDB (opcional): só para o título pt-BR. Também só daqui, do ambiente; nunca impressa nem gravada.
 const tmdbKey = process.env.TMDB_API_KEY?.trim();
 if (tmdbKey) setTmdb({ key: tmdbKey });
@@ -40,7 +54,7 @@ function log(line: string) { console.log(new Date().toISOString().slice(11, 19),
 setSourceLog(log); // avisa quando o DNS de uma fonte foi recuperado por DNS sobre HTTPS
 setMetaLog(log); // idem para os metadados (Cinemeta, Kitsu e TMDB)
 
-createApp({ search, accounts, ...(accessKey ? { accessKey } : {}), ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(publicUrl ? { publicUrl } : {}), onLog: log })
+createApp({ search, accounts, telegram, ...(accessKey ? { accessKey } : {}), ...(process.env.ATLAS_AVISO_VIDEO === "1" ? { noticeVideo: true } : {}), ...(process.env.ATLAS_LABEL?.trim() ? { label: process.env.ATLAS_LABEL.trim() } : {}), subtitles: createSubtitles({ onLog: log }), ...(publicUrl ? { publicUrl } : {}), onLog: log })
   .listen({ port, ...(config.host ? { host: config.host } : {}) }, () => {
     console.log(`Atlas Simples na porta ${port}${config.host ? ` (só ${config.host})` : ''}: http://127.0.0.1:${port}/ (página para montar o link de cada pessoa)`);
     console.log('Modo TorBox: pela chave de cada link (só o que já está em cache); link sem chave = torrent puro');

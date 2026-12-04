@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -18,7 +18,17 @@ export interface PlayClaim {
   y?: number;
   /** anime pedido pelo IMDb: número absoluto do Kitsu ("033.mp4") */
   a?: number;
+  /**
+   * Frente AW: post público do Telegram ("canal/id"), baixado pelo TorBox (webdl). Aí `h` = sha1 do link
+   * (`telegramClaimHash`), só para identificar o pedido; o /play segue o ramo webdl.
+   */
+  t?: string;
 }
+
+/** Post do Telegram no token: canal público (5–32) / id da mensagem. */
+export const TG_POST = /^[A-Za-z][A-Za-z0-9_]{3,31}\/[1-9]\d{0,11}$/;
+export const telegramLink = (post: string) => `https://t.me/${post}`;
+export const telegramClaimHash = (post: string) => createHash('sha1').update(telegramLink(post)).digest('hex');
 export type Verified = { ok: true; claim: PlayClaim } | { ok: false; reason: 'invalid' | 'expired' };
 export interface Tokens { sign(claim: PlayClaim): string; verify(token: string): Verified }
 
@@ -45,8 +55,9 @@ export function createTokens(secret: string, opts: { ttlMs?: number; now?: () =>
       try { c = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch { return { ok: false, reason: 'invalid' }; }
       if (typeof c.h !== 'string' || !/^[a-f0-9]{40}$/.test(c.h) || !['movie', 'series', 'anime'].includes(String(c.k))
         || !int(c.s, 9999) || !int(c.e, 9999) || !int(c.y, 9999) || !int(c.a, 99999) || typeof c.exp !== 'number') return { ok: false, reason: 'invalid' };
+      if (c.t !== undefined && (typeof c.t !== 'string' || !TG_POST.test(c.t) || telegramClaimHash(c.t) !== c.h)) return { ok: false, reason: 'invalid' };
       if (now() > c.exp) return { ok: false, reason: 'expired' };
-      return { ok: true, claim: { h: c.h, k: c.k as PlayClaim['k'], ...(c.s !== undefined ? { s: c.s as number } : {}), ...(c.e !== undefined ? { e: c.e as number } : {}), ...(c.x ? { x: true } : {}), ...(c.y !== undefined ? { y: c.y as number } : {}), ...(c.a !== undefined ? { a: c.a as number } : {}) } };
+      return { ok: true, claim: { h: c.h, k: c.k as PlayClaim['k'], ...(c.s !== undefined ? { s: c.s as number } : {}), ...(c.e !== undefined ? { e: c.e as number } : {}), ...(c.x ? { x: true } : {}), ...(c.y !== undefined ? { y: c.y as number } : {}), ...(c.a !== undefined ? { a: c.a as number } : {}), ...(c.t !== undefined ? { t: c.t as string } : {}) } };
     },
   };
 }

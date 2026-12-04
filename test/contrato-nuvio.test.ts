@@ -72,6 +72,17 @@ describe('contrato — modo TorBox (com TORBOX_API_KEY)', () => {
   it('a chave nunca aparece no stream', () => {
     expect(JSON.stringify(s())).not.toMatch(/api[_-]?key|token=|Bearer/i);
   });
+
+  it('frente AW: vídeo do Telegram é url do addon como os outros; legendado (💬), nunca 🇧🇷 sem marca', () => {
+    const tg: Candidate = { title: 'TALED FANSUB - Never Give Up Ep 01.mp4', hash: 'b'.repeat(40), magnet: '', source: 'telegram', audioPt: false, subPt: true, pack: false };
+    const t = toStream(tg, { url }) as Record<string, any>;
+    expect(t.url).toBe(url);
+    for (const campo of ['infoHash', 'sources', 'fileIdx', 'externalUrl']) expect(t[campo]).toBeUndefined();
+    expect(t.behaviorHints?.filename).toBeUndefined();
+    expect(t.title).toContain('💬 Legendado (Telegram)');
+    expect(t.title).not.toContain('🇧🇷');
+    expect(t.behaviorHints.bingeGroup).toContain('leg');
+  });
 });
 
 describe('contrato por HTTP, debaixo da chave de acesso', () => {
