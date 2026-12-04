@@ -151,6 +151,60 @@ queimada na imagem; o título diz).
   "legenda PT" por faixa precisa de teste antes de prometer.
 - Tradução automática (`translationLanguages`) nunca conta como legenda PT.
 
+## 3b. Legenda PT por IA (👤 04/12, pedido pela mestre: "aprender com os addons que já fazem")
+
+Duas opções para dar legenda PT ao vídeo do YouTube que só tem faixa EN: (A) tradução automática do próprio YouTube
+(`tlang=pt`), (B) traduzir com IA uma legenda EN, guardar e servir pela rota `/subtitles`. Rótulo sempre
+"(tradução automática)" ou "(IA)".
+
+**Medido aqui (04/12, Mac):**
+- ✅ **As duas esbarram na mesma parede: o servidor não consegue a legenda do YouTube.** A URL da faixa
+  (`captionTracks[].baseUrl`, já assinada) devolveu **200 com 0 bytes** para `en` (`fmt=vtt`) e **429** para
+  `tlang=pt`, em 2 vídeos (Never Give Up EP01 e Fairy and Devil EP01). 🔶 Desde 2025 o YouTube exige um token de
+  origem (`pot`) que o app oficial gera; sem ele a legenda vem vazia. Gerar esse token é contornar proteção: fora.
+  Logo **(A) não dá pelo addon**; só o app do YouTube mostra a tradução automática (quem abre pelo `externalUrl`).
+- ✅ **A fonte que os addons de IA usam (OpenSubtitles) não tem Never Give Up em inglês:** `tt26743807:1:1` só
+  tcheco, `1:20` tcheco e malaio. Fairy and Devil ep. 1 tem 2 `eng` e 2 `por`; Go Ahead ep. 1 tem `eng` e `pob`
+  (esses dois já têm PT humano, IA nem precisa).
+- 🔶 Mesmo com EN do OpenSubtitles, o **tempo** pode não bater com o vídeo do YouTube (o upload do canal pode ter
+  abertura/corte diferente do release da legenda). ❓ só testando.
+
+**Addons que já traduzem legenda por IA** (páginas lidas em 04/12; datas de commit não visíveis):
+
+| Addon | IA | Chave, de quem | Custo | Cache | Entrega |
+|---|---|---|---|---|---|
+| [StremioSubMaker](https://github.com/xtremexq/StremioSubMaker) (Node, AGPL-3.0, ~756 commits) | Gemini padrão (sugere Flash-Lite); também OpenAI, Claude, DeepL, DeepSeek, Grok, Mistral, OpenRouter, Google Translate não oficial, local | **do usuário**, no config | addon grátis; Gemini tem cota grátis | **compartilhado** entre todos ("traduz uma vez") | botão "Make <língua>" na lista de legendas; espera 1–3 min e escolhe de novo |
+| [luizsilva-dev/stremio-ai-subtitles](https://github.com/luizsilva-dev/stremio-ai-subtitles) (Node 20, MIT, sem dependências) e a versão hospedada [ElfHosted AI Subtitles](https://docs.elfhosted.com/app/aisubtitles/) | OpenAI, Anthropic, Gemini, Groq, OpenRouter, DeepSeek, Mistral, xAI | **do usuário**, cifrada **dentro do link** de instalação | addon grátis; paga a IA (ElfHosted: teste de 7 dias) | disco, **por usuário**, nunca compartilhado; apaga 24 h após o último uso; teto 2 GB | traduz ao abrir o título; a legenda mostra o progresso; reabrir |
+| [Guy-Builds/stremio-ai-subtitles](https://github.com/Guy-Builds/stremio-ai-subtitles) (Node, AGPL-3.0) | só Gemini (`gemini-flash-latest`, cai para `flash-lite`) | do servidor (`GEMINI_API_KEY`) ou, no modo público, de cada pessoa no link | "nada": Render grátis + cota grátis do Gemini | **disco, um arquivo por episódio/língua, compartilhado** no servidor | traduz ao abrir o episódio, ~1 min na 1ª vez; mantém os tempos |
+| [awerks/stremio-double-subtitles](https://github.com/awerks/stremio-double-subtitles) (Node, MIT) | sem IA: Google Translate não oficial ou DeepL | nenhuma (Google) | grátis | não diz | VTT duplo (original em cima, tradução embaixo) |
+| [Subtitle Translator V3](https://translatoraddon.duckdns.org/) (código não publicado) | OpenRouter, modelos pagos | chave OpenRouter opcional no formulário | doações | guarda prontas | **cita NuvioTV** explicitamente |
+| [Subtito](https://subtito.com) (fechado) | modelos próprios; ou OpenRouter próprio | nenhuma no grátis | 3 traduções/semana grátis; ~US$ 0,08 por tradução | não diz | ao escolher a legenda, < 30 s; reescolher |
+| [llm-subtrans](https://github.com/machinewrapped/llm-subtrans) (Python, MIT; não é addon) | OpenRouter, Gemini, OpenAI… | do usuário | só a IA | — | arquivo; diz que Gemini Flash foi o mais rápido e fluente |
+
+**Padrão comum (o que aprender):** (1) fonte = legenda EN do OpenSubtitles (a mesma API v3 pública que o Atlas já
+usa em `subtitles.ts`); (2) **chave da IA é da pessoa**, dentro do link (igual ao TorBox na frente AL) — ninguém usa
+chave do dono para o público, salvo o Guy-Builds em servidor pessoal; (3) Gemini Flash/Flash-Lite é o padrão por ter
+cota grátis; (4) a tradução leva ~0,5–3 min, então aparece uma legenda "traduzindo…" e a pessoa escolhe de novo
+depois; (5) cache em disco por episódio+língua, com prazo; (6) entrega como legenda do addon (`subtitles` com `url`
+para `.srt`/`.vtt`).
+
+**Custo 🔶 (não medido; ordem de grandeza):** um episódio de ~40 min tem ~600–900 falas, ~10–20 mil tokens de
+entrada e o mesmo de saída. Na cota grátis do Gemini (Google AI Studio) isso cabe às dezenas por dia; pago, em
+modelos "Flash-Lite", fica em frações de centavo de dólar por episódio. Conferir preço e cota na página do Google
+antes de decidir; o agente não cria conta nem digita chave.
+
+**O que dá para reaproveitar aqui:**
+- ✅ A rota `/subtitles` e o cliente do OpenSubtitles v3 já existem (`src/subtitles.ts`); o caminho "EN do
+  OpenSubtitles → IA → `.vtt` servido por `/subtitles`, rótulo `pt (IA)`" encaixa sem mudar o contrato.
+- ✅ A chave da IA iria no link como a do TorBox (`userconfig.ts`, cfg base64url), com as mesmas regras: nunca em
+  log (`scrub.ts`), nunca em arquivo nem Git; uma instância por chave.
+- 🔶 Ideia do Guy-Builds/SubMaker para a VM fraca: cache em disco por (imdb, temporada, episódio, id da legenda
+  fonte) com teto de tamanho, e a tradução em segundo plano (a 1ª abertura mostra "traduzindo…").
+- ⛔ Não serve para o caso que motivou a frente: **Never Give Up não tem EN no OpenSubtitles e o YouTube não
+  entrega a faixa EN ao servidor.** Para ele, legenda PT por IA hoje não tem de onde sair.
+- Licenças: MIT (luizsilva, awerks, llm-subtrans) pode ser lido e adaptado com aviso; AGPL (SubMaker, Guy-Builds)
+  obrigaria abrir o código do Atlas se copiado: só ler as ideias.
+
 ## 4. Medição (episódio pedido → o que a regra escolheria)
 
 | Obra (IMDb) | Ep. | Busca | Escolhido (canal oficial) | Legenda/áudio |
@@ -231,3 +285,6 @@ Esforço 🔶: um arquivo novo + formato + testes; Opus médio (fonte nova com t
 - Faixa de **áudio** "Portuguese" (Crunchyroll global): o cliente consegue tocar nela? (proposta: não marcar).
 - Série com **2+ temporadas** e episódio numerado só por "EPnn".
 - Qualidade da imagem pelo extrator do Android (`extractSingleUrl`).
+- Legenda por IA (§3b): vale fazer só para os casos com EN no OpenSubtitles (filmes/séries em geral, não o YouTube
+  oficial de Never Give Up)? Com chave da pessoa no link? O tempo da legenda do OpenSubtitles bate com o vídeo do
+  YouTube?
