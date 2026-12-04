@@ -123,16 +123,21 @@ describe('servidor com config no link', () => {
     expect((await t.streams(`/${encodeConfig({ torbox: KEY_B })}`))[0]!.infoHash).toBeDefined();
   });
 
-  it('página /: monta o link no navegador e não fala com servidor (CSP)', async () => {
+  it('página /: monta o link no navegador; só fala com o próprio addon, e só para o login do Telegram (CSP)', async () => {
     const t = await boot({});
     const r = await t.get('/');
     const csp = r.headers.get('content-security-policy')!;
-    expect(csp).toContain("connect-src 'none'");
+    // Frente AW: connect-src 'self' (era 'none') só por causa do login do Telegram; nada sai para outro host.
+    expect(csp).toContain("connect-src 'self'");
+    expect(csp).not.toMatch(/connect-src[^;]*(https?:|\*)/);
     expect(csp).toContain("form-action 'none'");
     const html = await r.text();
     expect(html).toContain('Instalar no Stremio');
     expect(html).toContain('Copiar link');
-    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
+    expect(html).not.toMatch(/XMLHttpRequest|sendBeacon/);
+    // Um único fetch, relativo, para o login do Telegram; a chave do TorBox nunca vai nele.
+    expect(html.match(/fetch\(/g)).toHaveLength(1);
+    expect(html).toContain("fetch('/telegram/login'");
   });
 
   it('página /: "Copiar" sempre mostra o link numa caixa (sem prompt, que o navegador pode bloquear calado)', async () => {

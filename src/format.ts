@@ -59,10 +59,11 @@ export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark; 
   // Frente AV: recuo sem PT, rótulo honesto (nunca 🇧🇷); a legenda PT, se houver, vem pela rota /subtitles.
   // 👤 04/12: "Legenda PT (AtlasSubs)" = há legenda PT no menu de legendas, vinda da rota /subtitles do Atlas.
   const lingua = c.noPt ? `🌐 Sem PT · ${otherAudioLabel([c.title, c.detail].filter(Boolean).join(' '))}${extra?.ptSubs ? ' · 💬 Legenda PT (AtlasSubs)' : ''}`
-    : (c.audioPt ? '🇧🇷 Áudio PT' : '💬 Legenda PT') + (c.ptFromPage ? ' (MediaInfo)' : '');
+    // Frente AW: vídeo do Telegram sem marca de dublagem no nome é legendado (legenda queimada da fansub).
+    : (c.audioPt ? '🇧🇷 Áudio PT' : c.source === 'telegram' ? '💬 Legendado (Telegram)' : '💬 Legenda PT') + (c.ptFromPage ? ' (MediaInfo)' : '');
   const idioma = lingua + (tech.audio ? ` · 🔊 ${tech.audio}` : '');
   const pacote = c.pack ? '📦 Pacote da temporada' : '';
-  const detalhes = [pacote, c.resolution, size(c.sizeBytes), c.seeders !== undefined ? `👥 ${c.seeders}` : '', c.source].filter(Boolean).join(' · ');
+  const detalhes = [pacote, c.resolution, size(c.sizeBytes), c.seeders !== undefined ? `👥 ${c.seeders}` : '', c.source === 'telegram' && !c.audioPt ? '' : c.source].filter(Boolean).join(' · ');
   return {
     name: `Atlas\n${c.resolution ?? ''}`.trim(),
     title: [c.title, c.detail && c.detail !== c.title ? `📄 ${c.detail}` : '', idioma, tech.video ? `🎬 ${tech.video}` : '', detalhes, play?.note && play.cache === 'uncached' ? play.note : play?.cache ? MARKS[play.cache] : ''].filter(Boolean).join('\n'),

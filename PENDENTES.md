@@ -299,6 +299,19 @@ Pedido de 12/11 recuperado do histórico da sessão antiga (o subagente parou ap
 - 👤 04/12 (respostas à recomendação): **banda** → tentar o TorBox no lugar da VM (o TorBox lista o hoster "Telegram", `t.me`, só canal/grupo público: ele baixa e dá o link dele, o vídeo não passa pela VM); **segurança** → só o usuário vai usar; login feito no site na hora, com os dados da própria pessoa, e a sessão fica **só no link** (a VM não guarda), se possível sem acesso de outras pessoas; **conteúdo** → legendado não é problema (o addon já aceita), só registrar.
 - ✅ 04/12 TorBox baixa do Telegram: `webdl/createwebdownload` com `t.me/VariadosReservaRaposa/9035` → pronto em ~51 s, `checkcached` acha depois, link do CDN com Range a 17,9 MB/s, ffprobe ok. O `mylist?id=` pode vir velho ("downloading 0%"): decidir por `checkcached`. Recomendação revista: implementar só para o usuário (busca pela sessão no link + `/play` pelo `webdl`), Opus alto. 👤 04/12 "Pode abrir": frente de código aprovada (Opus 5.5 alto; base = branch da AT, que tem o estudo e os scripts; brief em `docs/ESTUDO-TELEGRAM-AT.md` §5).
 - Revogar a sessão "Atlas teste AT" quando não for mais usar.
+
+## Frente AW — Telegram como fonte (código, 04/12, branch `claude/frente-aw-telegram-03e3bc`)
+- 👤 04/12 api_id/api_hash: **o da própria pessoa**, digitado na página, vai cifrado no link (VM não guarda).
+- 👤 04/12 login: **telefone + código (+ 2FA) e QR**, os dois.
+- 👤 04/12 canais: **lista no link** (padrão `VariadosReservaRaposa`), sem grupo e sem busca global.
+- 👤 04/12 limite de 100 links/dia do TorBox: **sem contador nosso**; reaproveita o que já está na conta; recusa = aviso e 1 h sem pedir.
+- 👤 04/12 cifrar a sessão no link com o segredo da VM: **sim** (o mesmo link vale em todos os aparelhos, que falam com a mesma VM).
+- Falta: mestre juntar e publicar na VM (`npm ci`: dependências novas `telegram` e `qrcode`); teste real pelo usuário (login, busca, 1º `/play` adiciona 1 item no webdl da conta dele); conferir no 1º teste se o `webdl/mylist` traz `hash` ou o link (senão, reinício pode repedir o post).
+- Sobras: trocar canais pede login de novo (não há "editar canais" sem a sessão); GramJS arquivado → `teleproto`.
+- ✅ AW2 (04/12, branch `claude/frente-aw2-telegram-a1dbb5`): revisões corrigidas com testes (635); teste real do usuário: login, busca (1 achado, 2,6 s) e `/play` (302) ✅; `webdl/mylist` casa pelo `hash`/link (o post já na conta não foi pedido de novo) ✅.
+- Falta: mestre juntar e publicar na VM (`npm ci`); tocar no Nuvio pela VM (o login lá faz uma sessão nova: o link da 7140 não abre na VM, outro segredo).
+- 🔶 Lacuna: com a lista cheia, um ⏳ do Telegram pode empurrar para fora um legendado de torrent já ⚡ (escolha de ordem, não mexida).
+- Revogar no Telegram (Configurações → Dispositivos) as sessões de teste "Atlas teste AT" e a da AW2 ("Atlas (addon)", criada na 7140) quando não forem mais usadas.
 ## Frente AV — recuo "sem PT" (👤 04/12) ✅ feita na branch `claude/frente-av-sem-pt-59b6d6`, falta juntar
 - 👤 04/12 (na mestre): "Realmente, podemos optar por essa opção ai, so se realmente nao tiver as outras tlg?" → mostrar no fim os melhores releases em outra língua **só quando não houver nenhum** com áudio ou legenda PT; a legenda PT vem à parte pela rota `/subtitles`.
 - 👤 04/12 (pergunta da frente AV): **CAM/TS/telesync com PT não conta como "tem PT"** ("CAM não conta"): o CAM fica primeiro e os bons sem PT entram abaixo dele.

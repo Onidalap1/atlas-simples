@@ -5,6 +5,18 @@ import { createPlay, createPlayCheck, NOTICES, type Notice } from './play.js';
 import { describeFailure } from './failure.js';
 import { stripAccessKey } from './access.js';
 import { parseConfig, type Account } from './userconfig.js';
+import type { Seal } from './telegram-seal.js';
+import type { TelegramSearch } from './telegram.js';
+import type { TelegramLogin } from './telegram-login.js';
+
+/** Frente AW: Telegram (busca pela sessão do link, login na página). Sem isso, link com `tg` dá 404 (o servidor não abre a cifra). */
+export interface TelegramDeps {
+  seal: Seal;
+  search: TelegramSearch;
+  login?: TelegramLogin;
+  /** QR do login como SVG (texto). */
+  qrSvg?: (text: string) => Promise<string>;
+}
 import type { createAiSubtitles, Signer } from './ai-subtitles.js';
 
 export const manifest = {
@@ -24,8 +36,25 @@ const painel = () => (painelHtml ??= readFileSync(new URL('./painel.html', impor
 /** Vitrine pública em / (frente AK) com a configuração (frente AL): o script monta o link no navegador e não fala com nada (connect-src 'none'). */
 const VITRINE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  // Frente AW: connect-src 'self' para o login do Telegram (só fala com o próprio addon); o QR vem como data: SVG.
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
+
+/** Corpo JSON pequeno (login do Telegram). Nunca vai para log. */
+async function readJson(req: import('node:http').IncomingMessage, max = 4096): Promise<Record<string, unknown> | undefined> {
+  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return undefined;
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > max) return undefined;
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    const v = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
+  } catch { return undefined; }
+}
 const SITE = new URL('./site/', import.meta.url);
 const WAIFU_TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
 const waifuExt = () => Object.keys(WAIFU_TYPES).find(e => { try { return statSync(new URL(`waifu.${e}`, SITE)).isFile(); } catch { return false; } });
@@ -59,6 +88,18 @@ function sendNotice(req: import('node:http').IncomingMessage, res: import('node:
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /**
+ * IP de quem pediu. Atrás do Caddy (VM) o socket é sempre 127.0.0.1: aí vale o último X-Forwarded-For, que é o que o
+ * próprio Caddy acrescentou (o resto pode ser inventado pelo cliente). Fora do loopback, o cabeçalho é ignorado
+ * (revisão AW, item 2: o limite "por IP" do login e das chaves novas era um só para a VM inteira).
+ */
+export function clientIp(req: import('node:http').IncomingMessage): string {
+  const sock = req.socket.remoteAddress ?? '';
+  if (!LOOPBACK.has(sock)) return sock;
+  const xff = req.headers['x-forwarded-for'];
+  const last = (Array.isArray(xff) ? xff.join(',') : xff ?? '').split(',').map(x => x.trim()).filter(Boolean).pop();
+  return last && /^[0-9a-fA-F.:]{2,45}$/.test(last) ? last : sock;
+}
+/**
  * Origem pelo Host. Atrás de proxy (Caddy na mesma máquina), o esquema vem de X-Forwarded-Proto, mas só
  * se a conexão veio de 127.0.0.1: de fora, o cabeçalho é forjável e é ignorado.
  */
@@ -84,8 +125,9 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       res.writeHead(code, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(body));
     };
-    if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     let path = new URL(req.url ?? '/', 'http://x').pathname;
+    // O login do Telegram é só da própria página: sem preflight aberto (revisão AW, item 6).
+    if (req.method === 'OPTIONS') { if (path.startsWith('/telegram/')) { res.writeHead(405, { Allow: 'POST' }); return res.end(); } res.writeHead(204, CORS); return res.end(); }
     // 👤 /health fica aberto (só diz que está de pé e a versão). Todo o resto exige /<chave>/… quando há chave.
     if (path === '/health') return send(200, { ok: true, version: manifest.version });
     const pub = /^\/(?:(waifu|icone)\.(webp|png|jpg))?$/.exec(path);
@@ -99,6 +141,35 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       }
       res.writeHead(200, VITRINE_HEADERS);
       return res.end(req.method === 'HEAD' ? undefined : vitrine());
+    }
+    // Frente AW: login do Telegram da página / (mesma origem: sem CORS e Origin de outro site recusada). O servidor só repassa e não grava nada.
+    const tl = /^\/telegram\/login(?:\/(status|input))?$/.exec(path);
+    if (tl) {
+      const login = deps.telegram?.login;
+      const json = (code: number, body: unknown) => {
+        res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+        res.end(JSON.stringify(body));
+      };
+      // Com chave de acesso (modo antigo), nada fica fora dela: o login do Telegram não é servido (revisão AW2, achado 3).
+      if (!login || deps.accessKey) return json(404, { error: 'não encontrado' });
+      if (req.method !== 'POST') { res.writeHead(405, { Allow: 'POST' }); return res.end(); }
+      const origin = req.headers.origin;
+      if (origin !== undefined && (() => { try { return new URL(origin).host !== req.headers.host; } catch { return true; } })()) return json(403, { error: 'DADOS_INVALIDOS' });
+      const body = await readJson(req);
+      if (!body) return json(400, { error: 'DADOS_INVALIDOS' });
+      if (!tl[1]) {
+        const r = await login.start(clientIp(req), { method: body.method as 'phone' | 'qr', apiId: body.apiId, apiHash: body.apiHash, phone: body.phone, channels: body.channels });
+        return json('error' in r ? 400 : 200, r);
+      }
+      const id = typeof body.id === 'string' && /^[A-Za-z0-9_-]{20,40}$/.test(body.id) ? body.id : '';
+      const st = tl[1] === 'input' ? login.input(id, { code: body.code, password: body.password }) : login.status(id);
+      if (!st) return json(404, { step: 'error', error: 'TEMPO_ESGOTADO' });
+      if (st.qr && deps.telegram?.qrSvg) {
+        const svg = await deps.telegram.qrSvg(st.qr).catch(() => undefined);
+        const { qr: _url, ...rest } = st;
+        return json(200, { ...rest, ...(svg ? { qrSvg: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` } : {}) });
+      }
+      return json(200, st);
     }
     let prefix = '';
     if (deps.accessKey) {
@@ -114,10 +185,14 @@ export function createApp(deps: Deps, aiRoute?: AiRoute): Server {
       const cfg = parseConfig(seg[1]!);
       if (!cfg || !seg[2]) return send(404, { error: 'não encontrado' });
       path = seg[2]; prefix += `/${seg[1]}`;
-      const acc: Account | undefined = cfg.torbox ? deps.accounts?.get(cfg.torbox, req.socket.remoteAddress ?? '') : undefined;
+      // Frente AW: Telegram cifrado que este servidor não abre (outro servidor, link alterado) = 404, como config inválida.
+      const tgCreds = cfg.tg ? deps.telegram?.seal.open(cfg.tg) : undefined;
+      if (cfg.tg && !tgCreds) return send(404, { error: 'não encontrado' });
+      const acc: Account | undefined = cfg.torbox ? deps.accounts?.get(cfg.torbox, clientIp(req)) : undefined;
       // Chave recusada, limite de chaves novas ou sem contas: segue sem TorBox (infoHash puro).
-      d = { ...deps }; delete d.torbox;
+      d = { ...deps }; delete d.torbox; delete d.tgFind;
       if (acc) d.torbox = acc.torbox;
+      if (acc && tgCreds && deps.telegram) { const search = deps.telegram.search; d.tgFind = (q, signal) => search.find(tgCreds, q, signal); }
       gemini = cfg.gemini;
       if (gemini && aiRoute) d.aiSubtitles = true;
       play = acc?.play; check = acc?.check;

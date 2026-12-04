@@ -3,22 +3,31 @@ import { TorBox, TorBoxError } from './torbox.js';
 import { createPlay, createPlayCheck, type PlayCheck, type PlayOutcome } from './play.js';
 import type { TorBoxDeps } from './handler.js';
 import type { Tokens } from './tokens.js';
+import { BLOB } from './telegram-seal.js';
 
 /**
  * Frente AL (👤 01/12): configuração DENTRO DO LINK, como Torrentio/Comet: /<cfg>/manifest.json,
  * cfg = base64url(JSON {"torbox":"<chave>"}). A página pública monta no navegador; o servidor não guarda nada.
  * O link É a chave: nunca vai para log, mensagem nem arquivo.
  */
-export interface UserConfig { torbox?: string; gemini?: string }
+export interface UserConfig {
+  torbox?: string;
+  /** Frente AS: chave do Gemini (legenda PT por IA). */
+  gemini?: string;
+  /** Frente AW: credenciais do Telegram CIFRADAS pelo servidor (`telegram-seal.ts`); opacas aqui. */
+  tg?: string;
+}
 
-const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,1024}$/;
+// Frente AW: o Telegram cifrado deixa o link maior (~1 KB).
+const SEGMENT = /^eyJ[A-Za-z0-9_-]{8,3400}$/; // teto: TorBox 128 + Gemini 200 + Telegram 2000 ≈ 3200
 const KEY = /^[A-Za-z0-9-]{8,128}$/;
 /** Frente AS (👤 04/12): chave do Gemini (Google AI Studio) para a legenda PT por IA. Antiga "AIza"+35; a nova do AI Studio é mais longa e tem ponto ("AQ.…"). Mesma regra na página `/`. */
 const GEMINI = /^[A-Za-z0-9][A-Za-z0-9._-]{29,199}$/;
 
+/** Forma canônica: chaves sempre nesta ordem (torbox, gemini, tg). */
 export function encodeConfig(c: UserConfig): string {
-  // Ordem fixa (torbox, gemini): a mesma config dá sempre o mesmo link.
-  return Buffer.from(JSON.stringify({ ...(c.torbox ? { torbox: c.torbox } : {}), ...(c.gemini ? { gemini: c.gemini } : {}) }), 'utf8').toString('base64url');
+  // Ordem fixa (torbox, gemini, tg): a mesma config dá sempre o mesmo link. A página monta igual.
+  return Buffer.from(JSON.stringify({ ...(c.torbox ? { torbox: c.torbox } : {}), ...(c.gemini ? { gemini: c.gemini } : {}), ...(c.tg ? { tg: c.tg } : {}) }), 'utf8').toString('base64url');
 }
 
 /** Segmento do caminho → config; `undefined` se não for config válida e canônica (mesma config = um só link). */
@@ -29,10 +38,11 @@ export function parseConfig(segment: string): UserConfig | undefined {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
   const rec = o as Record<string, unknown>;
   const own = (k: string) => (Object.prototype.hasOwnProperty.call(rec, k) ? rec[k] : undefined);
-  const t = own('torbox'), g = own('gemini');
+  const t = own('torbox'), g = own('gemini'), tg = own('tg');
   if (t !== undefined && (typeof t !== 'string' || !KEY.test(t))) return undefined;
   if (g !== undefined && (typeof g !== 'string' || !GEMINI.test(g))) return undefined;
-  const c: UserConfig = { ...(typeof t === 'string' ? { torbox: t } : {}), ...(typeof g === 'string' ? { gemini: g } : {}) };
+  if (tg !== undefined && (typeof tg !== 'string' || !BLOB.test(tg))) return undefined;
+  const c: UserConfig = { ...(typeof t === 'string' ? { torbox: t } : {}), ...(typeof g === 'string' ? { gemini: g } : {}), ...(typeof tg === 'string' ? { tg } : {}) };
   return encodeConfig(c) === segment ? c : undefined;
 }
 
@@ -51,6 +61,8 @@ interface Options {
   /** Chave recusada pelo TorBox fica lembrada (só o resumo) e nem é tentada (padrão 6 h). */
   deniedMs?: number;
   now?: () => number;
+  /** Frente AW: ajustes do /play (testes encurtam a espera do webdl). */
+  play?: { webWaitMs?: number; webPollMs?: number; sleep?: (ms: number) => Promise<void> };
 }
 
 /**
@@ -105,7 +117,7 @@ export function createAccounts(o: Options): Accounts {
       const torbox: TorBoxDeps = { client, tokens: o.tokens };
       const acc: Account = {
         torbox,
-        play: createPlay({ torbox: client, tokens: o.tokens, ...(o.onLog ? { onLog: o.onLog } : {}) }),
+        play: createPlay({ torbox: client, tokens: o.tokens, ...(o.onLog ? { onLog: o.onLog } : {}), ...(o.play ?? {}) }),
         check: createPlayCheck({ torbox: client, tokens: o.tokens }),
       };
       live.set(id, acc);
