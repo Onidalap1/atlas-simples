@@ -177,3 +177,15 @@ describe('fontes brasileiras buscam também pelo título PT, em paralelo', () =>
     expect(out.map(c => c.hash)).toEqual([HASH]);
   });
 });
+
+describe('filme em partes (07/12, Duna): o TMDB escreve por extenso, os sites com número', () => {
+  it('"Duna: Parte Dois" busca e casa também como "Duna: Parte 2"', async () => {
+    const f = (async (input: string | URL) => new URL(String(input)).hostname === 'api.themoviedb.org'
+      ? Response.json({ movie_results: [{ title: 'Duna: Parte Dois', original_title: 'Dune: Part Two' }], tv_results: [] })
+      : Response.json({ meta: { name: 'Dune: Part Two', year: '2024' } })) as typeof fetch;
+    const q = await resolveQuery('movie', freshMovie(), AbortSignal.timeout(2000), f, [200], { key: KEY_V3, fetch: f });
+    expect(q!.altTitles).toEqual(['Duna: Parte Dois', 'Duna: Parte 2']);
+    expect(matchesWork('Duna: Parte 2 (2024) WEB-DL 720p/1080p/4K Dual Áudio', q!)).toBe(true);
+    expect(matchesWork('Duna: Parte 1 (2021) Dual Áudio', q!)).toBe(false);
+  });
+});

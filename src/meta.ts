@@ -157,6 +157,9 @@ const ALT_MAX = 3;
  * "romanized"/"Hepburn", que trazem acento: "Sōsō no Furīren"), sem temporada nem subtítulo. Medido em 14/11:
  * "Kusuriya no Hitorigoto", "Shingeki no Kyojin", "Sousou no Frieren", "Kimetsu no Yaiba"; One Piece não tem.
  */
+const PARTS: Record<string, number> = { um: 1, uma: 1, i: 1, dois: 2, duas: 2, ii: 2, tres: 3, 'três': 3, iii: 3, quatro: 4, iv: 4, cinco: 5, v: 5 };
+const partAsDigit = (t: string) => t.replace(/\b(parte\s+)(\p{L}+)/giu, (all, parte: string, n: string) => (PARTS[n.toLowerCase()] ? `${parte}${PARTS[n.toLowerCase()]}` : all));
+
 function romajiOf(list: TmdbAlt[]): string[] {
   const rankOf = (t?: string) => (!t ? -1 : /^roma[jn]?i$/i.test(t.trim()) ? 0 : /roma|hepburn/i.test(t) ? 1 : -1);
   return list
@@ -334,6 +337,8 @@ export async function resolveQuery(type: string, id: ParsedId, signal: AbortSign
     if (alts) altTitles = alts.filter(t => usableAltTitle(t, title));
     else { missing = true; log?.(`tmdb:LENTO alternativos ${id.id} (segue sem o título PT; completa em segundo plano)`); }
   }
+  // Filme em partes: o TMDB diz "Duna: Parte Dois" (ou "Parte II"), os sites brasileiros escrevem "Parte 2".
+  if (type === 'movie') altTitles = [...new Set(altTitles.flatMap(t => [t, partAsDigit(t)]))];
   // Anime pelo IMDb (frente T): o romaji dos alternativos do TMDB vira apelido (Erai-raws/DKB só usam "Kusuriya no
   // Hitorigoto"). Só soma legendados: passou da espera, segue sem ele e a próxima consulta já o tem (sem `ptMissing`).
   let aliases: string[] = [];
