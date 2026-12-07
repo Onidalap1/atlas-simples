@@ -10,7 +10,7 @@ import { getText, sourceFetch, warmOrigin } from './http.js';
  * torrentsfilmehds.org, é espelho com os mesmos posts e hashes). O domínio muda: troque por BAIXETORRENT_URL.
  * Cada página tem ~700 KB (CSS embutido); por isso poucos posts.
  */
-const base = () => (process.env.BAIXETORRENT_URL ?? 'https://www.baixetorrent.org').replace(/\/+$/, '');
+const base = () => (process.env.BAIXETORRENT_URL ?? 'https://www.baixetorrenthd.org').replace(/\/+$/, '');
 const MAX_POSTS = 4;
 
 export interface PostLink {
@@ -96,7 +96,8 @@ export function parsePost(html: string, post: Pick<PostLink, 'title'>): Post {
   $('.article-content').find('h2, h3, h4, a[href^="magnet:"]').each((_, el) => {
     if ($(el).closest('[style*="font-size: 0"], [style*="font-size:0"]').length) return;
     if (el.tagName !== 'a') { heading = cleanLabel($(el).text()); return; }
-    const magnet = $(el).attr('href')!;
+    // Desde 07/12 o site manda "urn%3Abtih%3A": sem desfazer, o hash não era lido.
+    const magnet = $(el).attr('href')!.replace(/xt=urn%3Abtih%3A/i, 'xt=urn:btih:');
     const raw = /xt=urn:btih:([a-z\d]{32,40})/i.exec(magnet)?.[1];
     const hash = raw ? normalizeHash(raw) : undefined;
     if (!hash || seen.has(hash)) return;

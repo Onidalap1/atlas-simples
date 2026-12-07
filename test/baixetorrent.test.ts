@@ -136,6 +136,7 @@ describe('Baixe Torrent: busca completa (fetch simulado)', () => {
   });
 
   it('uma busca falhar não derruba a outra; todas falharem lança', async () => {
+    process.env.BAIXETORRENT_URL = ORIGIN; // as fixtures de 13/11 têm os links no domínio antigo
     const half = (async (url: string | URL) => {
       const u = String(url);
       if (u.includes('Movie')) return new Response('x', { status: 500 });
@@ -168,5 +169,25 @@ describe('Baixe Torrent: busca completa (fetch simulado)', () => {
     expect(baixetorrent.origin).toBe('brasileira');
     expect(baixetorrent.types).toEqual(['movie', 'series']);
     expect(typeof baixetorrent.warm).toBe('function');
+  });
+});
+
+describe('Baixe Torrent: domínio novo e magnet codificado (07/12, R.J. Decker)', () => {
+  // Trecho com o molde do site em 07/12: o .org redireciona (301) para o hd, e o magnet vem "urn%3Abtih%3A".
+  const NOVO = 'https://www.baixetorrenthd.org';
+  const post = `${NOVO}/r-j-decker-investigador-privado-1a-temporada-2026/`;
+  const busca = `<article class="movie-card"><h3 class="movie-card__title"><a href="${post}">R.J. Decker: Investigador Privado 1ª Temporada (2026)</a></h3></article>`;
+  const pagina = `<article><div class="article-header"><h1>R.J. Decker: Investigador Privado 1ª Temporada (2026)</h1></div>
+    <p class="article-original">Título original: R.J. Decker</p><div class="article-content">
+    <a href="magnet:?xt=urn%3Abtih%3A${'7ab5'.repeat(10)}&amp;tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337">🧲 S01.1080p | 16.21 GB | Dual Áudio</a></div></article>`;
+  const q: Query = { type: 'series', id: 'tt37063558', title: 'R.J. Decker', year: 2026, season: 1, episode: 1 };
+
+  it('acha o post no domínio novo e lê o magnet codificado', async () => {
+    const f = (async (u: any) => new Response(String(u) === post ? pagina : busca)) as typeof fetch;
+    const r = await baixetorrent.searchWith(q, AbortSignal.timeout(2000), f);
+    expect(r).toHaveLength(1);
+    expect(r[0]!.hash).toBe('7ab5'.repeat(10));
+    expect(r[0]!.magnet).toMatch(/^magnet:\?xt=urn:btih:/);
+    expect(r[0]!.detail).toContain('Dual Áudio');
   });
 });
