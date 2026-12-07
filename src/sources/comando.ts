@@ -50,7 +50,7 @@ export function parsePost(html: string, post: PostLink, source = 'Comando'): Rel
     if (!id || seen.has(id)) return; // o primeiro link de cada hash é o que tem o nome do arquivo
     seen.add(id);
     let detail: string | undefined;
-    try { detail = new URL(magnet).searchParams.get('dn')?.replace(/&[#a-z0-9]+;/gi, decodeEntities).replace(/^\[[^\]]*(?:comando|torrentdosfilmes)[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
+    try { detail = new URL(magnet).searchParams.get('dn')?.replace(/&[#a-z0-9]+;/gi, decodeEntities).replace(/^\[[^\]]*(?:comando|torrentdosfilmes|bludv)[^\]]*\]\s*/i, '').trim() || undefined; } catch { /* sem dn */ }
     out.push({ title: post.title, detail, hash: id, magnet, source, origin: 'brasileira', ...(hints ? { hints } : {}) });
   });
   return out;
@@ -171,3 +171,10 @@ export const comando = wordpressSource({ id: 'comando', label: 'Comando', base, 
  */
 const tdfBase = () => (process.env.TDF_URL ?? 'https://torrentdosfilmes-v2.xyz').replace(/\/+$/, '');
 export const torrentdosfilmes = wordpressSource({ id: 'torrentdosfilmes', label: 'Torrent dos Filmes', base: tdfBase, types: ['movie'] });
+
+/**
+ * BluDV (07/12): o endereço antigo (`bludvfilmes2.xyz`, com desafio do Cloudflare em 13/11) redireciona para
+ * `bludv2.com`, que responde a GET simples. Mesmo WordPress. Se o desafio voltar: 403 = BLOQUEADO, não contornar.
+ */
+const bludvBase = () => (process.env.BLUDV_URL ?? 'https://bludv2.com').replace(/\/+$/, '');
+export const bludv = wordpressSource({ id: 'bludv', label: 'BluDV', base: bludvBase, types: ['movie', 'series'], animeViaImdb: true });
