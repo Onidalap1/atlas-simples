@@ -8,3 +8,4 @@ bateria/servidor.log
 *.nosync
 /node_modules
 legendas-ia/
+.DS_Store

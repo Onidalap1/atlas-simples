@@ -1,6 +1,6 @@
 // Frente AT — peças comuns dos scripts de teste do Telegram (fora do src/, não é código de produção).
-// A biblioteca (GramJS, pacote npm "telegram") fica fora do iCloud: ~/.cache/atlas-telegram-at.
-// A sessão fica só em <repositório principal>/dados.nosync/telegram-sessao.local.json (fora do Git e do iCloud).
+// A biblioteca (GramJS, pacote npm "telegram") fica fora do projeto: ~/.cache/atlas-telegram-at.
+// A sessão fica só em <repositório principal>/dados.nosync/telegram-sessao.local.json (fora do Git).
 // Nada aqui imprime a sessão, o api_hash, o telefone ou o código.
 'use strict';
 const path = require('node:path');
