@@ -96,19 +96,3 @@ describe('frente W: mesmo torrent, "Dual Áudio" do post × "LEGENDADO" do arqui
     }
   });
 });
-
-describe('teste da marca neutra (ATLAS_TESTE_MARCA_NEUTRA, 17/12)', () => {
-  const cand: any = { title: 'X S01E01', hash: 'a'.repeat(40), magnet: 'm', source: 't', resolution: '720p', audioPt: true, pack: false };
-  const play = { url: 'http://x/play/t', cache: 'uncached' as const };
-  it('ligada: o fora do cache sai sem ⏳ nem a palavra cache; desligada: igual a hoje', async () => {
-    const { toStream } = await import('../src/format.js');
-    expect(toStream(cand, play).title).toContain('⏳ TorBox: fora do cache');
-    process.env.ATLAS_TESTE_MARCA_NEUTRA = '1';
-    try {
-      const t = toStream(cand, play).title;
-      expect(t).not.toMatch(/⏳|cache/i);
-      expect(t).toContain('baixa ao abrir');
-      expect(toStream(cand, { url: 'u', cache: 'cached' }).title).toContain('⚡ Em cache no TorBox');
-    } finally { delete process.env.ATLAS_TESTE_MARCA_NEUTRA; }
-  });
-});

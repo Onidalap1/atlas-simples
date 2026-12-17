@@ -65,8 +65,8 @@ describe('contrato — modo TorBox (com TORBOX_API_KEY)', () => {
   it('rótulos do cache: ⚡ só quando confirmado; aviso quando o episódio falta ou está fora do cache', () => {
     expect(toStream(base, { url, cache: 'cached' }).title).toContain('⚡');
     expect(toStream(base, { url, cache: 'missing-episode' }).title).toContain('sem o episódio');
-    expect(toStream(base, { url, cache: 'uncached' }).title).toContain('fora do cache');
-    expect(toStream(base, { url }).title).not.toMatch(/⚡|fora do cache|sem o episódio/);
+    expect(toStream(base, { url, cache: 'uncached' }).title).toContain('ainda não baixado');
+    expect(toStream(base, { url }).title).not.toMatch(/⚡|ainda não baixado|sem o episódio/);
   });
 
   it('a chave nunca aparece no stream', () => {
@@ -237,4 +237,18 @@ describe('frente AS (revisão da mestre) — o YouTube não come a reserva do ch
     expect(out.streams).toHaveLength(1);
     expect(String(out.streams[0]!.title)).toContain('⚡');
   }, 15_000);
+});
+
+describe('o item fora do cache nunca leva a palavra "cache" (17/12/2026)', () => {
+  // Medido na TV do usuário (Nuvio tvOS): com "fora do cache" no título, o app escondeu o dublado e deixou só o ⚡.
+  it('rótulo padrão, aviso do prepare e fila cheia: sem "cache" e com ⏳', async () => {
+    const { accountNote, toStream } = await import('../src/format.js');
+    const cand: any = { title: 'X S01E01', hash: 'a'.repeat(40), magnet: 'm', source: 't', resolution: '720p', audioPt: true, pack: false };
+    const notes = [undefined, accountNote(undefined, true), accountNote(undefined, true, 2)];
+    for (const note of notes) {
+      const t = toStream(cand, { url: 'http://x/play/t', cache: 'uncached', ...(note ? { note } : {}) }).title;
+      expect(t).toContain('⏳');
+      expect(t).not.toMatch(/cache/i);
+    }
+  });
 });

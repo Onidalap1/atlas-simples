@@ -57,7 +57,7 @@ describe('/stream com TORBOX_API_KEY', () => {
     t.state.cached.set(HASH, PACK.filter(f => !f.name.includes('E03')));
     expect((await t.streams())[0]!.title).toContain('sem o episódio');
     const u = await boot();
-    expect((await u.streams())[0]!.title).toContain('fora do cache');
+    expect((await u.streams())[0]!.title).toContain('ainda não baixado');
     expect(u.fake.calls().every(c => c.path === '/torrents/checkcached' || c.path === '/torrents/mylist')).toBe(true); // só leitura
   });
 

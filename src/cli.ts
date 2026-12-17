@@ -37,7 +37,11 @@ const search = createSearch({ sources });
 // A VM não guarda chave do TorBox; ATLAS_PREPARE, registro e limpeza ficam desligados nesse modo.
 if (process.env.TORBOX_API_KEY) console.log('Aviso: TORBOX_API_KEY no ambiente é ignorada (frente AL: a chave vem do link de cada pessoa). Tire-a do ambiente.');
 const secret = config.tokenSecret ?? loadSecret(config.secretFile);
-const accounts = createAccounts({ tokens: createTokens(secret), onLog: line => log(line) });
+// 👤 17/12: ATLAS_PREPARE=1 liga o "abrir baixa" também nos links (só o que a pessoa clica; no máximo ATLAS_PREPARE_LIMIT ativos, padrão 2).
+// Sem registro nem limpeza: o addon nunca apaga nada da conta de ninguém.
+const prepareOn = process.env.ATLAS_PREPARE === '1';
+const prepareLimit = Number(process.env.ATLAS_PREPARE_LIMIT) > 0 ? Math.floor(Number(process.env.ATLAS_PREPARE_LIMIT)) : undefined;
+const accounts = createAccounts({ tokens: createTokens(secret), onLog: line => log(line), ...(prepareOn ? { prepare: true, ...(prepareLimit ? { prepareLimit } : {}) } : {}) });
 // Frente AW (👤 04/12): Telegram pela sessão de cada link, cifrada com chave derivada do mesmo segredo. A VM não grava nada.
 const seal = createSeal(secret);
 const telegram = {

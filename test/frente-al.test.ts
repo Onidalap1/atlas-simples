@@ -31,7 +31,7 @@ describe('servidor com config no link', () => {
   const closers: (() => void)[] = [];
   afterEach(() => { closers.splice(0).forEach(c => c()); });
 
-  async function boot(states: Record<string, FakeState>, opts: { newPerIp?: number } = {}) {
+  async function boot(states: Record<string, FakeState>, opts: { newPerIp?: number; prepare?: boolean; prepareLimit?: number } = {}) {
     const lines: string[] = [];
     const fakes = Object.fromEntries(Object.entries(states).map(([k, s]) => [k, fakeTorbox(s)]));
     const tokens = createTokens('c'.repeat(64));
@@ -80,6 +80,20 @@ describe('servidor com config no link', () => {
     expect(line).toMatch(/lista:\[dub⚡/);
     expect(line).not.toContain(title);
     expect(line).not.toContain(KEY_A);
+  });
+
+  it('prepare (👤 17/12): fora do cache, clicar adiciona na conta DA PESSOA; sem prepare nada é adicionado', async () => {
+    for (const prepare of [false, true]) {
+      const a = newState();
+      const t = await boot({ [KEY_A]: a }, { prepare });
+      const cfg = encodeConfig({ torbox: KEY_A });
+      const s = (await t.streams(`/${cfg}`))[0]!;
+      expect(s.title).toContain('⏳');
+      expect(s.title).not.toMatch(/cache/i);
+      const before = a.account.length;
+      await t.get(new URL(s.url).pathname);
+      expect(a.account.length).toBe(prepare ? before + 1 : before);
+    }
   });
 
   it('config inválida ou sem rota: 404 genérico', async () => {

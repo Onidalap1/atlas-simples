@@ -61,6 +61,9 @@ interface Options {
   /** Chave recusada pelo TorBox fica lembrada (só o resumo) e nem é tentada (padrão 6 h). */
   deniedMs?: number;
   now?: () => number;
+  /** 👤 17/12: ATLAS_PREPARE também no modo por link: clicar num ⏳ manda o TorBox DA PESSOA baixar (limite por conta). */
+  prepare?: boolean;
+  prepareLimit?: number;
   /** Frente AW: ajustes do /play (testes encurtam a espera do webdl). */
   play?: { webWaitMs?: number; webPollMs?: number; sleep?: (ms: number) => Promise<void> };
 }
@@ -68,7 +71,7 @@ interface Options {
 /**
  * Uma conta por chave (resumo sha256 no mapa, nunca a chave), cada uma com o SEU TorBox, /play e checagem:
  * o link de download, o job em andamento e o 429 de uma conta nunca servem para outra. LRU de verdade.
- * Prepare (ATLAS_PREPARE) sempre desligado aqui (👤 01/12).
+ * Prepare (ATLAS_PREPARE): desligado por padrão (👤 01/12); 👤 17/12 o dono liga na VM por `prepare` (cli.ts).
  */
 export function createAccounts(o: Options): Accounts {
   const now = o.now ?? Date.now;
@@ -114,11 +117,12 @@ export function createAccounts(o: Options): Accounts {
       fresh.delete(ip); fresh.set(ip, times);
       if (fresh.size > 1000) fresh.delete(fresh.keys().next().value!);
       const client = guard(make(key), id);
-      const torbox: TorBoxDeps = { client, tokens: o.tokens };
+      const torbox: TorBoxDeps = { client, tokens: o.tokens, ...(o.prepare ? { prepare: true } : {}), ...(o.prepareLimit ? { prepareLimit: o.prepareLimit } : {}) };
+      const prep = { ...(o.prepare ? { prepare: true } : {}), ...(o.prepareLimit ? { prepareLimit: o.prepareLimit } : {}) };
       const acc: Account = {
         torbox,
-        play: createPlay({ torbox: client, tokens: o.tokens, ...(o.onLog ? { onLog: o.onLog } : {}), ...(o.play ?? {}) }),
-        check: createPlayCheck({ torbox: client, tokens: o.tokens }),
+        play: createPlay({ torbox: client, tokens: o.tokens, ...prep, ...(o.onLog ? { onLog: o.onLog } : {}), ...(o.play ?? {}) }),
+        check: createPlayCheck({ torbox: client, tokens: o.tokens, ...prep }),
       };
       live.set(id, acc);
       if (live.size > max) live.delete(live.keys().next().value!);
