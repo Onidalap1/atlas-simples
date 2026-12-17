@@ -183,7 +183,7 @@ describe('servidor: link com Telegram + TorBox', () => {
     expect(ss).toHaveLength(3);
     expect(ss[0]!.title).toContain('🇧🇷');
     expect(ss[1]!.title).toContain('💬 Legendado (Telegram)');
-    expect(ss[1]!.title).toContain('⏳ Telegram: abrir manda o TorBox baixar');
+    expect(ss[1]!.title).toContain('Telegram: abrir manda o TorBox baixar');
     expect(ss[2]!.title).toContain('Legendado 720p');
     const s = ss[1]!;
     expect(s.url).toMatch(new RegExp(`^${t.origin}/${t.cfg}/play/[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$`));

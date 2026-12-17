@@ -88,7 +88,7 @@ describe('servidor com config no link', () => {
       const t = await boot({ [KEY_A]: a }, { prepare });
       const cfg = encodeConfig({ torbox: KEY_A });
       const s = (await t.streams(`/${cfg}`))[0]!;
-      expect(s.title).toContain('⏳');
+      expect(s.title).not.toContain('⏳');
       expect(s.title).not.toMatch(/cache/i);
       const before = a.account.length;
       await t.get(new URL(s.url).pathname);

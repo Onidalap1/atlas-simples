@@ -10,8 +10,8 @@ export type CacheMark = 'cached' | 'missing-episode' | 'uncached';
 const MARKS: Record<CacheMark, string> = {
   cached: '⚡ Em cache no TorBox',
   'missing-episode': '⚠️ TorBox: sem o episódio neste pacote',
-  // 17/12: sem a palavra "cache": o Nuvio da TV (tvOS) some com o item que tem esse texto (teste real com o dublado do Will Trent).
-  uncached: '⏳ TorBox: ainda não baixado',
+  // 17/12 (medido na TV, Will Trent T1E6): o Nuvio some com o item que tem "cache" no texto OU o ⏳. Sem os dois, aparece.
+  uncached: 'TorBox: ainda não baixado',
 };
 
 /**
@@ -20,16 +20,16 @@ const MARKS: Record<CacheMark, string> = {
  */
 export function accountNote(item: AccountTorrent | undefined, prepare: boolean, fullWith?: number): string | undefined {
   if (!item || item.state === 'expired' || item.state === 'incomplete' || item.ready) {
-    if (prepare && fullWith !== undefined) return `⏳ Fila cheia (${fullWith} baixando no TorBox) · espere um terminar ou escolha ⚡`;
-    return prepare ? '⏳ Ainda não baixado · abrir manda o TorBox baixar' : undefined;
+    if (prepare && fullWith !== undefined) return `TorBox: fila cheia (${fullWith} baixando) · espere um terminar ou escolha ⚡`;
+    return prepare ? 'TorBox: baixa ao abrir' : undefined;
   }
-  if (item.state && /stalled|no seeds|no peers/i.test(item.state)) return '⏳ TorBox: sem seeders por enquanto (pode não baixar)';
+  if (item.state && /stalled|no seeds|no peers/i.test(item.state)) return 'TorBox: sem seeders por enquanto (pode não baixar)';
   if (item.state && /^downloading$/i.test(item.state) && item.progress !== undefined) {
     const pct = Math.floor(item.progress * 100);
     const min = item.etaS ? Math.max(1, Math.round(item.etaS / 60)) : undefined;
-    return `⏳ Baixando no TorBox ${pct}%${min ? ` · volte em ~${min} min` : ''}`;
+    return `TorBox baixando ${pct}%${min ? ` · volte em ~${min} min` : ''}`;
   }
-  return '⏳ TorBox preparando · volte em alguns minutos';
+  return 'TorBox preparando · volte em alguns minutos';
 }
 
 /**

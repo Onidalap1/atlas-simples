@@ -287,7 +287,7 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
     if (post) {
       const ready = tgCached.has(webHashOf(post));
       const claim: PlayClaim = { h: c.hash, k: query.type, t: post, ...(query.season !== undefined ? { s: query.season } : {}), ...(query.episode !== undefined ? { e: query.episode } : {}), x: true };
-      return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claim)}`, ...(ready ? { cache: 'cached' as const } : { cache: 'uncached' as const, note: '⏳ Telegram: abrir manda o TorBox baixar (~1 min)' }) });
+      return toStream(c, { url: `${origin}/play/${deps.torbox!.tokens.sign(claim)}`, ...(ready ? { cache: 'cached' as const } : { cache: 'uncached' as const, note: 'Telegram: abrir manda o TorBox baixar (~1 min)' }) });
     }
     const cache = marks.marks.get(c.hash);
     const note = marks.notes?.get(c.hash);

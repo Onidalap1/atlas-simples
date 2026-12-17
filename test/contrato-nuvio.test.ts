@@ -241,13 +241,13 @@ describe('frente AS (revisão da mestre) — o YouTube não come a reserva do ch
 
 describe('o item fora do cache nunca leva a palavra "cache" (17/12/2026)', () => {
   // Medido na TV do usuário (Nuvio tvOS): com "fora do cache" no título, o app escondeu o dublado e deixou só o ⚡.
-  it('rótulo padrão, aviso do prepare e fila cheia: sem "cache" e com ⏳', async () => {
+  it('rótulo padrão, aviso do prepare e fila cheia: sem "cache" e sem ⏳', async () => {
     const { accountNote, toStream } = await import('../src/format.js');
     const cand: any = { title: 'X S01E01', hash: 'a'.repeat(40), magnet: 'm', source: 't', resolution: '720p', audioPt: true, pack: false };
     const notes = [undefined, accountNote(undefined, true), accountNote(undefined, true, 2)];
     for (const note of notes) {
       const t = toStream(cand, { url: 'http://x/play/t', cache: 'uncached', ...(note ? { note } : {}) }).title;
-      expect(t).toContain('⏳');
+      expect(t).not.toContain('⏳');
       expect(t).not.toMatch(/cache/i);
     }
   });

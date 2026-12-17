@@ -37,7 +37,7 @@ describe('fila cheia do ATLAS_PREPARE', () => {
   });
 
   it('a lista diz "fila cheia" no ⏳ que ainda não está na conta quando o limite está cheio', () => {
-    expect(accountNote(undefined, true, 2)).toBe('⏳ Fila cheia (2 baixando no TorBox) · espere um terminar ou escolha ⚡');
-    expect(accountNote(undefined, true)).toMatch(/abrir manda o TorBox baixar/);
+    expect(accountNote(undefined, true, 2)).toBe('TorBox: fila cheia (2 baixando) · espere um terminar ou escolha ⚡');
+    expect(accountNote(undefined, true)).toMatch(/baixa ao abrir/);
   });
 });

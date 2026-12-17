@@ -82,11 +82,11 @@ describe('aviso na lista (👤 14/11): o ⏳ diz em que pé está o download', (
   const base = { id: 1, hash: HASH, alternatives: [], files: [] };
   it('baixando com progresso e tempo; preparando; sem seeders; fora da conta', async () => {
     const { accountNote } = await import('../src/format.js');
-    expect(accountNote({ ...base, ready: false, state: 'downloading', progress: 0.354, etaS: 700 }, false)).toBe('⏳ Baixando no TorBox 35% · volte em ~12 min');
-    expect(accountNote({ ...base, ready: false, state: 'metaDL' }, false)).toBe('⏳ TorBox preparando · volte em alguns minutos');
+    expect(accountNote({ ...base, ready: false, state: 'downloading', progress: 0.354, etaS: 700 }, false)).toBe('TorBox baixando 35% · volte em ~12 min');
+    expect(accountNote({ ...base, ready: false, state: 'metaDL' }, false)).toBe('TorBox preparando · volte em alguns minutos');
     expect(accountNote({ ...base, ready: false, state: 'stalled (no seeds)' }, false)).toMatch(/sem seeders/);
     expect(accountNote(undefined, false)).toBeUndefined();
-    expect(accountNote(undefined, true)).toMatch(/abrir manda o TorBox baixar/);
+    expect(accountNote(undefined, true)).toMatch(/baixa ao abrir/);
     expect(accountNote({ ...base, ready: false, state: 'incomplete' }, false)).toBeUndefined();
   });
 
@@ -104,7 +104,7 @@ describe('aviso na lista (👤 14/11): o ⏳ diz em que pé está o download', (
     try {
       const port = (app.address() as { port: number }).port;
       const { streams } = await (await fetch(`http://127.0.0.1:${port}/stream/series/tt0903747:2:3.json`)).json() as { streams: { title: string }[] };
-      expect(streams[0]!.title).toContain('⏳ Baixando no TorBox 40% · volte em ~5 min');
+      expect(streams[0]!.title).toContain('TorBox baixando 40% · volte em ~5 min');
       expect(fake.calls().map(c => c.path).sort()).toEqual(['/torrents/checkcached', '/torrents/mylist']);
     } finally { app.closeAllConnections(); app.close(); }
   });
