@@ -173,8 +173,9 @@ describe('Baixe Torrent: busca completa (fetch simulado)', () => {
 });
 
 describe('Baixe Torrent: domínio novo e magnet codificado (07/12, R.J. Decker)', () => {
-  // Trecho com o molde do site em 07/12: o .org redireciona (301) para o hd, e o magnet vem "urn%3Abtih%3A".
-  const NOVO = 'https://www.baixetorrenthd.org';
+  // Trecho com o molde do site em 07/12 (magnet "urn%3Abtih%3A"). 17/12: o domínio mudou de novo, baixetorrenthd.org → baixetorrents8.org
+  // (o antigo redireciona, mas o card de outro domínio é descartado: a fonte devolvia 0 em tudo). O padrão agora é o novo.
+  const NOVO = 'https://www.baixetorrents8.org';
   const post = `${NOVO}/r-j-decker-investigador-privado-1a-temporada-2026/`;
   const busca = `<article class="movie-card"><h3 class="movie-card__title"><a href="${post}">R.J. Decker: Investigador Privado 1ª Temporada (2026)</a></h3></article>`;
   const pagina = `<article><div class="article-header"><h1>R.J. Decker: Investigador Privado 1ª Temporada (2026)</h1></div>

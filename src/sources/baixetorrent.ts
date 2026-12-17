@@ -10,7 +10,7 @@ import { getText, sourceFetch, warmOrigin } from './http.js';
  * torrentsfilmehds.org, é espelho com os mesmos posts e hashes). O domínio muda: troque por BAIXETORRENT_URL.
  * Cada página tem ~700 KB (CSS embutido); por isso poucos posts.
  */
-const base = () => (process.env.BAIXETORRENT_URL ?? 'https://www.baixetorrenthd.org').replace(/\/+$/, '');
+const base = () => (process.env.BAIXETORRENT_URL ?? 'https://www.baixetorrents8.org').replace(/\/+$/, '');
 const MAX_POSTS = 4;
 
 export interface PostLink {
