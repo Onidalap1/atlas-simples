@@ -51,6 +51,18 @@ export function toYouTubeStream(v: YtFound, opts: { aiSubtitles?: boolean } = {}
 }
 
 /**
+ * TESTE (17/12, `ATLAS_TESTE_MARCA_NEUTRA=1`): a TV do usuário (Nuvio) só mostrou o ⚡ e sumiu com os ⏳, inclusive o dublado.
+ * Com a variável, o item fora do cache sai sem o "⏳" e sem a palavra "cache", para ver se o app filtra por esse texto.
+ * Desligado por padrão; não muda o comportamento normal.
+ */
+function cacheLine(play?: { cache?: CacheMark; note?: string }): string {
+  const text = play?.note && play.cache === 'uncached' ? play.note : play?.cache ? MARKS[play.cache] : '';
+  if (process.env.ATLAS_TESTE_MARCA_NEUTRA !== '1' || play?.cache !== 'uncached') return text;
+  return text.replace(/⏳\s*/g, '').replace(/fora do cache/gi, 'baixa ao abrir').replace(/cache/gi, 'TorBox').trim();
+}
+
+
+/**
  * Formato Stremio. Sem `play`: stream de torrent (o cliente resolve pelo infoHash).
  * Com `play`: url http do próprio addon (/play/<token>), sem infoHash, e o addon resolve o episódio.
  */
@@ -66,7 +78,7 @@ export function toStream(c: Candidate, play?: { url: string; cache?: CacheMark; 
   const detalhes = [pacote, c.resolution, size(c.sizeBytes), c.seeders !== undefined ? `👥 ${c.seeders}` : '', c.source === 'telegram' && !c.audioPt ? '' : c.source].filter(Boolean).join(' · ');
   return {
     name: `Atlas\n${c.resolution ?? ''}`.trim(),
-    title: [c.title, c.detail && c.detail !== c.title ? `📄 ${c.detail}` : '', idioma, tech.video ? `🎬 ${tech.video}` : '', detalhes, play?.note && play.cache === 'uncached' ? play.note : play?.cache ? MARKS[play.cache] : ''].filter(Boolean).join('\n'),
+    title: [c.title, c.detail && c.detail !== c.title ? `📄 ${c.detail}` : '', idioma, tech.video ? `🎬 ${tech.video}` : '', detalhes, cacheLine(play)].filter(Boolean).join('\n'),
     ...(play ? { url: play.url } : { infoHash: c.hash, sources: [`dht:${c.hash}`] }),
     behaviorHints: { bingeGroup: `atlas-${c.resolution ?? 'x'}-${c.noPt ? 'sem-pt' : c.audioPt ? 'dub' : 'leg'}` },
   };
