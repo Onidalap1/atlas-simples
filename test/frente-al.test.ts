@@ -71,6 +71,17 @@ describe('servidor com config no link', () => {
     expect(s.title).toContain('⚡');
   });
 
+  it('log com TorBox diz, por item, idioma + cache + resolução (sem título nem chave)', async () => {
+    const a = newState(); a.cached.set(HASH, PACK);
+    const t = await boot({ [KEY_A]: a });
+    const cfg = encodeConfig({ torbox: KEY_A });
+    await t.streams(`/${cfg}`);
+    const line = t.lines.find(l => l.includes('lista:'));
+    expect(line).toMatch(/lista:\[dub⚡/);
+    expect(line).not.toContain(title);
+    expect(line).not.toContain(KEY_A);
+  });
+
   it('config inválida ou sem rota: 404 genérico', async () => {
     const t = await boot({});
     expect((await t.get(`/${Buffer.from('{"torbox":"a b c"}').toString('base64url')}/manifest.json`)).status).toBe(404);

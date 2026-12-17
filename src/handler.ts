@@ -272,10 +272,14 @@ export async function runStream(type: string, rawId: string, deps: Deps, origin 
   const torboxLog = !useTorbox ? ''
     : marks.error ? ` torbox:${marks.error} ${marks.ms}ms`
     : ` torbox:⚡${cachedCount} ${marks.ms}ms`;
+  // Diagnóstico (17/12): por item da lista, idioma + cache + resolução, para saber o que o cliente recebeu. Sem título nem chave.
+  const MARK_LOG: Record<CacheMark, string> = { cached: '⚡', uncached: '⏳', 'missing-episode': '⚠️' };
+  const listLog = !useTorbox || marks.error ? ''
+    : ` lista:[${candidates.map(c => `${c.noPt ? 'semPT' : c.audioPt ? 'dub' : 'leg'}${MARK_LOG[marks.marks.get(c.hash) as CacheMark] ?? '-'}${c.resolution ?? '?'}${c.pack ? 'P' : ''}`).join(',')}]`;
   const tgLog = !tg ? '' : ` telegram:${tg.error ? `${tg.error}/` : ''}${tg.found.length}${tg.fromCache ? '(cache)' : ''} ${tg.ms}ms`;
   const log = `${query.title} ${query.season ?? ''}${query.episode !== undefined ? 'x' + query.episode : ''} -> ` +
     `${candidates.length}/${result.releases.length} ${result.complete ? 'completo' : 'parcial'}${result.fromCache ? ' (cache)' : ''} ` +
-    `[metadados:${metaMs}ms ${where}]${why}${torboxLog}${tgLog}${deps.youtube ? ` youtube:${yt.length}` : ''} total ${elapsed()}ms`;
+    `[metadados:${metaMs}ms ${where}]${why}${torboxLog}${listLog}${tgLog}${deps.youtube ? ` youtube:${yt.length}` : ''} total ${elapsed()}ms`;
   deps.onLog?.(log);
   const extra = ptSubs ? { ptSubs } : undefined;
   const torrents: Stream[] = !useTorbox ? candidates.map(c => toStream(c, undefined, extra)) : candidates.map(c => {
