@@ -20,7 +20,7 @@ const MARKS: Record<CacheMark, string> = {
  */
 export function accountNote(item: AccountTorrent | undefined, prepare: boolean, fullWith?: number): string | undefined {
   if (!item || item.state === 'expired' || item.state === 'incomplete' || item.ready) {
-    if (prepare && fullWith !== undefined) return `TorBox: fila cheia (${fullWith} baixando) · espere um terminar ou escolha ⚡`;
+    if (prepare && fullWith !== undefined) return `TorBox: fila cheia (${fullWith} baixando) · espere um terminar`;
     return prepare ? 'TorBox: baixa ao abrir' : undefined;
   }
   if (item.state && /stalled|no seeds|no peers/i.test(item.state)) return 'TorBox: sem seeders por enquanto (pode não baixar)';

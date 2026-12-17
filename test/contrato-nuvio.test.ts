@@ -248,6 +248,7 @@ describe('o item fora do cache nunca leva a palavra "cache" (17/12/2026)', () =>
     for (const note of notes) {
       const t = toStream(cand, { url: 'http://x/play/t', cache: 'uncached', ...(note ? { note } : {}) }).title;
       expect(t).not.toContain('⏳');
+      expect(t).not.toContain('⚡'); // o Nuvio põe o ícone ⚡ em todo item que tem o símbolo no texto (foto da TV, 17/12)
       expect(t).not.toMatch(/cache/i);
     }
   });
