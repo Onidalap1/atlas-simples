@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createTheRarbg, parseDetail, parseMediaInfo, parseSearch, pickDetails, searchQueries } from '../src/sources/therarbg.js';
 import { rank } from '../src/rank.js';
+import { describeFailure } from '../src/failure.js';
 import { toStream } from '../src/format.js';
 import type { Query } from '../src/types.js';
 
@@ -173,5 +174,45 @@ describe('TheRARBG: search com fetch simulado', () => {
     }) as typeof fetch;
     await expect(createTheRarbg(f).search(serie, ctl.signal)).rejects.toThrow();
     expect(log.filter(u => u.includes('/post-detail/'))).toEqual([]);
+  });
+});
+
+describe('TheRARBG: página "Searching…" (verificação por cookie, 12/12/2026)', () => {
+  // O site responde à busca com esta página até o cliente mandar o cookie tgok=1 (o navegador grava e recarrega).
+  const GATE = '<!doctype html><meta charset="utf-8"><title>Searching...</title><script>document.cookie="tgok=1; path=/";location.reload()</script>';
+  const detail = fixture('therarbg-detalhe-95c9aa.html');
+  const cookieOf = (init?: RequestInit) => new Headers(init?.headers).get('cookie') ?? '';
+  function gatedFetch(log: string[], honorsCookie: boolean): typeof fetch {
+    return (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      log.push(url);
+      if (url.includes('/get-posts/')) {
+        return new Response(honorsCookie && /(?:^|;\s*)tgok=1/.test(cookieOf(init)) ? fixture('therarbg-busca-apothecary.html') : GATE, { status: 200 });
+      }
+      return url.split('/')[4] === '95c9aa' ? new Response(detail, { status: 200 }) : new Response('não', { status: 404 });
+    }) as typeof fetch;
+  }
+
+  it('manda o cookie tgok=1 só na busca e acha os resultados', async () => {
+    const log: string[] = [];
+    const found = await createTheRarbg(gatedFetch(log, true)).search(serie, new AbortController().signal);
+    expect(found.find(r => r.hash === REAL_HASH)?.hints?.audioPt).toBe(true);
+  });
+
+  it('se a verificação continuar barrando, falha com o rótulo VERIFICACAO (nunca "0" mudo)', async () => {
+    const err = await createTheRarbg(gatedFetch([], false)).search(serie, new AbortController().signal).catch(e => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(describeFailure(err)).toBe('VERIFICACAO');
+  });
+
+  it('o cookie não vai nas páginas de detalhe', async () => {
+    const seen: string[] = [];
+    const f = (async (input: string | URL | Request, init?: RequestInit) => {
+      if (String(input).includes('/post-detail/')) seen.push(cookieOf(init));
+      return gatedFetch([], true)(input, init);
+    }) as typeof fetch;
+    await createTheRarbg(f).search(serie, new AbortController().signal);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(c => c === '')).toBe(true);
   });
 });

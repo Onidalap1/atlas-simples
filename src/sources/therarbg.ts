@@ -3,7 +3,7 @@ import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
 import { acceptsSubPt, episodeFit, normalize, titleMatches, yearsOf } from '../match.js';
 import { searchTerms } from './queries.js';
-import { getText, sourceFetch } from './http.js';
+import { SourceError, getText, sourceFetch } from './http.js';
 
 const ORIGIN = 'https://therarbg.com';
 /** Cada detalhe é uma requisição (a busca não traz magnet). */
@@ -141,13 +141,33 @@ export function searchQueries(q: Query): string[] {
   return [clean, `${clean} dublado`];
 }
 
+/**
+ * 👤 12/12 (frente RG): desde dezembro o site responde à busca com uma página "Searching…" sem resultado
+ * até o cliente mandar o cookie `tgok=1` (o navegador grava e recarrega). O Atlas lia 0 posts, mudo.
+ * Mandamos só esse cookie e só na busca; se a página continuar vindo, falha com o rótulo VERIFICACAO
+ * (nunca vira "0" silencioso). Qualquer passo além do cookie (captcha, desafio) não se contorna.
+ */
+const GATE = /<title>\s*Searching\.\.\.\s*<\/title>/i;
+const withSearchCookie = (f: typeof fetch): typeof fetch =>
+  ((input: string | URL | Request, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    headers.set('Cookie', 'tgok=1');
+    return f(input, { ...init, headers });
+  }) as typeof fetch;
+
 export function createTheRarbg(f: typeof fetch = sourceFetch): Source {
+  const searchFetch = withSearchCookie(f);
   return {
     id: 'therarbg',
     origin: 'internacional',
     async search(q, signal) {
       const url = (term: string) => `${ORIGIN}/get-posts/keywords:${encodeURIComponent(term)}/`;
-      const pages = await Promise.allSettled(searchQueries(q).map(term => getText(url(term), signal, 'text/html', 3_000_000, f)));
+      const page = async (term: string) => {
+        const html = await getText(url(term), signal, 'text/html', 3_000_000, searchFetch);
+        if (GATE.test(html)) throw new SourceError('VERIFICACAO');
+        return html;
+      };
+      const pages = await Promise.allSettled(searchQueries(q).map(page));
       const ok = pages.filter((p): p is PromiseFulfilledResult<string> => p.status === 'fulfilled');
       if (!ok.length) throw (pages[0] as PromiseRejectedResult).reason;
       // A busca com "dublado" vem primeiro: em empate de marca, os posts PT-BR ganham.
