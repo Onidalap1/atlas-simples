@@ -216,3 +216,36 @@ describe('TheRARBG: página "Searching…" (verificação por cookie, 12/12/2026
     expect(seen.every(c => c === '')).toBe(true);
   });
 });
+
+describe('TheRARBG: anime do Kitsu também busca pelo nome do IMDb (Overlord S01E01, 17/12/2026)', () => {
+  // Kitsu: "Overlord 01" só acha o pacote; o release avulso se chama "Overlord S01E01".
+  const kitsu: Query = {
+    type: 'anime', id: 'kitsu:9965', title: 'The Apothecary Diaries', episode: 1,
+    asImdb: { type: 'series', id: 'tt26743760', title: 'The Apothecary Diaries', season: 3, episode: 1, anime: true },
+  };
+  const detail = fixture('therarbg-detalhe-95c9aa.html');
+  function fakeFetch(log: string[]): typeof fetch {
+    return (async (input: string | URL | Request) => {
+      const url = decodeURIComponent(String(input));
+      log.push(url);
+      if (url.includes('/get-posts/')) {
+        return new Response(url.includes('S03E01') ? fixture('therarbg-busca-apothecary.html') : '<html><body></body></html>', { status: 200 });
+      }
+      return url.split('/')[4] === '95c9aa' ? new Response(detail, { status: 200 }) : new Response('não', { status: 404 });
+    }) as typeof fetch;
+  }
+
+  it('busca também o termo SxxEyy do IMDb e marca o release com via "imdb"', async () => {
+    const log: string[] = [];
+    const found = await createTheRarbg(fakeFetch(log)).search(kitsu, new AbortController().signal);
+    expect(log.some(u => u.includes('keywords:The Apothecary Diaries S03E01/'))).toBe(true);
+    const r = found.find(x => x.hash === REAL_HASH);
+    expect(r?.via).toBe('imdb');
+  });
+
+  it('consulta que não é anime ou sem asImdb: nada muda (só as 2 buscas de sempre)', async () => {
+    const log: string[] = [];
+    await createTheRarbg(fakeFetch(log)).search(serie, new AbortController().signal);
+    expect(log.filter(u => u.includes('/get-posts/'))).toHaveLength(2);
+  });
+});

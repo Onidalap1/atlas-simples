@@ -157,26 +157,42 @@ const withSearchCookie = (f: typeof fetch): typeof fetch =>
 
 export function createTheRarbg(f: typeof fetch = sourceFetch): Source {
   const searchFetch = withSearchCookie(f);
+
+  async function searchOne(q: Query, signal: AbortSignal): Promise<Release[]> {
+    const url = (term: string) => `${ORIGIN}/get-posts/keywords:${encodeURIComponent(term)}/`;
+    const page = async (term: string) => {
+      const html = await getText(url(term), signal, 'text/html', 3_000_000, searchFetch);
+      if (GATE.test(html)) throw new SourceError('VERIFICACAO');
+      return html;
+    };
+    const pages = await Promise.allSettled(searchQueries(q).map(page));
+    const ok = pages.filter((p): p is PromiseFulfilledResult<string> => p.status === 'fulfilled');
+    if (!ok.length) throw (pages[0] as PromiseRejectedResult).reason;
+    // A busca com "dublado" vem primeiro: em empate de marca, os posts PT-BR ganham.
+    const seen = new Set<string>();
+    const links = [...ok].reverse().flatMap(p => parseSearch(p.value)).filter(l => !seen.has(l.url) && !!seen.add(l.url));
+    const picked = pickDetails(links, q);
+    signal.throwIfAborted();
+    const details = await Promise.allSettled(picked.map(async l => parseDetail(await getText(l.url, signal, 'text/html', 3_000_000, f))));
+    return details.flatMap(d => (d.status === 'fulfilled' && d.value ? [d.value] : []));
+  }
+
   return {
     id: 'therarbg',
     origin: 'internacional',
     async search(q, signal) {
-      const url = (term: string) => `${ORIGIN}/get-posts/keywords:${encodeURIComponent(term)}/`;
-      const page = async (term: string) => {
-        const html = await getText(url(term), signal, 'text/html', 3_000_000, searchFetch);
-        if (GATE.test(html)) throw new SourceError('VERIFICACAO');
-        return html;
-      };
-      const pages = await Promise.allSettled(searchQueries(q).map(page));
-      const ok = pages.filter((p): p is PromiseFulfilledResult<string> => p.status === 'fulfilled');
-      if (!ok.length) throw (pages[0] as PromiseRejectedResult).reason;
-      // A busca com "dublado" vem primeiro: em empate de marca, os posts PT-BR ganham.
-      const seen = new Set<string>();
-      const links = [...ok].reverse().flatMap(p => parseSearch(p.value)).filter(l => !seen.has(l.url) && !!seen.add(l.url));
-      const picked = pickDetails(links, q);
-      signal.throwIfAborted();
-      const details = await Promise.allSettled(picked.map(async l => parseDetail(await getText(l.url, signal, 'text/html', 3_000_000, f))));
-      return details.flatMap(d => (d.status === 'fulfilled' && d.value ? [d.value] : []));
+      // Anime do Kitsu: "Overlord 01" só acha o pacote; o release avulso se chama "Overlord S01E01" (nome do IMDb,
+      // frente RG, 17/12). A 2ª consulta usa o nome/temporada do IMDb e o release sai marcado `via: 'imdb'`,
+      // como nas fontes brasileiras. Falha da 2ª não derruba a 1ª.
+      if (q.type !== 'anime' || !q.asImdb) return searchOne(q, signal);
+      const [own, imdb] = await Promise.allSettled([searchOne(q, signal), searchOne(q.asImdb, signal)]);
+      if (own.status === 'rejected' && imdb.status === 'rejected') throw own.reason;
+      const first = own.status === 'fulfilled' ? own.value : [];
+      const have = new Set(first.map(r => r.hash));
+      const second = imdb.status === 'fulfilled'
+        ? imdb.value.filter(r => !have.has(r.hash)).map(r => ({ ...r, via: 'imdb' as const }))
+        : [];
+      return [...first, ...second];
     },
   };
 }
