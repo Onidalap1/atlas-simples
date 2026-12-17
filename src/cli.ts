@@ -3,7 +3,9 @@ import { createSearch, warmSources } from './search.js';
 import { knaben } from './sources/knaben.js';
 import { apibay } from './sources/apibay.js';
 import { nyaa } from './sources/nyaa.js';
-import { bludv, comando, torrentdosfilmes } from './sources/comando.js';
+import { comando, torrentdosfilmes } from './sources/comando.js';
+// BluDV (`bludv` em sources/comando.ts) fica no código mas FORA da lista: desde 17/12 os magnets ficam atrás de um funil de anúncios
+// (/gate/go → promobr.online → "toque em um anúncio"). Para reativar: importar `bludv` e pô-lo de volta em `sources`.
 import { therarbg } from './sources/therarbg.js';
 import { redetorrents } from './sources/redetorrents.js';
 import { baixetorrent } from './sources/baixetorrent.js';
@@ -30,7 +32,7 @@ installLogScrub(); // frente AO: cinto de segurança, todo log passa pelo filtro
 // Frente AH: porta, interface, URL pública, pasta de dados e segredos pelo ambiente (padrão: o uso de casa).
 const config = serverConfig(process.env);
 const port = config.port;
-const sources = [comando, bludv, torrentdosfilmes, redetorrents, baixetorrent, therarbg, knaben, apibay, nyaa, aniraws];
+const sources = [comando, torrentdosfilmes, redetorrents, baixetorrent, therarbg, knaben, apibay, nyaa, aniraws];
 const search = createSearch({ sources });
 
 // Frente AL (👤 01/12): cada pessoa põe a PRÓPRIA chave do TorBox no link (/<cfg>/manifest.json, montado na página /).
