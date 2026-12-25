@@ -91,13 +91,21 @@ export const nearYear = (y: number, q: Query, tol = 1) => yearsOf(q).some(w => M
  * "A Série"/"Live Action" também é o nome brasileiro de séries legítimas (adaptação de filme/livro): só contam como
  * derivado quando todo ano do release é mais de 3 anos depois da obra pedida (One Piece 1999 × 2023/2026).
  */
-const DERIVED = ['lego', 'shippuden', 'shippuuden', 'boruto', 'next generations', 'heroines'];
+const DERIVED = ['lego', 'shippuden', 'shippuuden', 'boruto', 'next generations', 'heroines',
+  // 25/12/2026: programas de 2021 e 2024 vinham como a série "Harry Potter" (2026).
+  'campeonato das casas', 'torneio das casas', 'tournament of houses', 'wizards of baking'];
 const ADAPTATION = ['a serie', 'live action'];
 function derivedWork(release: string, q: Query): boolean {
   const r = ` ${normalize(release)} `;
   const wanted = [q.title, ...(q.aliases ?? []), ...(q.altTitles ?? [])].map(t => ` ${normalize(t)} `);
   const extra = (d: string) => r.includes(` ${d} `) && !wanted.some(w => w.includes(` ${d} `));
   if (DERIVED.some(extra)) return true;
+  // Série: release não pode ser mais velho que a estreia ("(2021)" numa série de 2026 é outra obra). Folga de 1 ano;
+  // número que faz parte do título pedido ("1923") não é ano do release.
+  if (q.type === 'series' && q.year) {
+    const written = [...r.matchAll(YEAR)].map(m => m[0]).filter(y => !wanted.some(w => w.includes(` ${y} `))).map(Number);
+    if (written.length && written.every(y => y < Math.min(...yearsOf(q)) - 1)) return true;
+  }
   // Anime (frente M): arco com nome próprio é outra entrada do Kitsu ("Kimetsu no Yaiba - Katanakaji no Sato-hen - 01",
   // "One Piece - Gyojin Tou-hen - 01") e casava com o ep 1 da obra principal pelo número solto.
   // "The Final Season - 01" para a 1ª temporada (kitsu:7442:1, bateria 0204): é outra entrada do Kitsu (frente Q).

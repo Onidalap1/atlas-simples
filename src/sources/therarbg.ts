@@ -1,13 +1,14 @@
 import * as cheerio from 'cheerio';
 import type { Query, Release, Source } from '../types.js';
 import { normalizeHash } from '../magnet.js';
-import { acceptsSubPt, episodeFit, normalize, titleMatches, yearsOf } from '../match.js';
+import { acceptsSubPt, episodeFit, normalize, matchesWork, yearsOf } from '../match.js';
 import { searchTerms } from './queries.js';
 import { SourceError, getText, sourceFetch } from './http.js';
 
 const ORIGIN = 'https://therarbg.com';
 /** Cada detalhe é uma requisição (a busca não traz magnet). */
 const MAX_DETAILS = 4;
+const UNMARKED_DETAILS = 3;
 
 export interface Listing { url: string; title: string; sizeBytes?: number; seeders?: number }
 
@@ -109,8 +110,9 @@ function tierOf(title: string, q: Query): number | undefined {
  */
 export function pickDetails(links: Listing[], q: Query): Listing[] {
   const scored: { link: Listing; tier: number; pack: boolean; i: number }[] = [];
+  const unmarked: Listing[] = [];
   links.forEach((link, i) => {
-    if (!titleMatches(link.title, q.title)) return;
+    if (!matchesWork(link.title, q)) return;
     const fit = episodeFit(link.title, q);
     if (fit !== 'exact' && fit !== 'pack') return;
     if (q.type === 'movie' && q.year) {
@@ -119,11 +121,16 @@ export function pickDetails(links: Listing[], q: Query): Listing[] {
     }
     const tier = tierOf(link.title, q);
     if (tier !== undefined) scored.push({ link, tier, pack: fit === 'pack', i });
+    else if (fit === 'exact' && !SUBS_ONLY.test(normalize(link.title))) unmarked.push(link);
   });
-  return scored
+  const picked = scored
     .sort((a, b) => a.tier - b.tier || Number(a.pack) - Number(b.pack) || a.i - b.i)
     .slice(0, MAX_DETAILS)
     .map(s => s.link);
+  // Release de streaming não diz "PT" no nome, mas o MediaInfo mostra a legenda (estreia de Harry Potter, 25/12):
+  // sem nenhum nome com PT explícito, as vagas que sobrarem (até 3) abrem os sem marca mais compartilhados.
+  if (scored.some(s => s.tier === 0)) return picked;
+  return [...picked, ...unmarked.sort((a, b) => (b.seeders ?? 0) - (a.seeders ?? 0)).slice(0, Math.min(UNMARKED_DETAILS, MAX_DETAILS - picked.length))];
 }
 
 /**
