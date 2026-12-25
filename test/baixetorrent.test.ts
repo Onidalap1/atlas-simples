@@ -175,7 +175,7 @@ describe('Baixe Torrent: busca completa (fetch simulado)', () => {
 describe('Baixe Torrent: domínio novo e magnet codificado (07/12, R.J. Decker)', () => {
   // Trecho com o molde do site em 07/12 (magnet "urn%3Abtih%3A"). 17/12: o domínio mudou de novo, baixetorrenthd.org → baixetorrents8.org
   // (o antigo redireciona, mas o card de outro domínio é descartado: a fonte devolvia 0 em tudo). O padrão agora é o novo.
-  const NOVO = 'https://www.baixetorrents8.org';
+  const NOVO = 'https://www.baixetorrents3.org';
   const post = `${NOVO}/r-j-decker-investigador-privado-1a-temporada-2026/`;
   const busca = `<article class="movie-card"><h3 class="movie-card__title"><a href="${post}">R.J. Decker: Investigador Privado 1ª Temporada (2026)</a></h3></article>`;
   const pagina = `<article><div class="article-header"><h1>R.J. Decker: Investigador Privado 1ª Temporada (2026)</h1></div>
@@ -190,5 +190,18 @@ describe('Baixe Torrent: domínio novo e magnet codificado (07/12, R.J. Decker)'
     expect(r[0]!.hash).toBe('7ab5'.repeat(10));
     expect(r[0]!.magnet).toMatch(/^magnet:\?xt=urn:btih:/);
     expect(r[0]!.detail).toContain('Dual Áudio');
+  });
+});
+
+describe('Baixe Torrent: troca de domínio não deixa a fonte muda (25/12)', () => {
+  // 3ª troca em um mês (.org → hd → s8 → s3): o 301 leva à página nova, cujos cards apontam para o domínio novo.
+  const card = (host: string) => `<article class="movie-card"><h3 class="movie-card__title"><a href="https://${host}/x-1a-temporada/">X 1ª Temporada (2026)</a></h3></article>`;
+  it('aceita cards de um número novo do mesmo site; recusa outro site', () => {
+    const base = 'https://www.baixetorrents3.org';
+    expect(parseSearch(card('www.baixetorrents12.org'), base)).toHaveLength(1);
+    expect(parseSearch(card('www.baixetorrenthd.org'), base)).toHaveLength(1);
+    expect(parseSearch(card('baixetorrents.example.com'), base)).toHaveLength(0);
+    expect(parseSearch(card('www.baixetorrents3.org.evil.net'), base)).toHaveLength(0);
+    expect(parseSearch(card('outro.example'), base)).toHaveLength(0);
   });
 });

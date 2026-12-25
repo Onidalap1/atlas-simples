@@ -10,8 +10,10 @@ import { getText, sourceFetch, warmOrigin } from './http.js';
  * torrentsfilmehds.org, é espelho com os mesmos posts e hashes). O domínio muda: troque por BAIXETORRENT_URL.
  * Cada página tem ~700 KB (CSS embutido); por isso poucos posts.
  */
-const base = () => (process.env.BAIXETORRENT_URL ?? 'https://www.baixetorrents8.org').replace(/\/+$/, '');
+const base = () => (process.env.BAIXETORRENT_URL ?? 'https://www.baixetorrents3.org').replace(/\/+$/, '');
 const MAX_POSTS = 4;
+/** O site troca o número do domínio (hd, s8, s3…) e o antigo faz 301: card de outro número é o mesmo site. */
+const SAME_SITE = /^https:\/\/www\.baixetorrent(?:hd|s\d{0,2})?\.org$/;
 
 export interface PostLink {
   url: string;
@@ -40,7 +42,7 @@ export function parseSearch(html: string, origin: string): PostLink[] {
     if (!href || !title) return;
     let url: URL;
     try { url = new URL(href, origin); } catch { return; }
-    if (url.origin !== host || seen.has(url.href)) return;
+    if ((url.origin !== host && !SAME_SITE.test(url.origin)) || seen.has(url.href)) return;
     seen.add(url.href);
     const year = Number(/\b(?:19|20)\d{2}\b/.exec($(card).find('.movie-card__badge').first().text())?.[0]) || undefined;
     out.push({ url: url.href, title, ...(year ? { year } : {}) });
